@@ -1,6 +1,11 @@
 'use client';
 
-export type AuthUser = { id: string; email: string; displayName: string; avatarUrl?: string | null };
+export type AuthUser = { id: string; email: string; displayName: string; avatarUrl?: string | null; role: 'USER' | 'ADMIN' };
+export type AdminOverview = {
+  accounts: { total: number; newThisWeek: number; google: number; deactivated: number };
+  signedIn: number;
+  recent: { id: string; displayName: string; email: string; role: AuthUser['role']; createdAt: string; status: 'ACTIVE' | 'DEACTIVATED' }[];
+};
 type Tokens = { accessToken: string; expiresIn: number; user: AuthUser };
 export const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080').replace(/\/$/, '');
 type AuthProviders = { googleEnabled: boolean; googleClientId: string };
@@ -15,9 +20,9 @@ function update(tokens: Tokens | null) {
   return user;
 }
 
-async function request(path: string, body?: object, authenticated = false) {
+async function request(path: string, body?: object, authenticated = false, signal?: AbortSignal) {
   const res = await fetch(`${apiUrl}/api/auth/${path}`, {
-    method: 'POST', credentials: 'include',
+    method: 'POST', credentials: 'include', signal,
     headers: { 'Content-Type': 'application/json', ...(authenticated && accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) }, body: body ? JSON.stringify(body) : undefined,
   });
   if (!res.ok) {
@@ -50,7 +55,10 @@ export const auth = {
     await request('deactivate', undefined, true); update(null);
   },
   refresh() {
-    if (!refreshRequest) refreshRequest = request('refresh').then(update).catch(() => update(null)).finally(() => { refreshRequest = null; });
+    if (!refreshRequest) {
+      refreshRequest = request('refresh', undefined, false, AbortSignal.timeout(5000))
+        .then(update).catch(() => update(null)).finally(() => { refreshRequest = null; });
+    }
     return refreshRequest;
   },
   async me(): Promise<AuthUser | null> {
@@ -62,5 +70,16 @@ export const auth = {
     if (res.status === 401) return update(null);
     if (!res.ok) throw new Error('Chưa tải được tài khoản.');
     return await res.json() as AuthUser;
+  },
+  async adminOverview(signal: AbortSignal): Promise<AdminOverview | null> {
+    if (!accessToken && !await auth.refresh()) return null;
+    const load = () => fetch(`${apiUrl}/api/admin/overview`, {
+      headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store', signal,
+    });
+    let res = await load();
+    if (res.status === 401 && await auth.refresh()) res = await load();
+    if (res.status === 403 || res.status === 401) return null;
+    if (!res.ok) throw new Error('Chưa tải được dữ liệu quản trị.');
+    return await res.json() as AdminOverview;
   },
 };

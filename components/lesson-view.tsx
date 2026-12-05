@@ -3,14 +3,19 @@
 import { Bookmark, Check, RotateCcw, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { getQuestions, getScore, topics, wordKey, type Topic } from '../lib/content';
+import { getQuestions, getScore, topicCopy, topics, wordKey, type Topic } from '../lib/content';
 import { firstLesson, type Lesson } from '../lib/progress';
 import { useProgress } from './progress-provider';
+import { usePreferences } from './preferences-provider';
+import { usePageTitle } from './ui-text';
 
-export function LessonView({ topic }: { topic: Topic }) {
+export function LessonView({ topic, book }: { topic: Topic; book?: { href: string; nextHref?: string } }) {
   const { progress, ready, saveLesson, flag } = useProgress();
   const [flipped, setFlipped] = useState(false);
-  const [message, setMessage] = useState('');
+  const { ui, preferences } = usePreferences();
+  const { title, description } = topicCopy(topic, preferences.language);
+  usePageTitle(title);
+  const [needsAnswer, setNeedsAnswer] = useState(false);
   const stepTitle = useRef<HTMLHeadingElement>(null);
   const moveFocus = useRef(false);
   const saved = progress.lessons[topic.slug]?.value ?? firstLesson;
@@ -24,6 +29,7 @@ export function LessonView({ topic }: { topic: Topic }) {
   const question = questions[state.question];
   const isFlagged = progress.flags[wordKey(topic, card)]?.value ?? false;
   const nextTopic = topics[topics.findIndex(item => item.slug === topic.slug) + 1];
+  const nextHref = book ? book.nextHref : nextTopic && `/bai-hoc/${nextTopic.slug}/`;
   const results = state.completed ?? {};
 
   useEffect(() => {
@@ -34,7 +40,7 @@ export function LessonView({ topic }: { topic: Topic }) {
   }, [state.card, state.question, state.stage]);
 
   function navigate(update: Partial<Lesson>) {
-    setMessage('');
+    setNeedsAnswer(false);
     setFlipped(false);
     moveFocus.current = true;
     saveLesson(topic.slug, { ...state, ...update });
@@ -45,7 +51,7 @@ export function LessonView({ topic }: { topic: Topic }) {
   }
 
   function selectAnswer(index: number) {
-    setMessage('');
+    setNeedsAnswer(false);
     saveLesson(topic.slug, { ...state, answers: { ...state.answers, [question.id]: index } });
   }
 
@@ -57,7 +63,7 @@ export function LessonView({ topic }: { topic: Topic }) {
       setFlipped(false);
       moveFocus.current = unanswered !== state.question;
       if (unanswered !== state.question) saveLesson(topic.slug, { ...state, question: unanswered });
-      setMessage('Hãy trả lời câu này trước khi nộp bài.');
+      setNeedsAnswer(true);
     } else {
       navigate({ stage: 'result', completed: state.answers, completedAt: Date.now() });
     }
@@ -75,77 +81,77 @@ export function LessonView({ topic }: { topic: Topic }) {
 
   return (
     <div className="lesson-layout">
-      <Link className="text-link back-link" href="/lo-trinh/">Về lộ trình</Link>
-      <header className="page-intro lesson-intro"><h1>{topic.title}</h1><p>{topic.description}</p></header>
-      {!ready ? <p role="status">Đang tải tiến độ…</p> :
+      <Link className="text-link back-link" href={book?.href ?? '/lo-trinh/'}>{ui(book ? 'backToBookTopics' : 'backToPath')}</Link>
+      <header className="page-intro lesson-intro"><h1>{title}</h1>{description && <p>{description}</p>}</header>
+      {!ready ? <p role="status">{ui('loadingProgress')}</p> :
         <>
-          <ol className="lesson-steps" aria-label="Các bước học">
-            {([['cards', 'Từ vựng'], ['quiz', 'Trắc nghiệm'], ['result', 'Kết quả']] as const).map(([stage, name], index) => (
+          <ol className="lesson-steps" aria-label={ui('lessonSteps')}>
+            {([['cards', ui('vocabulary')], ['quiz', ui('quiz')], ['result', ui('results')]] as const).map(([stage, name], index) => (
               <li key={stage} aria-current={state.stage === stage ? 'step' : undefined}><span>{index + 1}</span>{name}</li>
             ))}
           </ol>
           {state.stage === 'cards' && (
             <section className="study-panel" aria-labelledby="step-title">
-              <h2 className="step-title" id="step-title" tabIndex={-1} ref={stepTitle}>Thẻ {state.card + 1} / {topic.words.length}</h2>
-              <progress value={state.card + 1} max={topic.words.length} aria-label="Tiến độ học thẻ từ" />
+              <h2 className="step-title" id="step-title" tabIndex={-1} ref={stepTitle}>{ui('flashcard', { current: state.card + 1, total: topic.words.length })}</h2>
+              <progress value={state.card + 1} max={topic.words.length} aria-label={ui('cardProgress')} />
               <button type="button" className="flashcard" onClick={revealCard} aria-pressed={flipped}>
                 <span className="flashcard-term" lang="en">{card.term}</span>
-                <span className="ipa">{card.ipa} <span aria-hidden="true">·</span> {card.part}</span>
+                <span className="ipa">{card.ipa && <>{card.ipa} <span aria-hidden="true">·</span>{' '}</>}{card.part === 'danh từ' ? ui('noun') : card.part}</span>
                 {flipped ? <span className="card-definition">
-                  <strong>{card.meaning}</strong>
-                  <span lang="en">{card.example}</span>
-                  <span className="muted">{card.translation}</span>
-                </span> : <span className="card-hint">Thử nhớ nghĩa của từ trước khi lật thẻ.</span>}
-                <span className="flip-label"><RotateCcw size={16} aria-hidden="true" /> {flipped ? 'Ẩn nghĩa' : 'Lật thẻ'}</span>
+                  <strong lang="vi">{card.meaning}</strong>
+                  {card.example && <span lang="en">{card.example}</span>}
+                  {card.translation && <span className="muted" lang="vi">{card.translation}</span>}
+                </span> : <span className="card-hint">{ui('recallFirst')}</span>}
+                <span className="flip-label"><RotateCcw size={16} aria-hidden="true" /> {flipped ? ui('hideMeaning') : ui('flipCard')}</span>
               </button>
               <div className="actions study-actions">
-                <button className="button secondary" type="button" disabled={state.card === 0} onClick={() => navigate({ card: state.card - 1 })}>Thẻ trước</button>
+                <button className="button secondary" type="button" disabled={state.card === 0} onClick={() => navigate({ card: state.card - 1 })}>{ui('previousCard')}</button>
                 <button className="button secondary" type="button" aria-pressed={isFlagged} onClick={toggleCardFlag}>
-                  <Bookmark size={17} fill={isFlagged ? 'currentColor' : 'none'} aria-hidden="true" /> Cần ôn lại
+                  <Bookmark size={17} fill={isFlagged ? 'currentColor' : 'none'} aria-hidden="true" /> {ui('reviewLater')}
                 </button>
                 {state.card + 1 < topic.words.length ? (
-                  <button type="button" className="button primary" onClick={() => navigate({ card: state.card + 1 })}>Thẻ tiếp</button>
-                ) : <button type="button" className="button primary" onClick={() => beginQuiz()}>Làm trắc nghiệm</button>}
+                  <button type="button" className="button primary" onClick={() => navigate({ card: state.card + 1 })}>{ui('nextCard')}</button>
+                ) : <button type="button" className="button primary" onClick={() => beginQuiz()}>{ui('startQuiz')}</button>}
               </div>
-              {state.card + 1 < topic.words.length && <button type="button" className="text-link" onClick={() => beginQuiz()}>Chuyển sang trắc nghiệm</button>}
+              {state.card + 1 < topic.words.length && <button type="button" className="text-link" onClick={() => beginQuiz()}>{ui('skipToQuiz')}</button>}
             </section>
           )}
           {state.stage === 'quiz' && (
             <section className="study-panel" aria-labelledby="step-title">
-              <h2 id="step-title" className="step-title" tabIndex={-1} ref={stepTitle}>Câu {state.question + 1} / {questions.length}</h2>
-              <progress value={questions.filter(item => state.answers[item.id] !== undefined).length} max={questions.length} aria-label="Số câu đã trả lời" />
+              <h2 id="step-title" className="step-title" tabIndex={-1} ref={stepTitle}>{ui('question', { current: state.question + 1, total: questions.length })}</h2>
+              <progress value={questions.filter(item => state.answers[item.id] !== undefined).length} max={questions.length} aria-label={ui('answered')} />
               <fieldset className="quiz-options">
                 <legend>
-                  {question.fill ? <><span className="muted">Điền từ thích hợp</span><strong lang="en">{question.prompt}</strong></> : <strong>{question.prompt}</strong>}
+                  {question.fill ? <><span className="muted">{ui('fillWord')}</span><strong lang="en">{question.prompt}</strong></> : <strong>{ui('meaningQuestion', { term: question.word.term })}</strong>}
                 </legend>
                 {question.options.map((option, index) => (
                   <label className="quiz-option" key={option}>
                     <input type="radio" name="answer" checked={state.answers[question.id] === index} onChange={() => selectAnswer(index)} />
-                    <span lang={question.fill ? 'en' : undefined}>{option}</span>
+                    <span lang={question.fill ? 'en' : 'vi'}>{option}</span>
                   </label>
                 ))}
               </fieldset>
-              {message && <p className="notice" role="status">{message}</p>}
+              {needsAnswer && <p className="notice" role="status">{ui('answerBeforeSubmit')}</p>}
               <div className="actions study-actions">
-                <button type="button" className="button secondary" disabled={state.question === 0} onClick={() => navigate({ question: state.question - 1 })}>Câu trước</button>
-                <button type="button" className="button primary" onClick={advanceQuiz}>{state.question + 1 < questions.length ? 'Câu tiếp' : 'Nộp bài'}</button>
+                <button type="button" className="button secondary" disabled={state.question === 0} onClick={() => navigate({ question: state.question - 1 })}>{ui('previousQuestion')}</button>
+                <button type="button" className="button primary" onClick={advanceQuiz}>{state.question + 1 < questions.length ? ui('nextQuestion') : ui('submitQuiz')}</button>
               </div>
-              <button className="text-link" type="button" onClick={() => navigate({ stage: 'cards' })}>Xem lại thẻ từ</button>
+              <button className="text-link" type="button" onClick={() => navigate({ stage: 'cards' })}>{ui('returnToCards')}</button>
             </section>
           )}
           {state.stage === 'result' && (
             <section aria-labelledby="step-title">
               <div className="study-panel result-panel">
-                <h2 id="step-title" tabIndex={-1} ref={stepTitle}>Kết quả bài học</h2>
+                <h2 id="step-title" tabIndex={-1} ref={stepTitle}>{ui('lessonResults')}</h2>
                 <p className="result-score">{getScore(topic, results)}<span>/{questions.length}</span></p>
-                <p className="muted">câu trả lời đúng</p>
+                <p className="muted">{ui('correctAnswers')}</p>
                 <div className="actions">
-                  {nextTopic ? <Link className="button primary" href={`/bai-hoc/${nextTopic.slug}/`}>Học chủ đề tiếp theo</Link> :
-                    <Link className="button primary" href="/on-tap/">Đến phần ôn tập</Link>}
-                  <button className="button secondary" type="button" onClick={() => beginQuiz(true)}>Làm lại trắc nghiệm</button>
+                  {nextHref ? <Link className="button primary" href={nextHref}>{ui('nextTopic')}</Link> :
+                    <Link className="button primary" href={book?.href ?? '/on-tap/'}>{ui(book ? 'backToBookTopics' : 'goToReview')}</Link>}
+                  <button className="button secondary" type="button" onClick={() => beginQuiz(true)}>{ui('retryQuiz')}</button>
                 </div>
               </div>
-              <h2 className="explanation-title">Lời giải từng câu</h2>
+              <h2 className="explanation-title">{ui('explanations')}</h2>
               <ol className="explanations">
                 {questions.map(item => {
                   const right = results[item.id] === item.correctIndex;
@@ -155,17 +161,17 @@ export function LessonView({ topic }: { topic: Topic }) {
                       <div className="explanation-heading">
                         <span className={right ? 'answer-right' : 'answer-wrong'}>
                           {right ? <Check size={18} aria-hidden="true" /> : <X size={18} aria-hidden="true" />}
-                          {right ? 'Đúng' : 'Sai'}
+                          {ui(right ? 'correct' : 'incorrect')}
                         </span>
                         <strong lang="en">{item.word.term}</strong>
                       </div>
-                      <p>{item.prompt}</p>
-                      {!right && <p>Bạn chọn <strong>{item.options[results[item.id]] ?? 'Chưa trả lời'}</strong>.</p>}
-                      <p><strong lang="en">{item.word.term}</strong> nghĩa là <strong>{item.word.meaning}</strong>.</p>
-                      <p lang="en">{item.word.example}</p>
-                      <p className="muted">{item.word.translation}</p>
+                      <p lang={item.fill ? 'en' : undefined}>{item.fill ? item.prompt : ui('meaningQuestion', { term: item.word.term })}</p>
+                      {!right && <p>{ui('youChose')} <strong>{item.options[results[item.id]] ?? ui('unanswered')}</strong>.</p>}
+                      <p><strong lang="en">{item.word.term}</strong> {ui('means')} <strong lang="vi">{item.word.meaning}</strong>.</p>
+                      {item.word.example && <p lang="en">{item.word.example}</p>}
+                      {item.word.translation && <p className="muted" lang="vi">{item.word.translation}</p>}
                       <button className="text-link" type="button" aria-pressed={marked} onClick={() => flag(wordKey(topic, item.word), !marked)}>
-                        <Bookmark size={16} fill={marked ? 'currentColor' : 'none'} aria-hidden="true" /> Cần ôn lại
+                        <Bookmark size={16} fill={marked ? 'currentColor' : 'none'} aria-hidden="true" /> {ui('reviewLater')}
                       </button>
                     </li>
                   );

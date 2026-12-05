@@ -1,8 +1,14 @@
 import data from '../content/topics.json';
 
+import type { Language } from './preferences';
+
 export const topics = data;
 export type Topic = (typeof topics)[number];
 export type Word = Topic['words'][number];
+export function topicCopy(topic: Topic, language: Language) {
+  return language === 'en' ? topic.en ?? topic : topic;
+}
+
 export type Answers = Record<string, number>;
 
 const fillPrompts: Partial<Record<string, string>> = {

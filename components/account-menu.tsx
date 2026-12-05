@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { LogOut, UserRound } from 'lucide-react';
+import { LayoutDashboard, LogOut, UserRound } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { auth, type AuthUser } from '../lib/auth';
 import { usePreferences } from './preferences-provider';
@@ -20,10 +20,6 @@ function Identity({ user }: { user: AuthUser }) {
 const labels = {
   vi: { logout:'Đăng xuất', working:'Đang đăng xuất…', error:'Chưa đăng xuất được. Hãy thử lại.', menu:'Menu tài khoản' },
   en: { logout:'Sign out', working:'Signing out…', error:'Could not sign out. Please try again.', menu:'Account menu' },
-  zh: { logout:'退出登录', working:'正在退出…', error:'无法退出，请重试。', menu:'账户菜单' },
-  ja: { logout:'ログアウト', working:'ログアウト中…', error:'ログアウトできませんでした。もう一度お試しください。', menu:'アカウントメニュー' },
-  ko: { logout:'로그아웃', working:'로그아웃 중…', error:'로그아웃하지 못했습니다. 다시 시도하세요.', menu:'계정 메뉴' },
-  th: { logout:'ออกจากระบบ', working:'กำลังออกจากระบบ…', error:'ออกจากระบบไม่ได้ โปรดลองอีกครั้ง', menu:'เมนูบัญชี' },
 };
 
 export function AccountMenu({ user, onNavigate }: { user: AuthUser; onNavigate?: () => void }) {
@@ -84,6 +80,7 @@ export function AccountMenu({ user, onNavigate }: { user: AuthUser; onNavigate?:
       onKeyDown={moveFocus} onToggle={event => { setOpen(event.newState === 'open'); if (event.newState === 'open') updatePosition(); }}>
       <div className="account-popover-header"><Identity user={user} /></div>
       <div className="account-popover-actions">
+        {user.role === 'ADMIN' && <Link role="menuitem" href="/admin/" onClick={navigate}><LayoutDashboard size={20} aria-hidden="true" />Dashboard</Link>}
         <Link role="menuitem" href="/tai-khoan/" onClick={navigate}><UserRound size={20} aria-hidden="true"/>{t.account}</Link>
       </div>
       <button role="menuitem" type="button" className="account-popover-logout" disabled={sending} onClick={logout}><LogOut size={20} aria-hidden="true"/>{sending ? text.working : text.logout}</button>

@@ -1,7 +1,4 @@
-import type { Metadata } from 'next';
 import { ReviewList } from '../../components/review-list';
-
-export const metadata: Metadata = { title: 'Ôn tập' };
 
 export default function ReviewPage() {
   return (

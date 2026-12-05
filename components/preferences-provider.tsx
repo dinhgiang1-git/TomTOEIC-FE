@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { defaultPreferences, parsePreferences, translations, type Preferences } from '../lib/preferences';
+import { interfaceText, type InterfaceKey, type InterfaceValues } from '../lib/interface-copy';
 
 const key = 'tomtoeic/preferences';
 const PreferencesContext = createContext<{
@@ -38,5 +39,6 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 export function usePreferences() {
   const context = useContext(PreferencesContext);
   if (!context) throw new Error('PreferencesProvider is missing');
-  return { ...context, t: translations[context.preferences.language] };
+  const { language } = context.preferences;
+  return { ...context, t: translations[language], ui: (key: InterfaceKey, values?: InterfaceValues) => interfaceText(language, key, values) };
 }

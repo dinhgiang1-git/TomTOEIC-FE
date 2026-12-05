@@ -1,11 +1,14 @@
 import Link from 'next/link';
 
+import { UiPageTitle, UiText } from '../components/ui-text';
+
 export default function NotFound() {
   return (
     <section className="empty-state">
-      <h1>Không tìm thấy trang</h1>
-      <p>Trang này có thể đã thay đổi địa chỉ. Bạn có thể chọn một bài khác trong lộ trình.</p>
-      <Link className="button primary" href="/lo-trinh/">Về lộ trình</Link>
+      <UiPageTitle id="notFound" />
+      <h1><UiText id="notFound" /></h1>
+      <p><UiText id="notFoundHint" /></p>
+      <Link className="button primary" href="/lo-trinh/"><UiText id="backToPath" /></Link>
     </section>
   );
 }

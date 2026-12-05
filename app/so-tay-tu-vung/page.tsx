@@ -1,8 +1,5 @@
-import type { Metadata } from 'next';
 import { VocabularyNotebook } from '../../components/vocabulary-notebook';
 import { topics } from '../../lib/content';
-
-export const metadata: Metadata = { title: 'Sổ tay từ vựng' };
 
 export default function NotebookPage() {
   return <>

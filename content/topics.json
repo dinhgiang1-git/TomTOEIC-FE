@@ -4,6 +4,7 @@
     "level": "a1",
     "title": "Văn phòng",
     "description": "Từ vựng cho một ngày làm việc.",
+    "en": { "title": "Office", "description": "Vocabulary for a day at work." },
     "icon": "briefcase",
     "color": "blue",
     "words": [

@@ -11,6 +11,7 @@ import { useAuthModal } from './auth-modal';
 import { usePreferences } from './preferences-provider';
 import { useSettingsModal } from './settings-modal';
 import { AccountMenu } from './account-menu';
+import { usePageTitle } from './ui-text';
 
 const navItems = [
   { href: '/', label: 'Trang chủ', icon: Compass },
@@ -31,8 +32,10 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
   const { user, storageError } = useProgress();
   const showLogin = useAuthModal();
   const showSettings = useSettingsModal();
-  const { t } = usePreferences();
+  const { t, ui } = usePreferences();
   const navLabels: Record<string, string> = { '/': t.home, '/lo-trinh/': t.roadmap, '/so-tay-tu-vung/': t.notebook, '/ngu-phap/': t.grammar, '/luyen-nghe/': t.listening, '/on-tap/': t.review, '/tu-hom-nay/': t.daily, '/tai-lieu/': t.library };
+  const developmentTitle = developmentPage ? navLabels[developmentPage.href] : undefined;
+  usePageTitle(developmentTitle);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
   const main = useRef<HTMLElement>(null);
@@ -67,7 +70,7 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
   function nav(inDrawer = false) {
     const closeMenu = inDrawer ? () => drawer.current?.close() : undefined;
     return (
-      <nav className="navigation" aria-label="Điều hướng chính">
+      <nav className="navigation" aria-label={ui('mainNav')}>
         {navItems.map(({ href, label, icon: Icon }) => href === '/cai-dat/' ? (
           <button key={href} type="button" className="nav-link nav-settings" aria-haspopup="dialog" onClick={() => { closeMenu?.(); showSettings(); }}>
             <Icon size={20} aria-hidden="true" /><span>{t.settings}</span>
@@ -89,9 +92,9 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
 
   return (
     <>
-      <a className="skip-link" href="#noi-dung">Đến nội dung chính</a>
+      <a className="skip-link" href="#noi-dung">{ui('skipContent')}</a>
       <header className="topbar">
-        <button type="button" className="button secondary icon-button" aria-label="Mở menu điều hướng"
+        <button type="button" className="button secondary icon-button" aria-label={ui('openNav')}
           aria-controls="mobile-navigation" aria-expanded={drawerOpen} onClick={showDrawer}>
           <Menu size={20} aria-hidden="true" />
         </button>
@@ -108,8 +111,8 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
           }}>
           <div className="drawer-inner">
             <header className="drawer-header">
-              <strong id="drawer-title">Menu điều hướng</strong>
-              <button type="button" className="button secondary icon-button" aria-label="Đóng menu điều hướng" onClick={() => drawer.current?.close()}>
+              <strong id="drawer-title">{ui('navMenu')}</strong>
+              <button type="button" className="button secondary icon-button" aria-label={ui('closeNav')} onClick={() => drawer.current?.close()}>
                 <X size={18} aria-hidden="true" />
               </button>
             </header>
@@ -117,14 +120,14 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
           </div>
         </dialog>
         <main id="noi-dung" ref={main} className="main-content" tabIndex={-1}>
-          {storageError && <p className="notice" role="status">Trình duyệt đang chặn lưu tiến độ. Giữ tab này mở để tiếp tục bài hiện tại.</p>}
+          {storageError && <p className="notice" role="status">{ui('localProgressError')}</p>}
           {developmentPage ? <section className="development-page" aria-labelledby="development-page-title">
             <div className="development-page-content">
-              <h1 id="development-page-title">{developmentPage.label}</h1>
-              <p><Construction size={19} aria-hidden="true" />Đang phát triển</p>
+              <h1 id="development-page-title">{navLabels[developmentPage.href] ?? developmentPage.label}</h1>
+              <p><Construction size={19} aria-hidden="true" />{ui('inDevelopment')}</p>
             </div>
           </section> : children}
-          {(pathname === '/' || pathname.startsWith('/tai-khoan') || developmentPage) && footer}
+          {(pathname === '/' || pathname.startsWith('/tai-khoan') || pathname === '/tu-vung' || pathname.startsWith('/tu-vung/') || developmentPage) && footer}
         </main>
       </div>
       <SupportChat key="guest" />

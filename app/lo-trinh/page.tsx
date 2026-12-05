@@ -1,7 +1,4 @@
-import type { Metadata } from 'next';
 import { CourseProgress, TopicList } from '../../components/topic-list';
-
-export const metadata: Metadata = { title: 'Lộ trình học' };
 
 export default function Roadmap() {
   return (

@@ -1,10 +1,7 @@
-import type { Metadata } from 'next';
 import { BookOpenText, ExternalLink } from 'lucide-react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import Markdown from 'react-markdown';
-
-export const metadata: Metadata = { title: 'Thư viện tài liệu' };
 
 const articles = [
   { file: 'tu-vung.md', title: 'Cách học từ vựng bằng thẻ lật' },

@@ -1,6 +1,7 @@
 import type { Answers } from './content';
 
 export type Lesson = {
+  knownWords?: Record<string, boolean>;
   stage: 'cards' | 'quiz' | 'result';
   card: number;
   question: number;

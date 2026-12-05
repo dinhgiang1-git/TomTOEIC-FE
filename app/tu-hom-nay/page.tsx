@@ -1,9 +1,6 @@
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import { DailyWord } from '../../components/daily-word';
 import { topics } from '../../lib/content';
-
-export const metadata: Metadata = { title: 'Từ hôm nay' };
 
 export default function DailyWordPage() {
   const sample = topics[0];

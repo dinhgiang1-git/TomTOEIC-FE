@@ -12,10 +12,6 @@ function Flag({ country }: { country: string }) {
   return <svg className="settings-flag" viewBox="0 0 30 20" aria-hidden="true">
     {country === 'VN' && <><path fill="#da251d" d="M0 0h30v20H0z"/><path fill="#ffdc35" d="m15 3 1.6 4.9h5.1l-4.1 3 1.6 4.9-4.2-3-4.2 3 1.6-4.9-4.1-3h5.1z"/></>}
     {country === 'US' && <><path fill="#fff" d="M0 0h30v20H0z"/>{Array.from({length:7},(_,i)=><path key={i} fill="#b22234" d={`M0 ${i*3.08}h30v1.54H0z`}/>)}<path fill="#3c3b6e" d="M0 0h13v11H0z"/>{Array.from({length:12},(_,i)=><circle key={i} cx={2+(i%4)*3} cy={2+Math.floor(i/4)*3.4} r=".6" fill="#fff"/>)}</>}
-    {country === 'CN' && <><path fill="#de2910" d="M0 0h30v20H0z"/><path fill="#ffde00" d="m6 2 1 3h3L7.5 7l1 3L6 8.2 3.5 10l1-3L2 5h3z"/>{[3,6,9,12].map((y,i)=><circle key={y} cx={i===0||i===3?12:15} cy={y} r=".9" fill="#ffde00"/>)}</>}
-    {country === 'JP' && <><path fill="#fff" d="M0 0h30v20H0z"/><circle cx="15" cy="10" r="6" fill="#bc002d"/></>}
-    {country === 'KR' && <><path fill="#fff" d="M0 0h30v20H0z"/><circle cx="15" cy="10" r="5" fill="#cd2e3a"/><path fill="#0047a0" d="M10 10a5 5 0 0 0 10 0c-3 4-7-4-10 0"/><path stroke="#222" strokeWidth="1.2" d="m3 4 4-2m-3 4 4-2m-3 4 4-2m12 12 4-2m-5 0 4-2m-5 0 4-2M4 14l4 2m-5 0 4 2M23 2l4 2m-5 0 4 2"/></>}
-    {country === 'TH' && <><path fill="#a51931" d="M0 0h30v20H0z"/><path fill="#f4f5f8" d="M0 3.3h30v13.4H0z"/><path fill="#2d2a4a" d="M0 6.6h30v6.8H0z"/></>}
   </svg>;
 }
 

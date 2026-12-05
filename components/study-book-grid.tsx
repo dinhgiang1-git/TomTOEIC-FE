@@ -1,12 +1,13 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import type { learningLevels } from '../lib/learning-levels';
 
 type Book = {
   href: string;
   level: (typeof learningLevels)[number];
-  title: string;
-  summary: string;
+  title: ReactNode;
+  summary: ReactNode;
 };
 
 export function StudyBookGrid({ books, variant }: { books: Book[]; variant?: 'grammar' }) {
@@ -21,7 +22,7 @@ export function StudyBookGrid({ books, variant }: { books: Book[]; variant?: 'gr
           <Image src="/brand/tom-toeic-avatar-stylized.webp" alt="" width={240} height={240} unoptimized />
         </span>
         <span className="study-book-copy">
-          <strong>{title} <span>{level.label}</span></strong>
+          <strong>{title}</strong>
           <small>{summary}</small>
         </span>
       </Link>

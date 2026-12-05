@@ -1,8 +1,5 @@
-import type { Metadata } from 'next';
 import { ListeningPractice } from '../../components/listening-practice';
 import { topics } from '../../lib/content';
-
-export const metadata: Metadata = { title: 'Shadowing & Dictation' };
 
 export default function ListeningPage() {
   return <>
