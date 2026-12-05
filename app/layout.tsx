@@ -5,6 +5,8 @@ import { AppShell } from '../components/app-shell';
 import { SiteFooter } from '../components/site-footer';
 import { ThemeProvider } from '../components/theme-provider';
 import { AuthModalProvider } from '../components/auth-modal';
+import { PreferencesProvider } from '../components/preferences-provider';
+import { SettingsModalProvider } from '../components/settings-modal';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -18,11 +20,15 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="vi">
       <body>
         <ThemeProvider>
+          <PreferencesProvider>
           <ProgressProvider>
           <AuthModalProvider>
+            <SettingsModalProvider>
             <AppShell footer={<SiteFooter />}>{children}</AppShell>
+            </SettingsModalProvider>
           </AuthModalProvider>
           </ProgressProvider>
+          </PreferencesProvider>
         </ThemeProvider>
       </body>
     </html>

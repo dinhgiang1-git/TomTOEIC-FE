@@ -3,10 +3,12 @@
 import { X } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AuthForm } from './auth-form';
+import { usePreferences } from './preferences-provider';
 
 const AuthModalContext = createContext<(() => void) | null>(null);
 
 export function AuthModalProvider({ children }: { children: ReactNode }) {
+  const { t } = usePreferences();
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const show = useCallback(() => setOpen(true), []);
@@ -29,7 +31,7 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
         if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) close();
       }}>
       {open && <>
-        <button className="auth-close" type="button" aria-label="Đóng đăng nhập" onClick={close}><X size={23} aria-hidden="true" /></button>
+        <button className="auth-close auth-press" type="button" aria-label={t.closeLogin} onClick={close}><X size={23} aria-hidden="true" /></button>
         <AuthForm onSuccess={close} />
       </>}
     </dialog>

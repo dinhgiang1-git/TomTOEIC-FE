@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ThemeSettings } from '../../components/theme-provider';
+import { SettingsLauncher } from '../../components/settings-modal';
 
 export const metadata: Metadata = { title: 'Cài đặt' };
 
@@ -9,7 +9,7 @@ export default function SettingsPage() {
       <header className="page-intro">
         <h1>Cài đặt</h1>
       </header>
-      <ThemeSettings />
+      <SettingsLauncher />
     </div>
   );
 }

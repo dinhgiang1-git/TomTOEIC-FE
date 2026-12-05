@@ -1,9 +1,9 @@
 'use client';
 
-export type AuthUser = { id: string; email: string; displayName: string };
+export type AuthUser = { id: string; email: string; displayName: string; avatarUrl?: string | null };
 type Tokens = { accessToken: string; expiresIn: number; user: AuthUser };
 export const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080').replace(/\/$/, '');
-export const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '';
+type AuthProviders = { googleEnabled: boolean; googleClientId: string };
 let accessToken: string | null = null;
 let refreshRequest: Promise<AuthUser | null> | null = null;
 const listeners = new Set<(value: AuthUser | null) => void>();
@@ -15,10 +15,10 @@ function update(tokens: Tokens | null) {
   return user;
 }
 
-async function request(path: string, body?: object) {
+async function request(path: string, body?: object, authenticated = false) {
   const res = await fetch(`${apiUrl}/api/auth/${path}`, {
     method: 'POST', credentials: 'include',
-    headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined,
+    headers: { 'Content-Type': 'application/json', ...(authenticated && accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) }, body: body ? JSON.stringify(body) : undefined,
   });
   if (!res.ok) {
     const error = await res.json().catch(() => null);
@@ -28,6 +28,11 @@ async function request(path: string, body?: object) {
 }
 
 export const auth = {
+  async providers(): Promise<AuthProviders> {
+    const res = await fetch(`${apiUrl}/api/auth/providers`, { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+    if (!res.ok) throw new Error('Chưa tải được phương thức đăng nhập.');
+    return await res.json() as AuthProviders;
+  },
   subscribe(listener: (value: AuthUser | null) => void) {
     listeners.add(listener);
     return () => { listeners.delete(listener); };
@@ -36,6 +41,14 @@ export const auth = {
   async register(email: string, password: string, displayName: string) { update(await request('register', { email, password, displayName })); },
   async google(idToken: string) { update(await request('google', { idToken })); },
   async logout() { await request('logout'); update(null); },
+  async setPassword(password: string, currentPassword: string) {
+    if (!await auth.refresh()) throw new Error('Hãy đăng nhập lại để đặt mật khẩu.');
+    await request('password', { password, currentPassword }, true);
+  },
+  async deactivate() {
+    if (!await auth.refresh()) throw new Error('Hãy đăng nhập lại để quản lý tài khoản.');
+    await request('deactivate', undefined, true); update(null);
+  },
   refresh() {
     if (!refreshRequest) refreshRequest = request('refresh').then(update).catch(() => update(null)).finally(() => { refreshRequest = null; });
     return refreshRequest;

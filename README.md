@@ -23,7 +23,11 @@ npm run dev
 
 Mở `http://localhost:3000`. Bấm **Đăng nhập** trong menu để mở modal đăng nhập/đăng ký. Có thể đóng bằng nút ×, phím Esc hoặc bấm ngoài modal.
 
-File `.env.local` dùng `NEXT_PUBLIC_API_URL=http://localhost:8080` để gọi [backend Spring Boot](https://github.com/dinhgiang1-git/TomTOEIC-BE). Cần chạy backend riêng để đăng nhập. Để bật Google, điền `NEXT_PUBLIC_GOOGLE_CLIENT_ID` cùng giá trị `GOOGLE_CLIENT_ID` ở backend, rồi khởi động lại frontend. Không đưa secret hoặc mật khẩu vào các biến `NEXT_PUBLIC_*`.
+Sau đăng nhập, thanh bên hiển thị avatar, tên và email. Bấm thẻ này để mở menu Tài khoản, Cài đặt và Đăng xuất. Ảnh Google được backend lưu từ lần đăng nhập Google tiếp theo; tài khoản chưa có ảnh dùng logo dự án.
+
+Bấm **Cài đặt** để mở modal chọn 6 ngôn ngữ cho menu và các nút tài khoản, giọng đọc ưu tiên nam/nữ, sáng/tối hoặc theo hệ thống, cùng kiểu Neo/Vẽ tay. Lựa chọn tự động lưu trên trình duyệt. Giọng nam/nữ được ưu tiên theo tên giọng mà thiết bị cung cấp; nếu không có sẽ dùng giọng tiếng Anh sẵn có. Nội dung bài học không đổi ngôn ngữ.
+
+File `.env.local` dùng `NEXT_PUBLIC_API_URL=http://localhost:8080` để gọi [backend Spring Boot](https://github.com/dinhgiang1-git/TomTOEIC-BE). Cần chạy backend riêng để đăng nhập. Để bật Google, chỉ điền `GOOGLE_CLIENT_ID` trong `.env.local` của backend rồi khởi động lại backend; FE lấy Client ID công khai từ `GET /api/auth/providers` mỗi khi mở modal. Không cần cấu hình Client ID lần nữa trên FE. Không đưa secret hoặc mật khẩu vào các biến `NEXT_PUBLIC_*`.
 
 `npm run typecheck` kiểm tra TypeScript; `npm run build` xuất website tĩnh vào `out/`. Tiến độ vẫn lưu trên trình duyệt; đồng bộ tiến độ và chat qua backend mới chưa được triển khai. Repository này chỉ chứa frontend.
 

@@ -2,6 +2,8 @@
 
 import { Volume2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { usePreferences } from './preferences-provider';
+import { selectVoice } from '../lib/preferences';
 
 export function SpeakButton({ text, dialect = 'en-US', slow = false, label = 'Nghe phát âm' }: {
   text: string;
@@ -11,6 +13,7 @@ export function SpeakButton({ text, dialect = 'en-US', slow = false, label = 'Ng
 }) {
   const reading = useRef<SpeechSynthesisUtterance | null>(null);
   const [error, setError] = useState('');
+  const { preferences } = usePreferences();
 
   useEffect(() => () => {
     if (!reading.current) return;
@@ -30,7 +33,7 @@ export function SpeakButton({ text, dialect = 'en-US', slow = false, label = 'Ng
     speech.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = dialect;
-    const voice = speech.getVoices().find(item => item.lang.toLowerCase() === dialect.toLowerCase());
+    const voice = selectVoice(speech.getVoices(), dialect, preferences.voice);
     if (voice) utterance.voice = voice;
     utterance.rate = slow ? .72 : .92;
     reading.current = utterance;

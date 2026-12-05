@@ -1,5 +1,9 @@
+'use client';
+
 import Link from 'next/link';
 import { BrandLink } from './brand-link';
+import { useSettingsModal } from './settings-modal';
+import { usePreferences } from './preferences-provider';
 
 const footerGroups = [
   {
@@ -30,6 +34,8 @@ const footerGroups = [
 ];
 
 export function SiteFooter() {
+  const openSettings = useSettingsModal();
+  const { t } = usePreferences();
   return <footer className="site-footer" role="contentinfo">
     <div className="site-footer-grid">
       <div className="site-footer-brand">
@@ -39,7 +45,7 @@ export function SiteFooter() {
       {footerGroups.map(({ title, links }) => <nav key={title} aria-label={title}>
         <h2>{title}</h2>
         <ul>
-          {links.map(({ href, label }) => <li key={href}><Link href={href}>{label}</Link></li>)}
+          {links.map(({ href, label }) => <li key={href}>{href === '/cai-dat/' ? <button className="footer-settings" type="button" onClick={openSettings}>{t.settings}</button> : <Link href={href}>{label}</Link>}</li>)}
         </ul>
       </nav>)}
     </div>

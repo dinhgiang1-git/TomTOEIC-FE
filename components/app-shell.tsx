@@ -1,6 +1,6 @@
 'use client';
 
-import { BookOpen, BookOpenText, CalendarDays, CircleUserRound, Compass, Construction, Headphones, LibraryBig, LogIn, Menu, NotebookPen, RotateCcw, Settings, X } from 'lucide-react';
+import { BookOpen, BookOpenText, CalendarDays, Compass, Construction, Headphones, LibraryBig, LogIn, Menu, NotebookPen, RotateCcw, Settings, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -8,6 +8,9 @@ import { BrandLink } from './brand-link';
 import { useProgress } from './progress-provider';
 import { SupportChat } from './support-chat';
 import { useAuthModal } from './auth-modal';
+import { usePreferences } from './preferences-provider';
+import { useSettingsModal } from './settings-modal';
+import { AccountMenu } from './account-menu';
 
 const navItems = [
   { href: '/', label: 'Trang chủ', icon: Compass },
@@ -27,6 +30,9 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
   const developmentPage = navItems.find(item => item.inDevelopment && item.href === currentHref);
   const { user, storageError } = useProgress();
   const showLogin = useAuthModal();
+  const showSettings = useSettingsModal();
+  const { t } = usePreferences();
+  const navLabels: Record<string, string> = { '/': t.home, '/lo-trinh/': t.roadmap, '/so-tay-tu-vung/': t.notebook, '/ngu-phap/': t.grammar, '/luyen-nghe/': t.listening, '/on-tap/': t.review, '/tu-hom-nay/': t.daily, '/tai-lieu/': t.library };
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
   const main = useRef<HTMLElement>(null);
@@ -60,23 +66,22 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
 
   function nav(inDrawer = false) {
     const closeMenu = inDrawer ? () => drawer.current?.close() : undefined;
-    const AccountIcon = user ? CircleUserRound : LogIn;
     return (
       <nav className="navigation" aria-label="Điều hướng chính">
-        {navItems.map(({ href, label, icon: Icon }) => (
+        {navItems.map(({ href, label, icon: Icon }) => href === '/cai-dat/' ? (
+          <button key={href} type="button" className="nav-link nav-settings" aria-haspopup="dialog" onClick={() => { closeMenu?.(); showSettings(); }}>
+            <Icon size={20} aria-hidden="true" /><span>{t.settings}</span>
+          </button>
+        ) : (
           <Link key={href} href={href} className={href === '/cai-dat/' ? 'nav-link nav-settings' : 'nav-link'}
             aria-current={isActive(href) ? (pathname.startsWith('/bai-hoc/') ? 'location' : 'page') : undefined}
             onClick={closeMenu}>
             <Icon size={20} aria-hidden="true" />
-            <span>{label}</span>
+            <span>{navLabels[href] ?? label}</span>
           </Link>
         ))}
-        {user ? <Link href="/tai-khoan/" className="button nav-account"
-          aria-current={isActive('/tai-khoan/') ? 'page' : undefined} onClick={closeMenu}>
-          <AccountIcon size={20} aria-hidden="true" />
-          {user ? 'Tài khoản' : 'Đăng nhập'}
-        </Link> : <button type="button" className="button nav-account" onClick={() => { closeMenu?.(); showLogin(); }}>
-          <LogIn size={20} aria-hidden="true" />Đăng nhập
+        {user ? <AccountMenu user={user} onNavigate={closeMenu} /> : <button type="button" className="button nav-account" onClick={() => { closeMenu?.(); showLogin(); }}>
+          <LogIn size={20} aria-hidden="true" />{t.login}
         </button>}
       </nav>
     );
@@ -119,7 +124,7 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
               <p><Construction size={19} aria-hidden="true" />Đang phát triển</p>
             </div>
           </section> : children}
-          {(pathname === '/' || developmentPage) && footer}
+          {(pathname === '/' || pathname.startsWith('/tai-khoan') || developmentPage) && footer}
         </main>
       </div>
       <SupportChat key="guest" />

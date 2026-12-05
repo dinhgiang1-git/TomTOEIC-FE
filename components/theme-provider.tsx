@@ -9,6 +9,7 @@ const ThemeContext = createContext<{
   theme: Theme;
   saveTheme: (theme: Theme) => void;
   themeStorageError: boolean;
+  isDark: boolean;
 } | null>(null);
 
 function parseTheme(value: string | null): Theme {
@@ -18,6 +19,7 @@ function parseTheme(value: string | null): Theme {
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>('system');
   const [themeStorageError, setThemeStorageError] = useState(false);
+  const [isDark, setIsDark] = useState(false);
 
   useEffect(() => {
     try {
@@ -35,7 +37,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const system = window.matchMedia('(prefers-color-scheme: dark)');
     function applyTheme() {
-      document.documentElement.classList.toggle('dark', theme === 'dark' || (theme === 'system' && system.matches));
+      const dark = theme === 'dark' || (theme === 'system' && system.matches);
+      document.documentElement.classList.toggle('dark', dark);
+      setIsDark(dark);
     }
     applyTheme();
     system.addEventListener('change', applyTheme);
@@ -53,7 +57,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  return <ThemeContext.Provider value={{ theme, saveTheme, themeStorageError }}>{children}</ThemeContext.Provider>;
+  return <ThemeContext.Provider value={{ theme, saveTheme, themeStorageError, isDark }}>{children}</ThemeContext.Provider>;
+}
+
+export function useTheme() {
+  const context = useContext(ThemeContext);
+  if (!context) throw new Error('ThemeProvider is missing');
+  return context;
 }
 
 export function ThemeSettings() {
