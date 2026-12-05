@@ -1,0 +1,13 @@
+/node_modules/
+/.next/
+/out/
+/outputs/
+/.unslop-anything/
+.env*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+*.log
+/.idea/
+/.vscode/
+.DS_Store

@@ -1,0 +1,49 @@
+[
+  {
+    "slug": "van-phong",
+    "level": "a1",
+    "title": "Văn phòng",
+    "description": "Từ vựng cho một ngày làm việc.",
+    "icon": "briefcase",
+    "color": "blue",
+    "words": [
+      {
+        "term": "agenda",
+        "ipa": "/əˈdʒen.də/",
+        "part": "danh từ",
+        "meaning": "chương trình nghị sự",
+        "example": "Please check the agenda before the meeting.",
+        "translation": "Vui lòng xem chương trình nghị sự trước cuộc họp."
+      },
+      {
+        "term": "colleague",
+        "ipa": "/ˈkɑː.liːɡ/",
+        "part": "danh từ",
+        "meaning": "đồng nghiệp",
+        "example": "My colleague works on the second floor.",
+        "translation": "Đồng nghiệp của tôi làm việc ở tầng hai."
+      },
+      {
+        "term": "deadline",
+        "ipa": "/ˈded.laɪn/",
+        "part": "danh từ",
+        "meaning": "hạn chót",
+        "example": "The deadline for the report is Friday.",
+        "translation": "Hạn chót nộp báo cáo là thứ Sáu."
+      },
+      {
+        "term": "printer",
+        "ipa": "/ˈprɪn.t̬ɚ/",
+        "part": "danh từ",
+        "meaning": "máy in",
+        "example": "The printer is next to the door.",
+        "translation": "Máy in ở cạnh cửa."
+      }
+    ],
+    "source": {
+      "type": "original",
+      "url": null,
+      "rights": "Nội dung biên soạn cho Sổ tay Anh ngữ"
+    }
+  }
+]

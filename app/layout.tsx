@@ -1,0 +1,30 @@
+import type { Metadata } from 'next';
+import '@fontsource/lora/latin-700.css';
+import { ProgressProvider } from '../components/progress-provider';
+import { AppShell } from '../components/app-shell';
+import { SiteFooter } from '../components/site-footer';
+import { ThemeProvider } from '../components/theme-provider';
+import { AuthModalProvider } from '../components/auth-modal';
+import './globals.css';
+
+export const metadata: Metadata = {
+  title: { default: 'TomTOEIC-Tom and Jerry', template: '%s · TomTOEIC' },
+  description: 'Học từ vựng tiếng Anh theo chủ đề, luyện trắc nghiệm và xem lời giải tiếng Việt. Dành cho người mới luyện TOEIC.',
+  icons: { icon: { url: '/brand/tom-toeic-icon-stylized.png', type: 'image/png', sizes: '64x64' } },
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="vi">
+      <body>
+        <ThemeProvider>
+          <ProgressProvider>
+          <AuthModalProvider>
+            <AppShell footer={<SiteFooter />}>{children}</AppShell>
+          </AuthModalProvider>
+          </ProgressProvider>
+        </ThemeProvider>
+      </body>
+    </html>
+  );
+}

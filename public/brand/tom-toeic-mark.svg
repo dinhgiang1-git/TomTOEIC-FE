@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>TomTOEIC</title>
+  <rect x="5" y="6" width="57" height="56" rx="15" fill="#192d46"/>
+  <rect x="2.5" y="2.5" width="57" height="56" rx="15" fill="#d9e6ff" stroke="#192d46" stroke-width="2.5"/>
+  <path d="M14 31l1-15q.2-3.5 3.3-2l8.2 5.5a24 24 0 0 1 9 0l8.2-5.5q3.1-1.5 3.3 2l1 15c0 9-7 14-17 14s-17-5-17-14Z" fill="#5879a3" stroke="#192d46" stroke-width="2.7" stroke-linejoin="round"/>
+  <path d="m18.1 18.7 4.6 3.1-5 3.3Zm25.8 0 .4 6.4-5-3.3Z" fill="#f3b9aa"/>
+  <path d="M31 34c-2.1-2-6.4-3-8.7.3-1.9 2.7.6 6.7 4.2 6.8h9c3.6-.1 6.1-4.1 4.2-6.8-2.3-3.3-6.6-2.3-8.7-.3Z" fill="#fff5df"/>
+  <path d="M21.8 29.6q2.2-3 4.4 0m2.8 5.5 2 1.4 2-1.4" fill="none" stroke="#192d46" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="38" cy="28.9" r="1.8" fill="#192d46"/>
+  <path d="M31 43.4c-4.7-3.6-10.9-5-18-4.3v8.7c7.3-.7 13.5.9 18 4.7 4.5-3.8 10.7-5.4 18-4.7v-8.7c-7.1-.7-13.3.7-18 4.3Z" fill="#fff5df" stroke="#192d46" stroke-width="2.7" stroke-linejoin="round"/>
+  <path d="M31 44v8m-12-8c2.4 0 4.7.5 6.8 1.5m17.2-1.5c-2.4 0-4.7.5-6.8 1.5" fill="none" stroke="#7994ba" stroke-width="1.6" stroke-linecap="round"/>
+</svg>
