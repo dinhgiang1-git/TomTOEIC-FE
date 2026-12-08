@@ -4,13 +4,22 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { GrammarShelf } from '../components/grammar-shelf';
 import { HomeHero } from '../components/home-hero';
+import { PageContainer } from '../components/ui/page-container';
+import { SectionHeading } from '../components/ui/section-heading';
 import { UiText } from '../components/ui-text';
 import { VocabularyShelf } from '../components/vocabulary-shelf';
 
 function ShelfHeading({ id, children, href }: { id: string; children: ReactNode; href: string }) {
-  return <div className="shelf-heading">
-    <h2 id={id}><Link href={href}>{children}</Link></h2>
-  </div>;
+  return (
+    <SectionHeading id={id} level={2} lined>
+      <Link
+        href={href}
+        className="no-underline hover:text-link focus-visible:text-link"
+      >
+        {children}
+      </Link>
+    </SectionHeading>
+  );
 }
 
 export default function Home() {
@@ -18,22 +27,28 @@ export default function Home() {
   const hasDonationQr = existsSync(join(process.cwd(), 'public', 'brand', 'donation-qr.png'));
 
   return (
-    <>
-      <div className="home">
-        <HomeHero donationQr={hasDonationQr ? donationQr : null} />
+    <PageContainer data-page="home" className="grid gap-[var(--home-gap)]">
+      <HomeHero donationQr={hasDonationQr ? donationQr : null} />
 
-        <section aria-labelledby="chu-de">
-          <ShelfHeading id="chu-de" href="/tu-vung/"><UiText id="vocabularyNotebook" /></ShelfHeading>
-          <p className="home-section-copy"><UiText id="vocabularyIntro" /></p>
-          <VocabularyShelf />
-        </section>
+      <section aria-labelledby="chu-de">
+        <ShelfHeading id="chu-de" href="/tu-vung/">
+          <UiText id="vocabularySetsTitle" />
+        </ShelfHeading>
+        <p className="mt-[0.4rem] mb-[0.9rem] text-ink-muted">
+          <UiText id="vocabularyIntro" />
+        </p>
+        <VocabularyShelf />
+      </section>
 
-        <section aria-labelledby="ngu-phap">
-          <ShelfHeading id="ngu-phap" href="/ngu-phap/sach/"><UiText id="grammarNotebook" /></ShelfHeading>
-          <p className="home-section-copy"><UiText id="grammarIntro" /></p>
-          <GrammarShelf />
-        </section>
-      </div>
-    </>
+      <section aria-labelledby="ngu-phap">
+        <ShelfHeading id="ngu-phap" href="/ngu-phap/sach/">
+          <UiText id="grammarSeries" />
+        </ShelfHeading>
+        <p className="mt-[0.4rem] mb-[0.9rem] text-ink-muted">
+          <UiText id="grammarIntro" />
+        </p>
+        <GrammarShelf />
+      </section>
+    </PageContainer>
   );
 }

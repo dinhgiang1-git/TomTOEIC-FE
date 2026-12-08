@@ -7,7 +7,7 @@
 - `lib/` chứa logic câu hỏi, tiến độ và client xác thực JWT của Spring Boot.
 - `content/topics.json` chứa một bài mẫu Văn phòng với 4 từ và câu ví dụ tự soạn để thử luồng học. Trường `source` ghi xuất xứ và quyền sử dụng.
 - `content/*.md` chứa bài hướng dẫn. Thư viện dẫn tới nguồn gốc của tài liệu bên ngoài.
-- Sổ tay cá nhân lưu từ trong trình duyệt. Có thể nhập từ bảng tính, luyện bằng bốn chế độ và tạo liên kết chia sẻ cho bộ nhỏ. Liên kết chứa nội dung các từ đã chọn.
+- Sách, chủ đề và từ vựng lấy API Spring Boot. Khi đăng nhập, trạng thái đã thuộc/ôn tập và sổ tay cá nhân lưu trên backend. Khách vẫn có sổ tay cục bộ, công cụ nhập bảng tính và chia sẻ bằng hash riêng.
 - Ngữ pháp và nghe–nhại/chép chính tả dùng nội dung mẫu tự soạn. Phát âm dùng giọng đọc của trình duyệt.
 - `public/` chứa các tệp tải trực tiếp, gồm hình minh họa `so-tay.webp`.
 - Itim dùng cho tiêu đề và được lưu cùng [giấy phép SIL OFL](public/fonts/OFL.txt).
@@ -25,11 +25,27 @@ Mở `http://localhost:3000`. Bấm **Đăng nhập** trong menu để mở moda
 
 Sau đăng nhập, thanh bên hiển thị avatar, tên và email. Bấm thẻ này để mở menu Tài khoản, Cài đặt và Đăng xuất. Ảnh Google được backend lưu từ lần đăng nhập Google tiếp theo; tài khoản chưa có ảnh dùng logo dự án.
 
-Bấm **Cài đặt** để mở modal chọn 6 ngôn ngữ cho menu và các nút tài khoản, giọng đọc ưu tiên nam/nữ, sáng/tối hoặc theo hệ thống, cùng kiểu Neo/Vẽ tay. Lựa chọn tự động lưu trên trình duyệt. Giọng nam/nữ được ưu tiên theo tên giọng mà thiết bị cung cấp; nếu không có sẽ dùng giọng tiếng Anh sẵn có. Nội dung bài học không đổi ngôn ngữ.
+Bấm **Cài đặt** để mở modal chọn tiếng Việt/tiếng Anh cho menu và các nút tài khoản, giọng đọc ưu tiên nam/nữ, sáng/tối hoặc theo hệ thống, cùng kiểu Neo/Vẽ tay. Lựa chọn tự động lưu trên trình duyệt. Giọng nam/nữ được ưu tiên theo tên giọng mà thiết bị cung cấp; nếu không có sẽ dùng giọng tiếng Anh sẵn có. Nội dung bài học không đổi ngôn ngữ.
 
 File `.env.local` dùng `NEXT_PUBLIC_API_URL=http://localhost:8080` để gọi [backend Spring Boot](https://github.com/dinhgiang1-git/TomTOEIC-BE). Cần chạy backend riêng để đăng nhập. Để bật Google, chỉ điền `GOOGLE_CLIENT_ID` trong `.env.local` của backend rồi khởi động lại backend; FE lấy Client ID công khai từ `GET /api/auth/providers` mỗi khi mở modal. Không cần cấu hình Client ID lần nữa trên FE. Không đưa secret hoặc mật khẩu vào các biến `NEXT_PUBLIC_*`.
 
-`npm run typecheck` kiểm tra TypeScript; `npm run build` xuất website tĩnh vào `out/`. Tiến độ vẫn lưu trên trình duyệt; đồng bộ tiến độ và chat qua backend mới chưa được triển khai. Repository này chỉ chứa frontend.
+`npm run typecheck` kiểm tra TypeScript; `npm run build` xuất website tĩnh vào `out/`. Xem [tích hợp API từ vựng](docs/vocabulary-api-integration.md) về route sách/chủ đề, tiến độ tài khoản, sổ tay, trạng thái lỗi và các phần chưa có API. Điểm bài luyện và dữ liệu khách vẫn lưu cục bộ; chat chưa có API.
+
+## Kiến trúc Tailwind CSS & UI Primitives
+
+- `styles/tokens.css`: Định nghĩa semantic tokens (`:root` và `.dark`) cho màu nền (`--app-paper`, `--app-surface`), chữ (`--app-ink`, `--app-ink-muted`, `--app-link`), trạng thái đáp án, font (`--app-font-ui`, `--app-font-reading`), layout, modal và motion.
+- `styles/theme.css`: Cấu hình `@import "tailwindcss"`, `@source`, `@custom-variant` (`dark`, `sketch`) và `@theme inline` để sử dụng các utility chuẩn (`bg-surface`, `text-ink`, `border-edge`, `shadow-card`, `max-w-page`, `max-w-reading`, ...).
+- `styles/base.css` & `styles/effects.css`: Font `@font-face`, quy tắc base, hiệu ứng nền vở kẻ/chấm bi, 3D flashcard (`perspective-card`, `preserve-3d`, `backface-hidden`), hiệu ứng nhấn (`.press-effect`) và viền sketch (`[data-ui-style="sketch"]`).
+- `lib/ui-variants.ts`: Bảng variant tĩnh (`buttonVariants`, `cardTones`, `badgeTones`, `dialogSizes`, `levelBookVars`, `answerOptionStates`) để Tailwind nhận diện đầy đủ class khi build.
+- `components/ui/`: Bộ primitive dùng chung (`Button`, `ButtonLink`, `IconButton`, `Card`, `Dialog`, `Field`, `Badge`, `ProgressBar`, `PageContainer`, `SectionHeading`, `EmptyState`).
+- `components/study/`: Component dùng chung cho màn hình học (`StudyShell`, `StudyModeSwitcher`, `StudyScore`, `AnswerOption`).
+
+### Quy ước khi thêm màn hình mới
+
+1. Dùng `PageContainer` (`variant="page" | "reading" | "wide"`), `Card`, `SectionHeading`, `Button` / `ButtonLink` / `IconButton`, `Dialog` và `Field` thay cho class CSS toàn cục mới.
+2. Luôn dùng token ngữ nghĩa (`bg-surface`, `text-ink`, `text-ink-muted`, `border-edge`) để tự động hỗ trợ cả light/dark và Neo/Sketch.
+3. Khi thêm variant theo dữ liệu (như cấp độ A1–C1–C2 hoặc trạng thái đúng/sai), khai báo chuỗi class đầy đủ trong `lib/ui-variants.ts`, không ghép chuỗi class động.
+4. Dùng `npm run typecheck` và `npm run build` từ thư mục gốc (hoặc `npm --prefix webapp run typecheck` / `build`) để xác nhận quét class và static export thành công.
 
 ## Hình minh họa
 

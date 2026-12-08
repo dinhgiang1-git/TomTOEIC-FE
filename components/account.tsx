@@ -5,9 +5,12 @@ import { LockKeyhole, UserRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { auth } from '../lib/auth';
 import { authErrorKey, type InterfaceKey } from '../lib/interface-copy';
-import { useProgress } from './progress-provider';
+import { cx } from '../lib/ui-variants';
 import { useAuthModal } from './auth-modal';
 import { usePreferences } from './preferences-provider';
+import { useProgress } from './progress-provider';
+import { Button } from './ui/button';
+import { EmptyState } from './ui/empty-state';
 
 export function Account() {
   const { t, ui } = usePreferences();
@@ -25,47 +28,155 @@ export function Account() {
     const data = new FormData(form);
     const password = String(data.get('password') || '');
     setPasswordError(true);
-    if (password !== data.get('confirmPassword')) { setPasswordMessage('passwordMismatch'); return; }
-    if (new TextEncoder().encode(password).length > 72) { setPasswordMessage('passwordLimit'); return; }
-    setSending(true); setPasswordMessage(null);
+    if (password !== data.get('confirmPassword')) {
+      setPasswordMessage('passwordMismatch');
+      return;
+    }
+    if (new TextEncoder().encode(password).length > 72) {
+      setPasswordMessage('passwordLimit');
+      return;
+    }
+    setSending(true);
+    setPasswordMessage(null);
     try {
       await auth.setPassword(password, String(data.get('currentPassword') || ''));
-      form.reset(); setPasswordError(false); setPasswordMessage('passwordSaved');
-    } catch (error) { setPasswordMessage(authErrorKey(error, 'passwordSaveError')); }
-    finally { setSending(false); }
+      form.reset();
+      setPasswordError(false);
+      setPasswordMessage('passwordSaved');
+    } catch (error) {
+      setPasswordMessage(authErrorKey(error, 'passwordSaveError'));
+    } finally {
+      setSending(false);
+    }
   }
 
   if (!ready) return <p role="status">{t.loading}</p>;
-  if (!user) return <section className="empty-state account-panel">
-    <h2>{ui('accountGreeting')}</h2>
-    <p>{ui('accountIntro')}</p>
-    <button className="button nav-account" type="button" onClick={showLogin}>{ui('signInOrRegister')}</button>
-  </section>;
+  if (!user) {
+    return (
+      <EmptyState
+        title={ui('accountGreeting')}
+        description={ui('accountIntro')}
+        action={
+          <Button variant="dark" onClick={showLogin}>
+            {ui('signInOrRegister')}
+          </Button>
+        }
+      />
+    );
+  }
 
-  const avatar = user.avatarUrl && user.avatarUrl !== failedAvatar ? user.avatarUrl : '/brand/tom-toeic-avatar-stylized.webp';
-  return <div className="account-sections">
-    <section className="account-card" aria-labelledby="account-identity-title">
-      <h2 id="account-identity-title"><UserRound size={19} aria-hidden="true" />{t.account}</h2>
-      <div className="account-profile">
-        <Image className="account-avatar" src={avatar} alt="" width={72} height={72} unoptimized referrerPolicy="no-referrer" onError={() => setFailedAvatar(avatar)} />
-        <div><h3>{user.displayName}</h3><p>{user.email}</p></div>
-      </div>
-    </section>
-    <section className="account-card" aria-labelledby="account-password-title">
-      <h2 id="account-password-title"><LockKeyhole size={19} aria-hidden="true" />{ui('setPassword')}</h2>
-      <p>{ui('passwordIntro')}</p>
-      <form className="account-password-form" onSubmit={setPassword}>
-        <fieldset disabled={sending}>
-          <label className="sr-only" htmlFor="current-password">{ui('currentPassword')}</label>
-          <input id="current-password" name="currentPassword" type="password" autoComplete="current-password" maxLength={72} placeholder={ui('currentPassword')} />
-          <label className="sr-only" htmlFor="new-password">{ui('newPassword')}</label>
-          <input id="new-password" name="password" type="password" autoComplete="new-password" required minLength={8} maxLength={72} placeholder={ui('newPassword')} />
-          <label className="sr-only" htmlFor="confirm-password">{ui('confirmPassword')}</label>
-          <input id="confirm-password" name="confirmPassword" type="password" autoComplete="new-password" required minLength={8} maxLength={72} placeholder={ui('confirmPassword')} />
-          <button type="submit" className="button account-action">{sending ? ui('saving') : ui('setPassword')}</button>
-        </fieldset>
-        {passwordMessage && <p className={passwordError ? 'account-error' : 'account-success'} role={passwordError ? 'alert' : 'status'}>{ui(passwordMessage)}</p>}
-      </form>
-    </section>
-  </div>;
+  const avatar =
+    user.avatarUrl && user.avatarUrl !== failedAvatar
+      ? user.avatarUrl
+      : '/brand/tom-toeic-avatar-stylized.webp';
+
+  const cardClass =
+    'account-sketch min-w-0 rounded-control border-2 border-[var(--account-edge)] bg-[var(--account-paper)] p-[clamp(1.25rem,2.5vw,2rem)] shadow-[2px_2px_0_var(--account-edge)] max-[600px]:p-[1.1rem]';
+  const inputClass =
+    'account-sketch account-sketch-focus min-h-12 w-full min-w-0 rounded-[5px] border-[1.5px] border-[var(--account-edge)] bg-transparent px-[0.9rem] py-[0.65rem] font-inherit text-[var(--account-ink)] placeholder:text-[var(--account-muted)] placeholder:opacity-100';
+
+  return (
+    <div className="grid gap-[1.15rem]">
+      <section className={cardClass} aria-labelledby="account-identity-title">
+        <h2
+          id="account-identity-title"
+          className="m-0 mb-2 flex items-center gap-[0.65rem] font-ui text-base font-bold leading-[1.5] text-[var(--account-muted)]"
+        >
+          <UserRound size={19} aria-hidden="true" className="flex-none" />
+          {t.account}
+        </h2>
+        <div className="mt-4 flex min-w-0 items-center gap-4">
+          <Image
+            className="h-16 w-16 flex-none rounded-full border-[1.5px] border-[var(--account-edge)] bg-[#dce9f2] object-cover max-[600px]:h-[54px] max-[600px]:w-[54px]"
+            src={avatar}
+            alt=""
+            width={72}
+            height={72}
+            unoptimized
+            referrerPolicy="no-referrer"
+            onError={() => setFailedAvatar(avatar)}
+          />
+          <div className="min-w-0">
+            <h3 className="m-0 text-[1.3rem] [overflow-wrap:anywhere]">{user.displayName}</h3>
+            <p className="mt-[0.2rem] mb-0 text-[var(--account-muted)] [overflow-wrap:anywhere]">{user.email}</p>
+          </div>
+        </div>
+      </section>
+
+      <section className={cardClass} aria-labelledby="account-password-title">
+        <h2
+          id="account-password-title"
+          className="m-0 mb-2 flex items-center gap-[0.65rem] font-ui text-base font-bold leading-[1.5] text-[var(--account-muted)]"
+        >
+          <LockKeyhole size={19} aria-hidden="true" className="flex-none" />
+          {ui('setPassword')}
+        </h2>
+        <p className="mt-0 mb-4 text-[var(--account-muted)]">{ui('passwordIntro')}</p>
+        <form onSubmit={setPassword}>
+          <fieldset
+            disabled={sending}
+            className="m-0 grid min-w-0 gap-[0.8rem] border-0 p-0 disabled:opacity-65"
+          >
+            <label className="sr-only" htmlFor="current-password">
+              {ui('currentPassword')}
+            </label>
+            <input
+              id="current-password"
+              name="currentPassword"
+              type="password"
+              autoComplete="current-password"
+              maxLength={72}
+              placeholder={ui('currentPassword')}
+              className={inputClass}
+            />
+            <label className="sr-only" htmlFor="new-password">
+              {ui('newPassword')}
+            </label>
+            <input
+              id="new-password"
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              required
+              minLength={8}
+              maxLength={72}
+              placeholder={ui('newPassword')}
+              className={inputClass}
+            />
+            <label className="sr-only" htmlFor="confirm-password">
+              {ui('confirmPassword')}
+            </label>
+            <input
+              id="confirm-password"
+              name="confirmPassword"
+              type="password"
+              autoComplete="new-password"
+              required
+              minLength={8}
+              maxLength={72}
+              placeholder={ui('confirmPassword')}
+              className={inputClass}
+            />
+            <Button
+              type="submit"
+              className="account-sketch account-sketch-focus justify-self-start border-[var(--account-edge)] bg-[light-dark(#06354b,#c2dcea)] font-inherit text-[light-dark(#fff9e8,#18303d)] disabled:opacity-65"
+            >
+              {sending ? ui('saving') : ui('setPassword')}
+            </Button>
+          </fieldset>
+          {passwordMessage && (
+            <p
+              className={cx(
+                'mt-3 mb-0',
+                passwordError ? 'text-[light-dark(#b42318,#ffaaa2)]' : 'text-[light-dark(#15643c,#88dcad)]',
+              )}
+              role={passwordError ? 'alert' : 'status'}
+            >
+              {ui(passwordMessage)}
+            </p>
+          )}
+        </form>
+      </section>
+    </div>
+  );
 }

@@ -1,17 +1,31 @@
 'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
-import { BookOpen, Check, ChevronLeft, ChevronRight, Keyboard, Layers, Headphones, Shuffle, Play, Pause, Star, X, PencilLine, Puzzle } from 'lucide-react';
+import { Baseline, BookOpen, Check, ChevronLeft, ChevronRight, Keyboard, Layers, Headphones, Shuffle, Play, Pause, Star, X, PencilLine, Puzzle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { topicCopy, topics, wordKey, type Topic } from '../lib/content';
-import { normalizeAnswer, fillPrompt } from '../lib/vocabulary';
+import { topicCopy, type Topic, type Word } from '../lib/content';
+import { wordImage } from '../lib/vocabulary-api';
+import { cx } from '../lib/ui-variants';
+import { ignoreStudyShortcut, isStudyControl, isStudyTextInput } from '../lib/study-keyboard';
+import { normalizeAnswer, fillPrompt, splitFillExample, formatPartOfSpeech } from '../lib/vocabulary';
 import { usePreferences } from './preferences-provider';
-import { useProgress } from './progress-provider';
-import { SpeakButton } from './speak-button';
-import { usePageTitle } from './ui-text';
+import { useUnitLearning } from './use-unit-learning';
+import { ApiFeedback } from './api-feedback';
+import { useAnswerFeedback } from './study/use-answer-feedback';
+import { SpeakButton, playPronunciation, playPronunciationToEnd, stopPronunciation } from './speak-button';
+import { AutoplaySettings, defaultAutoplayOptions, type AutoplayOptions } from './study/autoplay-settings';
+import { AnswerOption } from './study/answer-option';
+import { StudyModeSwitcher } from './study/study-mode-switcher';
+import { StudyScore } from './study/study-score';
+import { StudyShell } from './study/study-shell';
+import { TopicDictation } from './study/topic-dictation';
 import { StudyShortcuts } from './study-shortcuts';
 import { TopicFlashcard } from './topic-flashcard';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
+import { SegmentedControl, segmentButtonClass } from './ui/segmented-control';
+import { usePageTitle } from './ui-text';
+import { VocabularyLearningSpace } from './study/vocabulary-learning-space';
 
 const modes = [
   ['flash', Layers, 'Flashcard', 'Flashcards'],
@@ -21,21 +35,65 @@ const modes = [
   ['listening', Headphones, 'Nghe chép', 'Dictation'],
   ['match', Puzzle, 'Ghép từ', 'Matching'],
 ] as const;
-type Mode = typeof modes[number][0];
+type Mode = (typeof modes)[number][0];
+const flashTabClass =
+  cx(segmentButtonClass, 'min-h-8 px-3 py-[0.3rem] text-ui');
 
-export function TopicStudy({ topic, cover, bookHref, level }: { topic: Topic; cover: string; bookHref: string; level: string }) {
+const wrongFeedback = {
+  vi: [
+    'Chưa đúng rồi — cùng xem đáp án nhé.',
+    'Nhớ thêm từ này qua câu ví dụ nhé.',
+    'Một lần thử giúp bạn nhớ lâu hơn.',
+    'Suýt trúng rồi, ghi nhớ từ này nha!',
+  ],
+  en: [
+    'A drop in the ocean — check the green answer!',
+    'Missed a beat — take a look at the right one!',
+    'Close, but not quite this time!',
+    'Almost had it — lock this word in!',
+  ],
+} as const;
+
+const rightFeedback = {
+  vi: [
+    'Tuyệt cà là vời!',
+    'Chuẩn không cần chỉnh!',
+    'Quá bén luôn!',
+    'Một phát ăn ngay!',
+  ],
+  en: [
+    'Awesome job!',
+    'Spot on!',
+    'Nailed it!',
+    'Right on target!',
+  ],
+} as const;
+
+type TopicStudyProps = { topic: Topic; cover: string; bookHref: string; level: string };
+export function TopicStudy(props: TopicStudyProps) {
+  return <VocabularyLearningSpace {...props} renderPlayer={(words, finish, report, learning, initialMode) => <TopicStudyPlayer {...props} topic={{ ...props.topic, words }} onFinish={finish} onReport={report} learning={learning} initialMode={initialMode} />} />;
+}
+function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, learning, initialMode }: TopicStudyProps & { onFinish: () => void; onReport: (word: Word, correct: boolean) => void; learning: ReturnType<typeof useUnitLearning>; initialMode: 'flash' | 'typing' }) {
   const { preferences, ui } = usePreferences();
-  const { progress, ready, saveLesson, flag } = useProgress();
+  const feedbackSound = useAnswerFeedback();
+  const ready = learning.ready && !learning.saving;
   const en = preferences.language === 'en';
-  const label = (vi: string, english: string) => en ? english : vi;
+  const label = (vi: string, english: string) => (en ? english : vi);
   const { title } = topicCopy(topic, preferences.language);
   usePageTitle(title);
+
   const [order, setOrder] = useState(topic.words.map((_, index) => index));
   const [position, setPosition] = useState(0);
-  const [mode, setMode] = useState<Mode>('flash');
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [example, setExample] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [automatic, setAutomatic] = useState(false);
+  const [autoplaySettingsOpen, setAutoplaySettingsOpen] = useState(false);
+  const [autoplayOptions, setAutoplayOptions] = useState(defaultAutoplayOptions);
+  const [autoplayCycle, setAutoplayCycle] = useState(0);
+  const [autoplayError, setAutoplayError] = useState(false);
+  const autoplayController = useRef<AbortController | null>(null);
+  function stopAutomatic() { autoplayController.current?.abort(); setAutomatic(false); }
   const [answer, setAnswer] = useState('');
   const [result, setResult] = useState<boolean | null>(null);
   const [matching, setMatching] = useState<number | null>(null);
@@ -44,18 +102,23 @@ export function TopicStudy({ topic, cover, bookHref, level }: { topic: Topic; co
   const [typingAnswers, setTypingAnswers] = useState<Record<string, boolean>>({});
   const [fillAnswers, setFillAnswers] = useState<Record<string, boolean>>({});
   const typingInput = useRef<HTMLInputElement>(null);
+
   const word = topic.words[order[position]];
-  const saved = progress.lessons[topic.slug]?.value;
-  const known = saved?.knownWords ?? {};
-  const knownCount = topic.words.filter(item => known[item.term]).length;
+  const spokenWord = mode === 'match' && matching !== null ? topic.words[matching] : word;
+  const knownCount = topic.words.filter(learning.known).length;
   const prompt = fillPrompt(word);
+  const fillParts = splitFillExample(word);
   const expectedOption = mode === 'fill' ? word.term : word.meaning;
-  const distractors = [...new Set([
-    ...topic.words.map(item => mode === 'fill' ? item.term : item.meaning),
-    ...topics.flatMap(item => item.words.map(entry => mode === 'fill' ? entry.term : entry.meaning)),
-  ])].filter(option => normalizeAnswer(option) !== normalizeAnswer(expectedOption)).slice(0, 3);
+  const distractors = [
+    ...new Set([
+      ...topic.words.map(item => (mode === 'fill' ? item.term : item.meaning)),
+    ]),
+  ]
+    .filter(option => normalizeAnswer(option) !== normalizeAnswer(expectedOption))
+    .slice(0, 3);
   const options = [...distractors];
   options.splice(order[position] % (distractors.length + 1), 0, expectedOption);
+
   const choiceAnswers = mode === 'fill' ? fillAnswers : quizAnswers;
   const quizCorrect = Object.values(choiceAnswers).filter(Boolean).length;
   const quizAnswered = Object.keys(choiceAnswers).length;
@@ -66,50 +129,151 @@ export function TopicStudy({ topic, cover, bookHref, level }: { topic: Topic; co
     if (mode === 'typing' && result === null) typingInput.current?.focus({ preventScroll: true });
   }, [mode, position, result]);
 
+  useEffect(
+    () => () => {
+      stopPronunciation();
+    },
+    [word.term, mode],
+  );
+
+  function flipCard() {
+    stopAutomatic();
+    setRevealed(current => !current);
+    if (!revealed) playPronunciation(example ? word.example : word.term, preferences.voice, word.audio, example ? 'EXAMPLE' : 'WORD');
+    else stopPronunciation();
+  }
+
   function advance() {
+    feedbackSound.stop();
+    if (position === order.length - 1) { stopAutomatic(); onFinish(); return; }
     setPosition(current => (current + 1) % order.length);
     setRevealed(false);
     setAnswer('');
     setResult(null);
   }
-  function remember(value: boolean) {
-    const knownWords = { ...known, [word.term]: value };
-    saveLesson(topic.slug, { ...(saved ?? { stage: 'cards', card: 0, question: 0, answers: {} }), knownWords });
-    advance();
+  async function remember(value: boolean) {
+    stopAutomatic();
+    if (!revealed) return;
+    if (await learning.update([word], { known: value })) { onReport(word, value); advance(); }
   }
   useEffect(() => {
     if (!automatic || mode !== 'flash') return;
-    const timer = window.setInterval(() => {
-      setPosition(current => (current + 1) % order.length);
-      setRevealed(false);
-    }, 4500);
-    return () => window.clearInterval(timer);
-  }, [automatic, mode, order.length]);
+    const controller = new AbortController();
+    autoplayController.current = controller;
+    const { signal } = controller;
+    function wait(seconds: number) {
+      return new Promise<void>((resolve, reject) => {
+        const abort = () => { window.clearTimeout(timer); reject(new DOMException('Aborted', 'AbortError')); };
+        const timer = window.setTimeout(() => { signal.removeEventListener('abort', abort); resolve(); }, seconds * 1000);
+        signal.addEventListener('abort', abort, { once: true });
+        if (signal.aborted) abort();
+      });
+    }
+    async function read(text: string, kind: 'WORD' | 'EXAMPLE') {
+      if (!text.trim()) return;
+      for (let repeat = 0; repeat < autoplayOptions.repeats; repeat++) {
+        await playPronunciationToEnd(text, preferences.voice, word.audio, kind, signal);
+      }
+    }
+    async function run() {
+      try {
+        setRevealed(false);
+        if (autoplayOptions.listenWord) await read(word.term, 'WORD');
+        await wait(autoplayOptions.flipSeconds);
+        if (signal.aborted) return;
+        setRevealed(true);
+        if (autoplayOptions.listenExample) await read(word.example, 'EXAMPLE');
+        await wait(autoplayOptions.nextSeconds);
+        if (signal.aborted) return;
+        setRevealed(false);
+        if (position === order.length - 1) { stopAutomatic(); onFinish(); return; }
+        setPosition(current => current + 1);
+        setAutoplayCycle(current => current + 1);
+      } catch {
+        if (!signal.aborted) { stopAutomatic(); setAutoplayError(true); }
+      }
+    }
+    void run();
+    const pauseWhenHidden = () => { if (document.hidden) stopAutomatic(); };
+    const pauseOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') stopAutomatic(); };
+    const dialogs = new MutationObserver(() => { if (document.querySelector('dialog[open]')) stopAutomatic(); });
+    dialogs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+    document.addEventListener('visibilitychange', pauseWhenHidden);
+    window.addEventListener('keydown', pauseOnEscape);
+    return () => { controller.abort(); if (autoplayController.current === controller) autoplayController.current = null; dialogs.disconnect(); document.removeEventListener('visibilitychange', pauseWhenHidden); window.removeEventListener('keydown', pauseOnEscape); };
+  }, [automatic, mode, position, order.length, word, autoplayOptions, autoplayCycle, preferences.voice]);
   useEffect(() => {
     function keydown(event: globalThis.KeyboardEvent) {
-      if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.isComposing || document.querySelector('dialog[open]')) return;
-      const target = event.target;
-      const editing = target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable="true"]');
-      if (mode !== 'flash' && mode !== 'match' && result !== null && (event.key === 'Enter' || (event.code === 'Space' && !editing))) {
+      if (ignoreStudyShortcut(event)) return;
+      const editing = isStudyTextInput(event.target);
+      const control = isStudyControl(event.target);
+      const flashFocused = event.target instanceof HTMLElement && Boolean(event.target.closest('[data-study-flashcard]'));
+      if (mode === 'flash' && !editing) {
+        if ((event.code === 'Space' || event.key === 'Enter') && !control) {
+          event.preventDefault(); flipCard(); return;
+        }
+        if (!control || flashFocused || /^[12av]$/i.test(event.key)) {
+          if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+            event.preventDefault(); stopAutomatic();
+            if (event.key === 'ArrowRight') advance();
+            else { feedbackSound.stop(); setPosition(current => (current - 1 + order.length) % order.length); setRevealed(false); }
+            return;
+          }
+          if ((event.key === '1' || event.key === '2') && ready) { event.preventDefault(); void remember(event.key === '2'); return; }
+          if (event.key.toLowerCase() === 'v' && topic.words.some(item => item.example)) { event.preventDefault(); stopAutomatic(); setExample(current => !current); setRevealed(false); return; }
+          if (event.key.toLowerCase() === 'a') {
+            event.preventDefault();
+            if (automatic) stopAutomatic();
+            else { stopPronunciation(); setAutoplayError(false); setAutoplaySettingsOpen(true); }
+            return;
+          }
+        }
+      }
+      if (!editing && !control && mode !== 'flash' && mode !== 'match' && mode !== 'listening' && result !== null && (event.key === 'Enter' || event.code === 'Space')) {
         event.preventDefault();
         advance();
         return;
       }
       if (!editing && (mode === 'choice' || mode === 'fill') && result === null && /^[1-4]$/.test(event.key)) {
         const option = options[Number(event.key) - 1];
-        if (option) { event.preventDefault(); check(option); }
+        if (option) {
+          event.preventDefault();
+          if (event.target instanceof HTMLElement) event.target.blur();
+          check(option);
+        }
       }
     }
     window.addEventListener('keydown', keydown);
     return () => window.removeEventListener('keydown', keydown);
   });
+
   function changeMode(value: Mode) {
-    if (value === 'choice' && mode !== 'choice') { setQuizAnswers({}); setPosition(0); }
-    if (value === 'typing' && mode !== 'typing') { setTypingAnswers({}); setPosition(0); }
-    if (value === 'fill' && mode !== 'fill') { setFillAnswers({}); setPosition(0); }
-    setMode(value); setAutomatic(false); setResult(null); setAnswer(''); setRevealed(false); setMatching(null); setMatched([]);
+    feedbackSound.stop();
+    setOrder(topic.words.flatMap((item, index) => value === 'fill' && !fillPrompt(item) ? [] : [index]));
+    setPosition(0);
+    if (value === 'choice' && mode !== 'choice') {
+      setQuizAnswers({});
+      setPosition(0);
+    }
+    if (value === 'typing' && mode !== 'typing') {
+      setTypingAnswers({});
+      setPosition(0);
+    }
+    if (value === 'fill' && mode !== 'fill') {
+      setFillAnswers({});
+      setPosition(0);
+    }
+    setMode(value);
+    stopAutomatic();
+    setResult(null);
+    setAnswer('');
+    setRevealed(false);
+    setMatching(null);
+    setMatched([]);
   }
   function shuffle() {
+    feedbackSound.stop();
+    stopAutomatic();
     setQuizAnswers({});
     setTypingAnswers({});
     setFillAnswers({});
@@ -118,168 +282,555 @@ export function TopicStudy({ topic, cover, bookHref, level }: { topic: Topic; co
       const j = Math.floor(Math.random() * (i + 1));
       [next[i], next[j]] = [next[j], next[i]];
     }
-    setOrder(next); setPosition(0); setRevealed(false); setAnswer(''); setResult(null);
+    setOrder(next);
+    setPosition(0);
+    setRevealed(false);
+    setAnswer('');
+    setResult(null);
   }
   function check(value: string) {
     if (result !== null) return;
     const correct = normalizeAnswer(value) === normalizeAnswer(mode === 'choice' ? word.meaning : word.term);
+    stopPronunciation();
+    feedbackSound.play(correct);
     setAnswer(value);
     setResult(correct);
-    if (mode === 'choice') setQuizAnswers(current => ({ ...current, [word.term]: correct }));
-    if (mode === 'typing') setTypingAnswers(current => ({ ...current, [word.term]: correct }));
-    if (mode === 'fill') setFillAnswers(current => ({ ...current, [word.term]: correct }));
+    onReport(word, correct);
+    if (mode === 'choice') setQuizAnswers(current => ({ ...current, [word.id ?? word.term]: correct }));
+    if (mode === 'typing') setTypingAnswers(current => ({ ...current, [word.id ?? word.term]: correct }));
+    if (mode === 'fill') setFillAnswers(current => ({ ...current, [word.id ?? word.term]: correct }));
   }
 
-  return <section className="study-catalog topic-study">
-    <header className="study-catalog-intro">
-      <div className="topic-study-top">
-        <Link className="book-topics-back text-link" href={bookHref}><ChevronLeft size={17} />{label('Về cuốn', 'Back to book')} {level}</Link>
-        <StudyShortcuts onOpen={() => setAutomatic(false)} />
-      </div>
-      <div className="book-topics-meta"><span className="book-topics-tag"><BookOpen size={16} />{level} · {label('Chủ đề', 'Topic')}</span><span>{ui('wordCount', { count: topic.words.length })}</span></div>
-      <h1><Star aria-hidden="true" /><span>{title}</span></h1>
-    </header>
-
-    <div className="topic-study-toolbar">
-      {mode === 'flash' && <div className="topic-study-tabs">
-        <button className="button secondary" aria-pressed={!example} onClick={() => { setExample(false); setRevealed(false); }}>{ui('vocabulary')}</button>
-        <button className="button secondary" aria-pressed={example} disabled={!topic.words.some(item => item.example)} onClick={() => { setExample(true); setRevealed(false); }}>{label('Ví dụ', 'Examples')}</button>
-      </div>}
-      <div className="actions topic-study-toolbar-actions">
-        <span className="topic-study-counter" aria-live="polite">
+  const toolbar = (
+    <div className="flex min-h-[2.2rem] flex-wrap items-center justify-between gap-2">
+      {mode === 'flash' && (
+        <SegmentedControl
+          activeIndex={example ? 1 : 0}
+          count={2}
+          role="group"
+          aria-label={label('Nội dung thẻ', 'Card content')}
+        >
+          <button
+            type="button"
+            aria-pressed={!example}
+            className={cx(
+              flashTabClass,
+              !example ? 'text-action-ink' : 'text-ink/85 hover:bg-accent/55 hover:text-accent-ink',
+            )}
+            onClick={() => {
+              stopAutomatic();
+              setExample(false);
+              setRevealed(false);
+            }}
+          >
+            <Baseline
+              size={16}
+              aria-hidden="true"
+              className={cx(
+                'transition-transform duration-280 ease-[cubic-bezier(0.22,1.2,0.36,1)] motion-reduce:transition-none',
+                !example && 'scale-105',
+              )}
+            />
+            {ui('vocabulary')}
+          </button>
+          <button
+            type="button"
+            aria-pressed={example}
+            disabled={!topic.words.some(item => item.example)}
+            className={cx(
+              flashTabClass,
+              example ? 'text-action-ink' : 'text-ink/85 enabled:hover:bg-accent/55 enabled:hover:text-accent-ink',
+            )}
+            onClick={() => {
+              stopAutomatic();
+              setExample(true);
+              setRevealed(false);
+            }}
+          >
+            <BookOpen
+              size={16}
+              aria-hidden="true"
+              className={cx(
+                'transition-transform duration-280 ease-[cubic-bezier(0.22,1.2,0.36,1)] motion-reduce:transition-none',
+                example && 'scale-105',
+              )}
+            />
+            {label('Ví dụ', 'Examples')}
+          </button>
+        </SegmentedControl>
+      )}
+      <div className="ms-auto flex flex-wrap items-center gap-2">
+        <StudyShortcuts mode={mode} onOpen={stopAutomatic} />
+        <span className="px-2 py-1 text-sm tabular-nums" aria-live="polite">
           {mode === 'match' ? `${matched.length}/${topic.words.length}` : `${position + 1}/${order.length}`}
         </span>
-        {mode === 'flash' && <button className="button secondary" aria-pressed={automatic} onClick={() => setAutomatic(!automatic)}>{automatic ? <Pause size={16} /> : <Play size={16} />}{label('Tự động', 'Auto play')}</button>}
-        {mode !== 'match' && <button className="button secondary" onClick={shuffle}><Shuffle size={16} />{label('Xáo trộn', 'Shuffle')}</button>}
+        {mode === 'flash' && (
+          <Button variant="secondary" size="xs" pressed={automatic} aria-haspopup={automatic ? undefined : 'dialog'} onClick={() => {
+            if (automatic) stopAutomatic();
+            else { stopPronunciation(); setAutoplayError(false); setAutoplaySettingsOpen(true); }
+          }}>
+            {automatic ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
+            {automatic ? label('Dừng tự động', 'Stop auto play') : label('Tự động', 'Auto play')}
+          </Button>
+        )}
+        {mode !== 'match' && (
+          <Button variant="secondary" size="xs" onClick={shuffle}>
+            <Shuffle size={16} aria-hidden="true" />
+            {label('Xáo trộn', 'Shuffle')}
+          </Button>
+        )}
       </div>
     </div>
+  );
 
-    <section className={`topic-study-player${mode === 'choice' || mode === 'fill' ? ' topic-quiz-player' : ''}${mode === 'typing' ? ' topic-typing-player' : ''}${mode === 'fill' ? ' topic-fill-player' : ''}`} aria-label={label('Luyện từ vựng', 'Vocabulary practice')}>
-      <div className="topic-study-audio">
-        {(mode === 'typing' || mode === 'fill') && <span className="topic-typing-hint">{label('Bí quá thì nghe', 'Need a hint? Listen')}</span>}
-        <SpeakButton shortcut text={((mode === 'flash' && example) || mode === 'fill') && word.example ? word.example : word.term} />
+  const audioBar = (
+    <div className="relative z-[1] flex items-center justify-end gap-[0.6rem] px-4 pt-[0.55rem] pb-[0.2rem]">
+      {(mode === 'typing' || mode === 'fill') && (
+        <span className="text-ui italic text-ink-muted">{label('Bí quá thì nghe', 'Need a hint? Listen')}</span>
+      )}
+      <SpeakButton
+        onPlay={() => stopAutomatic()}
+        audio={spokenWord.audio}
+        kind={((mode === 'flash' && example) || mode === 'fill') ? 'EXAMPLE' : 'WORD'}
+        shortcut
+        size="sm"
+        iconOnly
+        text={((mode === 'flash' && example) || mode === 'fill') && spokenWord.example ? spokenWord.example : spokenWord.term}
+      />
+    </div>
+  );
+
+  const playerFooter =
+    (mode === 'flash' || mode === 'listening') && (
+      <div className="grid justify-items-center gap-2 border-t border-edge bg-surface px-4 py-3">
+        {mode === 'flash' && <p className="m-0 text-xs text-ink-muted">{revealed ? label('Bạn đã nhớ được trước khi xem nghĩa chưa?', 'Did you recall it before revealing?') : label('Thử nhớ nghĩa, rồi lật thẻ để tự kiểm tra.', 'Recall the meaning, then flip to check.')}</p>}
+        <div className="flex flex-wrap justify-center gap-3">
+        {mode === 'flash' ? (
+          <>
+            <Button variant="secondary" size="sm" disabled={!ready || !revealed} onClick={() => remember(false)}>
+              <X size={18} aria-hidden="true" />
+              {label('Cần ôn thêm', 'Practise again')}
+            </Button>
+            <Button variant="primary" size="sm" disabled={!ready || !revealed} onClick={() => remember(true)}>
+              <Check size={18} aria-hidden="true" />
+              {label('Đã thuộc', 'Known')}
+            </Button>
+          </>
+        ) : (
+          <Button variant="primary" size="sm" onClick={advance}>
+            {label('Từ tiếp', 'Next word')}
+            <ChevronRight size={18} aria-hidden="true" />
+          </Button>
+        )}
+        </div>
       </div>
-      {mode === 'typing' ? <div className="topic-typing">
-        <header className="topic-typing-prompt">
-          <h2 lang="vi">{word.meaning}</h2>
-          <span className="topic-part">{word.part === 'danh từ' ? ui('noun') : word.part}</span>
-        </header>
-        <form className="topic-typing-form" onSubmit={event => { event.preventDefault(); if (answer.trim()) check(answer); }}>
-          <input ref={typingInput} aria-label={label('Gõ từ tiếng Anh', 'Type the English word')} placeholder={label('Gõ từ tiếng Anh…', 'Type the English word…')}
-            lang="en" autoComplete="off" autoCapitalize="none" spellCheck={false} value={answer} disabled={result !== null}
-            data-result={result === null ? undefined : result ? 'correct' : 'incorrect'}
-            onChange={event => setAnswer(event.target.value)} />
-          {result === null ?
-            <button type="submit" className="button primary" disabled={!answer.trim()}><Keyboard size={18} />{label('Kiểm tra', 'Check answer')}</button> :
-            <button type="button" className="button primary" onClick={advance}>{label('Câu tiếp', 'Next question')}<ChevronRight size={18} /></button>}
-        </form>
-        <div className="topic-typing-feedback" role="status">
-          {result === null ?
-            <button type="button" className="text-link" onClick={() => {
-              setResult(false);
-              setTypingAnswers(current => ({ ...current, [word.term]: false }));
-            }}>{label('Xem đáp án', 'Show answer')}</button> :
-            <p>{ui(result ? 'correct' : 'incorrect')} · <strong lang="en">{word.term}</strong>{word.ipa && <span className="ipa"> {word.ipa}</span>}</p>}
-        </div>
-        <footer className="topic-quiz-footer">
-          <span aria-label={ui('question', { current: position + 1, total: order.length })}>{position + 1}/{order.length}</span>
-          <span aria-live="polite">{typingCorrect}/{typingAnswered} {label('đúng', 'correct')}</span>
-        </footer>
-      </div> : mode === 'choice' || mode === 'fill' ? <div className="topic-quiz">
-        <header className="topic-quiz-word">
-          {mode === 'fill' ? <>
-            <h2 lang="en">{result === null ? prompt : word.example}</h2>
-            {word.translation && <p className="topic-fill-translation" lang="vi">{word.translation}</p>}
-          </> : <>
-            <h2 lang="en">{word.term}</h2>
-            <span className="topic-part">{word.part === 'danh từ' ? ui('noun') : word.part}</span>
-            {word.ipa && <p className="ipa">{word.ipa}</p>}
-          </>}
-        </header>
-        <div className="topic-quiz-options" role="group" aria-label={mode === 'fill' ? label('Chọn từ còn thiếu', 'Choose the missing word') : label('Chọn nghĩa đúng', 'Choose the correct meaning')}>
-          {options.map((option, index) => {
-            const correct = normalizeAnswer(option) === normalizeAnswer(expectedOption);
-            const selected = answer === option;
-            const state = result === null ? undefined : correct ? 'correct' : selected ? 'incorrect' : undefined;
-            return <button type="button" className="button secondary topic-quiz-option" key={option} disabled={result !== null}
-              data-result={state} onClick={() => check(option)}>
-              <span className="topic-quiz-key" aria-hidden="true">{index + 1}</span>
-              <span lang={mode === 'fill' ? 'en' : 'vi'}>{option}</span>
-              {state && (correct ? <Check size={19} aria-label={ui('correct')} /> : <X size={19} aria-label={ui('incorrect')} />)}
-            </button>;
-          })}
-        </div>
-        <div className="topic-quiz-feedback" role="status">
-          {result !== null && <><span>{ui(result ? 'correct' : 'incorrect')} · <strong lang={mode === 'fill' ? 'en' : 'vi'}>{expectedOption}</strong></span>
-            <button type="button" className="button primary" onClick={advance}>{label('Câu tiếp', 'Next question')}<ChevronRight size={17} /></button></>}
-        </div>
-        <footer className="topic-quiz-footer">
-          <span aria-label={ui('question', { current: position + 1, total: order.length })}>{position + 1}/{order.length}</span>
-          <span aria-live="polite">{quizCorrect}/{quizAnswered} {label('đúng', 'correct')}</span>
-        </footer>
-      </div> : mode === 'match' ? <div className="topic-match">
-        <h2>{label('Ghép từ với nghĩa', 'Match words to meanings')}</h2>
-        <div className="topic-match-columns">
-          <div>{topic.words.map((item, index) => <button className="button secondary" key={item.term} disabled={matched.includes(index)} aria-pressed={matching === index} onClick={() => { setMatching(index); setResult(null); }}>{item.term}</button>)}</div>
-          <div>{[...topic.words].reverse().map(item => {
-            const index = topic.words.indexOf(item);
-            return <button className="button secondary" key={item.term} disabled={matched.includes(index) || matching === null} onClick={() => {
-              const correct = matching === index;
-              setResult(correct);
-              if (correct) { setMatched([...matched, index]); setMatching(null); }
-            }}>{item.meaning}</button>;
-          })}</div>
-        </div>
-        <p role="status">{matched.length}/{topic.words.length} {label('cặp đã ghép', 'pairs matched')}{result !== null && <> · {ui(result ? 'correct' : 'incorrect')}</>}</p>
-        {matched.length === topic.words.length && <button className="button secondary" onClick={() => { setMatched([]); setResult(null); }}>{label('Chơi lại', 'Play again')}</button>}
-      </div> : mode === 'flash' ? <TopicFlashcard key={`${word.term}-${example}`} word={word} cover={cover} example={example} revealed={revealed}
-        onFlip={() => setRevealed(!revealed)} part={word.part === 'danh từ' ? ui('noun') : word.part}
-        flipLabel={ui(revealed ? 'hideMeaning' : 'flipCard')} /> : <div className="topic-study-dictation">
-        <Image className="topic-study-image" src={`/topics/${cover}.webp`} alt="" width={416} height={234} unoptimized />
-        <div className="topic-study-question">
-          <h2>{label('Nghe và gõ từ bạn nghe được', 'Listen and type the word')}</h2>
-          <form className="actions" onSubmit={event => { event.preventDefault(); check(answer); }}>
-            <input aria-label={label('Câu trả lời', 'Your answer')} lang="en" autoComplete="off" value={answer} disabled={result !== null} onChange={event => setAnswer(event.target.value)} />
-            <button className="button primary" disabled={!answer.trim() || result !== null}>{ui('checkAnswer')}</button>
-          </form>
-          <p className="topic-study-dictation-feedback" role="status">{result !== null ? <>{ui(result ? 'correct' : 'incorrect')} · <strong lang="en">{word.term}</strong> — <span lang="vi">{word.meaning}</span></> : '\u00A0'}</p>
-        </div>
-      </div>}
-      {mode !== 'choice' && mode !== 'typing' && mode !== 'fill' && <div className="topic-study-player-footer">
-        {mode === 'flash' ? <>
-          <button className="button secondary" disabled={!ready} onClick={() => remember(false)}><X size={18} />{label('Chưa thuộc', 'Still learning')}</button>
-          <button className="button primary" disabled={!ready} onClick={() => remember(true)}><Check size={18} />{label('Đã thuộc', 'Known')}</button>
-        </> : mode !== 'match' && <button className="button primary" onClick={advance}>{label('Từ tiếp', 'Next word')}<ChevronRight size={18} /></button>}
-      </div>}
-    </section>
+    );
 
-    <section className="topic-study-modes" aria-label={label('Chọn chế độ học', 'Choose a study mode')}>
-      <h2>{label('Chọn chế độ khác', 'Choose a study mode')}</h2>
-      <div>{modes.map(([value, Icon, vi, english]) => <button key={value} className="button secondary" aria-pressed={mode === value} disabled={value === 'fill' && !topic.words.every(item => fillPrompt(item))} onClick={() => changeMode(value)}>
-        <Icon size={20} /><span>{label(vi, english)}</span>
-      </button>)}</div>
-    </section>
+  const shellTone =
+    mode === 'flash' && revealed
+      ? 'revealed'
+      : (mode === 'choice' || mode === 'fill' || mode === 'typing') && result === false
+        ? 'incorrect'
+        : (mode === 'choice' || mode === 'fill' || mode === 'typing') && result === true
+          ? 'correct'
+          : 'default';
+  const feedbackPool = result === false ? wrongFeedback : rightFeedback;
+  const feedbackList = en ? feedbackPool.en : feedbackPool.vi;
+  const answeredCount = mode === 'typing' ? typingAnswered : quizAnswered;
+  const choiceFeedback =
+    result === null ? null : feedbackList[Math.max(0, answeredCount - 1) % feedbackList.length];
 
-    <section className="topic-word-section">
-      <div className="topic-study-list-heading">
-        <h2>{label('Danh sách từ vựng', 'Vocabulary list')}</h2>
-        <span>{knownCount}/{topic.words.length} {label('đã thuộc', 'known')}</span>
-        <button className="button secondary" disabled={!ready} aria-pressed={topic.words.every(item => progress.flags[wordKey(topic, item)]?.value)} onClick={() => {
-          const add = !topic.words.every(item => progress.flags[wordKey(topic, item)]?.value);
-          topic.words.forEach(item => flag(wordKey(topic, item), add));
-        }}><Star size={17} />{label('Ôn tập cả bộ', 'Review this set')}</button>
-      </div>
-      <div className="topic-word-grid">{topic.words.map((item, index) => {
-        const isFlagged = progress.flags[wordKey(topic, item)]?.value ?? false;
-        return <article className="topic-word-card" key={item.term}>
-          <div className="topic-word-definition">
-            <div className="topic-word-term"><small>{index + 1}</small><h3 lang="en">{item.term}</h3><span className="topic-part">{item.part === 'danh từ' ? ui('noun') : item.part}</span></div>
-            <div>{item.ipa && <p className="ipa">{item.ipa}</p>}<strong lang="vi">{item.meaning}</strong></div>
-            <div className="topic-word-actions"><SpeakButton text={item.term} /><button className="button secondary" disabled={!ready} aria-label={ui('reviewLater')} aria-pressed={isFlagged} onClick={() => flag(wordKey(topic, item), !isFlagged)}><Star size={17} fill={isFlagged ? 'currentColor' : 'none'} /></button></div>
+  return (
+    <section className="@container min-w-0" aria-label={label('Lượt học', 'Study round')}>
+      {autoplayError && <p role="alert" className="text-danger">{label('Không phát được âm thanh. Đã dừng tự động; hãy thử lại hoặc tắt nghe trong cài đặt tự động.', 'Audio could not be played. Auto play stopped; try again or turn off audio in the auto-play settings.')}</p>}
+      {learning.error && <ApiFeedback error={learning.error} retry={learning.retry} />}
+      {topic.unitId && !learning.remote && <p className="text-sm text-ink-muted">{label('Đăng nhập để lưu tiến độ trên tài khoản. Tiến độ khách chỉ lưu trên thiết bị này.', 'Sign in to save progress to your account. Guest progress stays on this device.')}</p>}
+      {mode === 'listening' ? <TopicDictation words={topic.words} /> : <StudyShell
+        revealed={mode === 'flash' && revealed}
+        tone={shellTone}
+        progress={
+          mode === 'choice' || mode === 'fill' || mode === 'typing'
+            ? ((position + 1) / order.length) * 100
+            : undefined
+        }
+        label={label('Luyện từ vựng', 'Vocabulary practice')}
+        toolbar={toolbar}
+        audio={audioBar}
+        footer={playerFooter}
+      >
+        {mode === 'typing' ? (
+          <div className="flex flex-1 flex-col px-[clamp(1rem,3vw,1.4rem)] pb-3">
+            <header className="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-3">
+              <h2 className="m-0 text-[clamp(1.95rem,3.6vw,2.65rem)] leading-[1.18]" lang="vi">
+                {word.meaning}
+              </h2>
+              <Badge tone="outline" size="md" className="min-w-[2.2rem] px-3 py-0.5 text-[1rem]">
+                {formatPartOfSpeech(word.part)}
+              </Badge>
+            </header>
+            {result === null ? (
+              <>
+                <form
+                  className="grid gap-2.5"
+                  onSubmit={event => {
+                    event.preventDefault();
+                    if (answer.trim()) check(answer);
+                  }}
+                >
+                  <input
+                    ref={typingInput}
+                    aria-label={label('Gõ từ tiếng Anh', 'Type the English word')}
+                    placeholder={label('Gõ từ tiếng Anh…', 'Type the English word…')}
+                    lang="en"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    value={answer}
+                    onChange={event => setAnswer(event.target.value)}
+                    className="w-full min-w-0 rounded-[0.45rem] border border-edge bg-surface px-[0.85rem] py-[0.65rem] text-center font-ui text-[clamp(1.1rem,2vw,1.35rem)] font-bold leading-[1.4] text-ink placeholder:text-ink-muted placeholder:opacity-85"
+                  />
+                  <Button type="submit" variant="primary" size="md" disabled={!answer.trim()} className="w-full justify-center">
+                    <Keyboard size={18} aria-hidden="true" />
+                    {label('Kiểm tra', 'Check answer')}
+                  </Button>
+                </form>
+                <div className="flex min-h-[2.3rem] items-center justify-end py-1 text-end">
+                  <button
+                    type="button"
+                    className="cursor-pointer border-0 bg-transparent py-[0.3rem] pr-0 pl-[0.6rem] font-inherit text-ink-muted underline underline-offset-[0.2em]"
+                    onClick={() => {
+                      setResult(false);
+                      onReport(word, false);
+                      setTypingAnswers(current => ({ ...current, [word.id ?? word.term]: false }));
+                    }}
+                  >
+                    {label('Xem đáp án', 'Show answer')}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="mb-2.5 grid gap-3">
+                <div
+                  role="status"
+                  className={cx(
+                    'flex min-h-[3.75rem] flex-col items-center justify-center rounded-[0.45rem] border-2 px-4 py-3.5',
+                    result
+                      ? 'border-dashed border-[var(--app-answer-correct-edge)] bg-[var(--app-answer-correct-bg)] text-[var(--app-answer-correct-ink)]'
+                      : 'border-[var(--app-answer-incorrect-edge)] bg-[var(--app-answer-incorrect-bg)] text-[var(--app-answer-incorrect-ink)]',
+                  )}
+                >
+                  <div className="flex items-center justify-center gap-1.5 text-[1rem] font-bold">
+                    {result ? (
+                      <Check size={18} strokeWidth={2.5} aria-hidden="true" />
+                    ) : (
+                      <X size={18} strokeWidth={2.5} aria-hidden="true" />
+                    )}
+                    <span>{choiceFeedback}</span>
+                  </div>
+                  {!result && (
+                    <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2">
+                      {answer.trim() && (
+                        <del className="text-[1.08rem] font-semibold opacity-85" lang="en">
+                          {answer.trim()}
+                        </del>
+                      )}
+                      <strong className="text-[1.45rem] leading-[1.2]" lang="en">
+                        {word.term}
+                      </strong>
+                      {word.ipa && <span className="text-[1rem] opacity-90">({word.ipa})</span>}
+                      <SpeakButton text={word.term} audio={word.audio} iconOnly size="sm" label={ui('listen')} />
+                    </div>
+                  )}
+                </div>
+                <Button
+                  type="button"
+                  variant="dark"
+                  size="md"
+                  onClick={advance}
+                  className="w-full justify-center gap-1.5 rounded-[0.45rem]"
+                >
+                  {label('Tiếp', 'Next')}
+                  <ChevronRight size={17} aria-hidden="true" />
+                </Button>
+              </div>
+            )}
+            <StudyScore
+              current={position + 1}
+              total={order.length}
+              correct={typingCorrect}
+              answered={typingAnswered}
+              questionLabel={ui('question', { current: position + 1, total: order.length })}
+              correctLabel={label('đúng', 'correct')}
+            />
           </div>
-          {item.example && <div className="topic-word-example"><Image src={`/topics/${cover}.webp`} alt="" width={100} height={70} unoptimized /><div><p lang="en">{item.example}</p><p lang="vi" className="muted">{item.translation}</p></div><SpeakButton text={item.example} /></div>}
-        </article>;
-      })}</div>
+        ) : mode === 'choice' || mode === 'fill' ? (
+          <div className="flex flex-1 flex-col px-[clamp(1rem,3vw,1.4rem)] pb-3">
+            <header
+              className={cx(
+                'flex flex-1 flex-col items-center justify-center px-4',
+                mode === 'fill'
+                  ? 'gap-[0.4rem] pt-1 pb-2'
+                  : 'gap-[0.35rem] pt-1 pb-2',
+              )}
+            >
+              {mode === 'fill' ? (
+                <>
+                  <h2 className="m-0 max-w-[55ch] text-[clamp(1.4rem,2.4vw,1.8rem)] leading-[1.45]" lang="en">
+                    {result === null ? (
+                      prompt
+                    ) : fillParts ? (
+                      <>
+                        {fillParts.before}
+                        <span className="mx-0.5 inline-block rounded-[0.3rem] border-[1.5px] border-dashed border-[var(--app-answer-correct-edge)] bg-[var(--app-answer-correct-bg)] px-2 py-0.5 text-[var(--app-answer-correct-ink)]">
+                          {fillParts.target}
+                        </span>
+                        {fillParts.after}
+                      </>
+                    ) : (
+                      word.example
+                    )}
+                  </h2>
+                  {word.translation && (
+                    <p className="m-0 max-w-[65ch] text-[1.08rem] italic text-ink-muted" lang="vi">
+                      {word.translation}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <h2 className="m-0 text-[clamp(2.25rem,4.2vw,3.15rem)] leading-[1.12]" lang="en">
+                    {word.term}
+                  </h2>
+                  <Badge tone="outline" size="md" className="min-w-[2.2rem] px-3 py-0.5 text-[1rem]">
+                    {formatPartOfSpeech(word.part)}
+                  </Badge>
+                  {word.ipa && <p className="mt-[0.1rem] mb-0 text-[1.2rem] leading-[1.3] text-ink-muted">{word.ipa}</p>}
+                </>
+              )}
+            </header>
+            {mode === 'choice' && (
+              <div
+                className={cx(
+                  'mb-2 min-h-6 text-start text-[1rem] font-bold',
+                  result === false ? 'text-[var(--app-answer-incorrect-ink)]' : 'text-[var(--app-answer-correct-ink)]',
+                )}
+                role="status"
+              >
+                {choiceFeedback ?? '\u00A0'}
+              </div>
+            )}
+            <div
+              className="grid grid-cols-1 gap-3.5 @[35rem]:grid-cols-2 @[35rem]:gap-x-4 @[35rem]:gap-y-3.5"
+              role="group"
+              aria-label={mode === 'fill' ? label('Chọn từ còn thiếu', 'Choose the missing word') : label('Chọn nghĩa đúng', 'Choose the correct meaning')}
+            >
+              {options.map((option, index) => {
+                const correct = normalizeAnswer(option) === normalizeAnswer(expectedOption);
+                const selected = answer === option;
+                const state =
+                  result === null
+                    ? undefined
+                    : correct
+                      ? selected
+                        ? 'correct'
+                        : 'missed'
+                      : selected
+                        ? 'incorrect'
+                        : undefined;
+                return (
+                  <AnswerOption
+                    key={option}
+                    index={index}
+                    label={option}
+                    lang={mode === 'fill' ? 'en' : 'vi'}
+                    state={state}
+                    disabled={result !== null}
+                    correctLabel={ui('correct')}
+                    incorrectLabel={ui('incorrect')}
+                    onSelect={() => check(option)}
+                  />
+                );
+              })}
+            </div>
+            {mode === 'fill' && (
+              <div
+                className="mt-2 grid min-h-6 grid-cols-1 text-start text-ui text-[var(--app-answer-correct-ink)] @[35rem]:grid-cols-2 @[35rem]:gap-x-4"
+                role="status"
+              >
+                {result !== null ? (
+                  <div
+                    className={cx(
+                      'px-1',
+                      options.findIndex(option => normalizeAnswer(option) === normalizeAnswer(expectedOption)) % 2 === 1 &&
+                        '@[35rem]:col-start-2',
+                    )}
+                  >
+                    {word.ipa && <span>({word.ipa}) </span>}
+                    <strong lang="vi">{word.meaning}</strong>
+                  </div>
+                ) : (
+                  <span>{'\u00A0'}</span>
+                )}
+              </div>
+            )}
+            <div className={cx('mb-1 flex min-h-[2.45rem] items-center justify-end', mode === 'fill' ? 'mt-1' : 'mt-3')}>
+              {result !== null && (
+                <Button
+                  type="button"
+                  variant="dark"
+                  size="sm"
+                  onClick={advance}
+                  className="min-h-[2.4rem] gap-1 rounded-[0.45rem] px-3.5 shadow-none"
+                >
+                  {label('Tiếp', 'Next')}
+                  <ChevronRight size={16} aria-hidden="true" />
+                </Button>
+              )}
+            </div>
+            <StudyScore
+              current={position + 1}
+              total={order.length}
+              correct={quizCorrect}
+              answered={quizAnswered}
+              questionLabel={ui('question', { current: position + 1, total: order.length })}
+              correctLabel={label('đúng', 'correct')}
+            />
+          </div>
+        ) : mode === 'match' ? (
+          <div className="m-auto w-full max-w-[40rem] px-4 py-[0.7rem]">
+            <h2 className="m-0 mb-3 text-[1.15rem] font-bold">{label('Ghép từ với nghĩa', 'Match words to meanings')}</h2>
+            <div className="grid max-h-[13.5rem] grid-cols-2 gap-3 overflow-y-auto p-0.5">
+              <div className="grid gap-[0.7rem]">
+                {topic.words.map((item, index) => (
+                  <Button
+                    key={item.id ?? item.term}
+                    variant="secondary"
+                    size="sm"
+                    disabled={matched.includes(index)}
+                    pressed={matching === index}
+                    onClick={() => {
+                      setMatching(index);
+                      setResult(null);
+                    }}
+                  >
+                    {item.term}
+                  </Button>
+                ))}
+              </div>
+              <div className="grid gap-[0.7rem]">
+                {[...topic.words].reverse().map(item => {
+                  const index = topic.words.indexOf(item);
+                  return (
+                    <Button
+                      key={item.id ?? item.term}
+                      variant="secondary"
+                      size="sm"
+                      disabled={matched.includes(index) || matching === null}
+                      onClick={() => {
+                        const correct = matching === index;
+                        setResult(correct);
+                        if (matching !== null) onReport(topic.words[matching], correct);
+                        if (correct) {
+                          setMatched([...matched, index]);
+                          setMatching(null);
+                        }
+                      }}
+                    >
+                      {item.meaning}
+                    </Button>
+                  );
+                })}
+              </div>
+            </div>
+            <p className="mt-3 mb-2" role="status">
+              {matched.length}/{topic.words.length} {label('cặp đã ghép', 'pairs matched')}
+              {result !== null && <> · {ui(result ? 'correct' : 'incorrect')}</>}
+            </p>
+            {matched.length === topic.words.length && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setMatched([]);
+                  setResult(null);
+                }}
+              >
+                {label('Chơi lại', 'Play again')}
+              </Button>
+            )}
+          </div>
+        ) : mode === 'flash' ? (
+          <TopicFlashcard
+            key={`${word.id ?? word.term}-${example}`}
+            word={word}
+            cover={cover}
+            example={example}
+            revealed={revealed}
+            onFlip={flipCard}
+            part={formatPartOfSpeech(word.part)}
+            flipLabel={ui(revealed ? 'hideMeaning' : 'flipCard')}
+          />
+        ) : (
+          <div className="flex flex-1 flex-col items-center justify-center px-4 pb-4">
+            <Image
+              className="mx-auto mt-[0.2rem] mb-[0.75rem] block h-[8rem] w-[13.5rem] rounded-[0.75rem] border border-line object-cover"
+              src={wordImage(word, cover)}
+              alt=""
+              width={416}
+              height={234}
+              unoptimized
+            />
+            <div className="w-full px-4">
+              <h2 className="m-0 mb-3 text-[1.35rem] font-bold">{label('Nghe và gõ từ bạn nghe được', 'Listen and type the word')}</h2>
+              <form
+                className="flex flex-wrap items-center justify-center gap-[0.65rem]"
+                onSubmit={event => {
+                  event.preventDefault();
+                  check(answer);
+                }}
+              >
+                <input
+                  aria-label={label('Câu trả lời', 'Your answer')}
+                  lang="en"
+                  autoComplete="off"
+                  value={answer}
+                  disabled={result !== null}
+                  onChange={event => setAnswer(event.target.value)}
+                  className="min-w-0 max-w-full rounded-[0.4rem] border border-edge bg-surface p-[0.55rem] font-inherit text-ink"
+                />
+                <Button type="submit" variant="primary" size="sm" disabled={!answer.trim() || result !== null}>
+                  {ui('checkAnswer')}
+                </Button>
+              </form>
+              <p className="mt-[0.7rem] mb-0 min-h-6" role="status">
+                {result !== null ? (
+                  <>
+                    {ui(result ? 'correct' : 'incorrect')} · <strong lang="en">{word.term}</strong> —{' '}
+                    <span lang="vi">{word.meaning}</span>
+                  </>
+                ) : (
+                  '\u00A0'
+                )}
+              </p>
+            </div>
+          </div>
+        )}
+      </StudyShell>}
+
+      <StudyModeSwitcher
+        title={label('Chọn chế độ khác', 'Choose a study mode')}
+        ariaLabel={label('Chọn chế độ học', 'Choose a study mode')}
+        activeMode={mode}
+        onSelect={changeMode}
+        modes={modes.map(([id, icon, vi, english]) => ({
+          id,
+          icon,
+          label: label(vi, english),
+          disabled: (id === 'fill' && !topic.words.some(item => fillPrompt(item))) || (id === 'listening' && !topic.words.some(item => item.example.trim())) || (id === 'choice' && new Set(topic.words.map(item => item.meaning)).size < 2),
+        }))}
+      />
+
+      {autoplaySettingsOpen && <AutoplaySettings initial={autoplayOptions} onClose={() => setAutoplaySettingsOpen(false)} onStart={(options: AutoplayOptions) => { setAutoplayOptions(options); setAutoplaySettingsOpen(false); setRevealed(false); setAutoplayError(false); setAutoplayCycle(current => current + 1); setAutomatic(true); }} />}
     </section>
-  </section>;
+  );
 }

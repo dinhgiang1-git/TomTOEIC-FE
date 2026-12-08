@@ -10,7 +10,6 @@ type ProgressContext = {
   user: User | null;
   storageError: boolean;
   saveLesson: (slug: string, lesson: Lesson) => void;
-  flag: (id: string, value: boolean) => void;
 };
 
 const Context = createContext<ProgressContext | null>(null);
@@ -62,7 +61,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Progress remains local until the progress API is implemented.
+  // Guest/legacy lessons stay local. Account vocabulary states use useUnitLearning and the API.
 
   function saveLesson(slug: string, lesson: Lesson) {
     const { key, data } = current.current;
@@ -70,14 +69,9 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     persist(key, { ...data, lessons: { ...data.lessons, [slug]: { updatedAt, value: lesson } } });
   }
 
-  function flag(id: string, value: boolean) {
-    const { key, data } = current.current;
-    const updatedAt = Math.max(Date.now(), (data.flags[id]?.updatedAt ?? 0) + 1);
-    persist(key, { ...data, flags: { ...data.flags, [id]: { updatedAt, value } } });
-  }
 
   return (
-    <Context.Provider value={{ progress, ready, user, storageError, saveLesson, flag }}>
+    <Context.Provider value={{ progress, ready, user, storageError, saveLesson }}>
       {children}
     </Context.Provider>
   );

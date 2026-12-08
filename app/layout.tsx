@@ -10,7 +10,7 @@ import { SettingsModalProvider } from '../components/settings-modal';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'TomTOEIC-Tom and Jerry',
+  title: 'TomTOEIC - Tom & Jerrry',
   description: 'Học từ vựng tiếng Anh theo chủ đề, luyện trắc nghiệm và xem lời giải tiếng Việt. Dành cho người mới luyện TOEIC.',
   icons: { icon: { url: '/brand/tom-toeic-icon-stylized.png', type: 'image/png', sizes: '64x64' } },
 };

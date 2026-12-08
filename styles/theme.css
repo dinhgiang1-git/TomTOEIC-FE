@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+@source "../app";
+@source "../components";
+@source "../lib";
+
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant sketch (&:where([data-ui-style="sketch"], [data-ui-style="sketch"] *));
+
+@theme inline {
+  --color-paper: var(--app-paper);
+  --color-surface: var(--app-surface);
+  --color-surface-muted: var(--app-surface-muted);
+  --color-surface-subtle: var(--app-surface-subtle);
+  --color-popover: var(--app-popover);
+  --color-ink: var(--app-ink);
+  --color-ink-muted: var(--app-ink-muted);
+  --color-link: var(--app-link);
+  --color-action: var(--app-action);
+  --color-action-ink: var(--app-action-ink);
+  --color-accent: var(--app-accent);
+  --color-accent-ink: var(--app-accent-ink);
+  --color-edge: var(--app-edge);
+  --color-line: var(--app-line);
+  --color-focus: var(--app-focus);
+  --color-danger: var(--app-danger);
+  --color-danger-ink: var(--app-danger-ink);
+  --color-success: var(--app-success);
+  --color-success-ink: var(--app-success-ink);
+  --color-warning: var(--app-warning);
+  --color-warning-ink: var(--app-warning-ink);
+
+  --font-ui: var(--app-font-ui);
+  --font-heading: var(--app-font-heading);
+  --font-reading: var(--app-font-reading);
+
+  --text-xs: var(--app-text-caption);
+  --text-xs--line-height: 1.5;
+  --text-sm: var(--app-text-ui);
+  --text-sm--line-height: 1.5;
+  --text-base: var(--app-text-body);
+  --text-base--line-height: 1.6;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.6;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 1.35;
+  --text-caption: var(--app-text-caption);
+  --text-caption--line-height: 1.5;
+  --text-ui: var(--app-text-ui);
+  --text-ui--line-height: 1.5;
+  --text-learning: var(--app-text-learning);
+  --text-learning--line-height: 1.7;
+  --text-prompt: var(--app-text-prompt);
+  --text-prompt--line-height: 1.5;
+  --text-section: var(--app-text-section);
+  --text-section--line-height: 1.3;
+  --text-page: var(--app-text-page);
+  --text-page--line-height: 1.25;
+  --text-word: var(--app-text-word);
+  --text-word--line-height: 1.2;
+
+  --shadow-card: var(--app-shadow-card);
+  --shadow-modal: var(--app-shadow-modal);
+
+  --radius-control: var(--app-radius-control);
+  --radius-card: var(--app-radius-card);
+  --radius-modal: var(--app-radius-modal);
+
+  --container-page: var(--app-page-width);
+  --container-reading: var(--app-reading-width);
+  --container-modal-compact: var(--modal-width-compact);
+  --container-modal-settings: var(--modal-width-settings);
+}

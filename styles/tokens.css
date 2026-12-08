@@ -1,0 +1,200 @@
+:root {
+  /* Motion & Interaction */
+  --nh-motion-duration: 150ms;
+  --nh-motion-ease: cubic-bezier(.4, 0, .2, 1);
+  --nh-press: 2px;
+  --app-flip-duration: 480ms;
+  --app-card-hover-duration: 220ms;
+
+  /* Semantic Palette (HSL triplets) */
+  --background: 44 38% 92%;          /* #f3efe4 - shell chrome */
+  --foreground: 278 10% 15%;         /* #28232b - ink text */
+
+  --card: 45 100% 98%;               /* #fffdf7 - notebook card surface */
+  --card-foreground: 278 10% 15%;
+
+  --popover: 45 100% 98%;
+  --popover-foreground: 278 10% 15%;
+
+  --primary: 217 100% 66%;           /* #5194ff - Belish action blue */
+  --primary-foreground: 219 52% 13%; /* #101c32 */
+  --primary-text: 218 66% 41%;       /* #2457ad */
+
+  --secondary: 44 38% 92%;           /* #f3efe4 */
+  --secondary-foreground: 278 10% 15%;
+
+  --muted: 43 34% 88%;               /* #ebe5d6 */
+  --muted-foreground: 274 8% 38%;    /* #625969 */
+
+  --accent: 218 100% 93%;            /* #dbe8ff - soft highlight tint */
+  --accent-foreground: 219 52% 13%;  /* #101c32 */
+
+  --destructive: 4 76% 40%;          /* #b42318 */
+  --destructive-foreground: 45 100% 98%;
+
+  --success: 152 66% 24%;            /* #15643c */
+  --success-foreground: 45 100% 98%;
+
+  --warning: 51 86% 63%;             /* #f2d94e */
+  --warning-foreground: 278 10% 15%;
+  --warning-text: 43 100% 27%;       /* #8a6200 */
+
+  --border: 272 12% 22%;             /* #39323f - ink edge */
+  --input: 272 12% 22%;
+  --ring: 218 66% 41%;               /* #2457ad */
+
+  --radius: 6px;
+
+  /* App Design Tokens */
+  --app-paper: #faf7ef;
+  --app-surface: hsl(var(--card));
+  --app-surface-muted: hsl(var(--secondary));
+  --app-surface-subtle: hsl(var(--muted));
+  --app-popover: hsl(var(--popover));
+  --app-ink: hsl(var(--foreground));
+  --app-ink-muted: hsl(var(--muted-foreground));
+  --app-link: hsl(var(--primary-text));
+  --app-action: hsl(var(--primary));
+  --app-action-ink: hsl(var(--primary-foreground));
+  --app-accent: hsl(var(--accent));
+  --app-accent-ink: hsl(var(--accent-foreground));
+  --app-danger: hsl(var(--destructive));
+  --app-danger-ink: hsl(var(--destructive-foreground));
+  --app-success: hsl(var(--success));
+  --app-success-ink: hsl(var(--success-foreground));
+  --app-warning: hsl(var(--warning));
+  --app-warning-ink: hsl(var(--warning-foreground));
+  --app-edge: hsl(var(--border));
+  --app-line: hsl(var(--border) / .4);
+  --app-focus: hsl(var(--ring));
+
+  --app-answer-correct-bg: light-dark(#d7ead4, #253e32);
+  --app-answer-correct-ink: light-dark(#215b33, #caeed1);
+  --app-answer-correct-edge: light-dark(#4e9460, #85b890);
+  --app-answer-incorrect-bg: light-dark(#efd4cf, #482d32);
+  --app-answer-incorrect-ink: light-dark(#9c2b23, #fac5bf);
+  --app-answer-incorrect-edge: light-dark(#b83b32, #cc8c87);
+  --app-quiz-wrong-surface: light-dark(#dfe5e0, #252b2a);
+  --app-quiz-right-surface: light-dark(#dfe6df, #242d29);
+
+  --app-font-ui: 'Itim', 'Segoe UI', system-ui, sans-serif;
+  --app-font-heading: 'Itim', 'Segoe UI', system-ui, sans-serif;
+  --app-font-reading: 'Lora', Georgia, serif;
+
+  /* Text roles scale independently from layout dimensions. */
+  --app-text-caption: 0.875rem;
+  --app-text-ui: 1rem;
+  --app-text-body: 1.0625rem;
+  --app-text-learning: 1.125rem;
+  --app-text-prompt: 1.375rem;
+  --app-text-section: 1.375rem;
+  --app-text-page: 1.75rem;
+  --app-text-word: 2.25rem;
+
+  --app-radius-control: 6px;
+  --app-radius-card: 0.85rem;
+  --app-radius-modal: 0.55rem;
+
+  --app-page-width: 76rem;
+  --app-reading-width: 49rem;
+  --app-sidebar-width: 16rem;
+  --app-main-inset: clamp(1rem, 2vw, 1.5rem);
+
+  --modal-width-compact: 26rem;
+  --modal-width-settings: 28rem;
+  --modal-viewport-gap: 1.5rem;
+  --modal-max-height: min(48rem, calc(100dvh - var(--modal-viewport-gap)));
+  --topbar-height: 0px;
+
+  /* Notebook Token Aliases */
+  --nh-paper: var(--app-paper);
+  --nh-surface: var(--app-surface);
+  --nh-secondary: var(--app-surface-muted);
+  --nh-ink: var(--app-ink);
+  --nh-border: var(--app-edge);
+  --nh-sketch: #625969;
+  --nh-primary: var(--app-action);
+  --nh-primary-text: var(--app-link);
+  --nh-focus: var(--app-focus);
+  --nh-marker: #f2d94e;
+  --nh-marker-ink: #28232b;
+  --nh-tape: #b8d3ff;
+  --nh-tape-blue: #b8d3ff;
+  --nh-tape-yellow: #f5df86;
+  --nh-tape-mint: #bce8d2;
+  --nh-tape-pink: #f4c7d0;
+  --nh-red: var(--app-danger);
+  --nh-shadow-color: #39323f;
+  --nh-shadow: 2px 2px 0 var(--nh-shadow-color);
+  --nh-grid-color: rgba(40, 35, 43, 0.08);
+
+  --app-shadow-card: var(--nh-shadow);
+  --app-shadow-modal: 4px 5px 0 var(--app-edge);
+}
+
+.dark {
+  --nh-press: 2px;
+
+  --background: 278 12% 13%;
+  --foreground: 220 27% 96%;
+
+  --card: 270 11% 21%;
+  --card-foreground: 220 27% 96%;
+
+  --popover: 270 11% 21%;
+  --popover-foreground: 220 27% 96%;
+
+  --primary: 217 100% 66%;
+  --primary-foreground: 219 52% 13%;
+  --primary-text: 219 100% 81%;
+
+  --secondary: 273 13% 17%;
+  --secondary-foreground: 220 27% 96%;
+
+  --muted: 268 11% 26%;
+  --muted-foreground: 267 14% 75%;
+
+  --accent: 221 23% 36%;
+  --accent-foreground: 220 27% 96%;
+
+  --destructive: 3 100% 79%;
+  --destructive-foreground: 355 40% 11%;
+
+  --success: 149 56% 59%;
+  --success-foreground: 219 52% 13%;
+
+  --warning: 51 86% 63%;
+  --warning-foreground: 278 10% 15%;
+  --warning-text: 51 86% 63%;
+
+  --border: 268 11% 55%;
+  --input: 268 11% 55%;
+  --ring: 219 100% 81%;
+
+  --radius: 6px;
+
+  --app-paper: #28232b;
+  --nh-sketch: #7b7087;
+  --nh-marker: #f2d94e;
+  --nh-marker-ink: #28232b;
+  --nh-tape: #8eb8ff;
+  --nh-tape-blue: #8eb8ff;
+  --nh-tape-yellow: #ebd16a;
+  --nh-tape-mint: #89d1b1;
+  --nh-tape-pink: #e2a4b2;
+  --nh-shadow-color: #141017;
+  --nh-shadow: 2px 2px 0 var(--nh-shadow-color);
+  --nh-grid-color: rgba(241, 243, 247, 0.06);
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --app-text-caption: 0.9375rem;
+    --app-text-ui: 1.0625rem;
+    --app-text-learning: 1.25rem;
+    --app-text-prompt: 1.625rem;
+    --app-text-section: 1.625rem;
+    --app-text-page: 2.25rem;
+    --app-text-word: 3rem;
+  }
+}

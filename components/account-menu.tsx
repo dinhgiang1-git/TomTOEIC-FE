@@ -6,20 +6,48 @@ import { LayoutDashboard, LogOut, UserRound } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { auth, type AuthUser } from '../lib/auth';
 import { usePreferences } from './preferences-provider';
+import { Button } from './ui/button';
 
 function Avatar({ user }: { user: AuthUser }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const url = user.avatarUrl && user.avatarUrl !== failedUrl ? user.avatarUrl : '/brand/tom-toeic-avatar-stylized.webp';
-  return <span className="user-avatar"><Image src={url} alt="" width={42} height={42} unoptimized referrerPolicy="no-referrer" onError={() => { if (user.avatarUrl) setFailedUrl(user.avatarUrl); }} /></span>;
+  return (
+    <span className="grid h-[42px] w-[42px] flex-none place-items-center overflow-hidden rounded-full border-[1.5px] border-ink bg-[#dce7ee]">
+      <Image
+        src={url}
+        alt=""
+        width={42}
+        height={42}
+        unoptimized
+        referrerPolicy="no-referrer"
+        className="block h-full w-full object-cover"
+        onError={() => {
+          if (user.avatarUrl) setFailedUrl(user.avatarUrl);
+        }}
+      />
+    </span>
+  );
 }
 
 function Identity({ user }: { user: AuthUser }) {
-  return <><Avatar user={user} /><span className="user-identity"><strong title={user.displayName}>{user.displayName}</strong><small title={user.email}>{user.email}</small></span></>;
+  return (
+    <>
+      <Avatar user={user} />
+      <span className="flex min-w-0 flex-col leading-[1.3]">
+        <strong className="block overflow-hidden text-ellipsis whitespace-nowrap text-base font-bold" title={user.displayName}>
+          {user.displayName}
+        </strong>
+        <small className="mt-0.5 block overflow-hidden text-ellipsis whitespace-nowrap text-caption font-normal text-ink-muted" title={user.email}>
+          {user.email}
+        </small>
+      </span>
+    </>
+  );
 }
 
 const labels = {
-  vi: { logout:'Đăng xuất', working:'Đang đăng xuất…', error:'Chưa đăng xuất được. Hãy thử lại.', menu:'Menu tài khoản' },
-  en: { logout:'Sign out', working:'Signing out…', error:'Could not sign out. Please try again.', menu:'Account menu' },
+  vi: { logout: 'Đăng xuất', working: 'Đang đăng xuất…', error: 'Chưa đăng xuất được. Hãy thử lại.', menu: 'Menu tài khoản' },
+  en: { logout: 'Sign out', working: 'Signing out…', error: 'Could not sign out. Please try again.', menu: 'Account menu' },
 };
 
 export function AccountMenu({ user, onNavigate }: { user: AuthUser; onNavigate?: () => void }) {
@@ -34,57 +62,132 @@ export function AccountMenu({ user, onNavigate }: { user: AuthUser; onNavigate?:
   const text = labels[preferences.language];
 
   const updatePosition = useCallback(() => {
-    const button = trigger.current, menu = panel.current;
+    const button = trigger.current;
+    const menu = panel.current;
     if (!button || !menu) return;
     const rect = button.getBoundingClientRect();
     const width = menu.offsetWidth || Math.min(272, window.innerWidth - 24);
     const height = menu.offsetHeight || 240;
     const beside = window.innerWidth >= 768 && rect.right + 12 + width <= window.innerWidth - 12;
-    setPosition({ left: Math.max(12, Math.min(beside ? rect.right + 12 : rect.left, window.innerWidth - width - 12)), top: Math.max(12, Math.min(beside ? rect.bottom - height : rect.top - height - 10, window.innerHeight - height - 12)) });
+    setPosition({
+      left: Math.max(12, Math.min(beside ? rect.right + 12 : rect.left, window.innerWidth - width - 12)),
+      top: Math.max(12, Math.min(beside ? rect.bottom - height : rect.top - height - 10, window.innerHeight - height - 12)),
+    });
   }, []);
+
   useEffect(() => {
     if (!open) return;
     window.addEventListener('resize', updatePosition);
     return () => window.removeEventListener('resize', updatePosition);
   }, [open, updatePosition]);
 
-  function close() { panel.current?.hidePopover(); }
-  function navigate() { close(); onNavigate?.(); }
+  function close() {
+    panel.current?.hidePopover();
+  }
+  function navigate() {
+    close();
+    onNavigate?.();
+  }
   function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
-    if (!['ArrowDown','ArrowUp','Home','End'].includes(event.key)) return;
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
     const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)'));
     const index = items.indexOf(document.activeElement as HTMLElement);
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : event.key === 'ArrowDown' ? (index + 1) % items.length : (index - 1 + items.length) % items.length;
+    const next =
+      event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? items.length - 1
+          : event.key === 'ArrowDown'
+            ? (index + 1) % items.length
+            : (index - 1 + items.length) % items.length;
     items[next]?.focus();
   }
   async function logout() {
     if (sending) return;
-    setSending(true); setError('');
-    try { await auth.logout(); close(); onNavigate?.(); }
-    catch { setError(text.error); }
-    finally { setSending(false); }
+    setSending(true);
+    setError('');
+    try {
+      await auth.logout();
+      close();
+      onNavigate?.();
+    } catch {
+      setError(text.error);
+    } finally {
+      setSending(false);
+    }
   }
 
-  return <div className="nav-user-slot">
-    <button ref={trigger} type="button" className="button nav-user" popoverTarget={id} aria-haspopup="menu" aria-expanded={open}
-      aria-label={`${text.menu}: ${user.displayName}`} onClick={updatePosition}
-      onKeyDown={event => {
-        if (event.key !== 'ArrowDown') return;
-        event.preventDefault(); updatePosition(); panel.current?.showPopover();
-        requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus());
-      }}>
-      <Identity user={user} />
-    </button>
-    <div id={id} ref={panel} popover="auto" role="menu" aria-label={text.menu} className="account-popover" style={position}
-      onKeyDown={moveFocus} onToggle={event => { setOpen(event.newState === 'open'); if (event.newState === 'open') updatePosition(); }}>
-      <div className="account-popover-header"><Identity user={user} /></div>
-      <div className="account-popover-actions">
-        {user.role === 'ADMIN' && <Link role="menuitem" href="/admin/" onClick={navigate}><LayoutDashboard size={20} aria-hidden="true" />Dashboard</Link>}
-        <Link role="menuitem" href="/tai-khoan/" onClick={navigate}><UserRound size={20} aria-hidden="true"/>{t.account}</Link>
+  const menuItemClass =
+    'flex w-full min-h-[2.9rem] items-center gap-[0.8rem] border-0 bg-transparent px-[0.9rem] py-[0.65rem] text-left font-inherit text-ink-muted no-underline hover:bg-surface-muted hover:text-ink focus-visible:bg-surface-muted focus-visible:text-ink focus-visible:-outline-offset-4';
+
+  return (
+    <div className="w-full flex-none">
+      <Button
+        ref={trigger}
+        variant="secondary"
+        popoverTarget={id}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`${text.menu}: ${user.displayName}`}
+        onClick={updatePosition}
+        className="min-h-[4.1rem] w-full justify-start gap-3 px-3 py-[0.65rem] text-left"
+        onKeyDown={event => {
+          if (event.key !== 'ArrowDown') return;
+          event.preventDefault();
+          updatePosition();
+          panel.current?.showPopover();
+          requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus());
+        }}
+      >
+        <Identity user={user} />
+      </Button>
+
+      <div
+        id={id}
+        ref={panel}
+        popover="auto"
+        role="menu"
+        aria-label={text.menu}
+        style={position}
+        onKeyDown={moveFocus}
+        onToggle={event => {
+          setOpen(event.newState === 'open');
+          if (event.newState === 'open') updatePosition();
+        }}
+        className="fixed inset-auto m-0 max-h-[calc(100dvh-24px)] w-[min(17rem,calc(100vw-24px))] overflow-y-auto overscroll-contain rounded-control border-2 border-edge bg-surface p-0 font-ui text-base leading-[1.45] text-ink shadow-card"
+      >
+        <div className="flex items-center gap-3 border-b-2 border-edge px-[0.9rem] py-4">
+          <Identity user={user} />
+        </div>
+        <div className="py-[0.3rem]">
+          {user.role === 'ADMIN' && (
+            <Link role="menuitem" href="/admin/" onClick={navigate} className={menuItemClass}>
+              <LayoutDashboard size={20} aria-hidden="true" className="flex-none" />
+              Dashboard
+            </Link>
+          )}
+          <Link role="menuitem" href="/tai-khoan/" onClick={navigate} className={menuItemClass}>
+            <UserRound size={20} aria-hidden="true" className="flex-none" />
+            {t.account}
+          </Link>
+        </div>
+        <button
+          role="menuitem"
+          type="button"
+          disabled={sending}
+          onClick={logout}
+          className={`${menuItemClass} border-t-2 border-edge disabled:cursor-wait disabled:opacity-60`}
+        >
+          <LogOut size={20} aria-hidden="true" className="flex-none" />
+          {sending ? text.working : text.logout}
+        </button>
+        {error && (
+          <p className="m-0 px-[0.9rem] py-[0.65rem] text-caption text-danger" role="alert">
+            {error}
+          </p>
+        )}
       </div>
-      <button role="menuitem" type="button" className="account-popover-logout" disabled={sending} onClick={logout}><LogOut size={20} aria-hidden="true"/>{sending ? text.working : text.logout}</button>
-      {error && <p className="account-popover-error" role="alert">{error}</p>}
     </div>
-  </div>;
+  );
 }

@@ -3,8 +3,14 @@ import data from '../content/topics.json';
 import type { Language } from './preferences';
 
 export const topics = data;
-export type Topic = (typeof topics)[number];
-export type Word = Topic['words'][number];
+export type WordAudio = { id: string; kind: string; locale: string; gender: string; url: string };
+export type Word = (typeof topics)[number]['words'][number] & {
+  id?: string;
+  imageUrl?: string;
+  additionalMeanings?: { id: string; part?: string; meaning: string }[];
+  audio?: WordAudio[];
+};
+export type Topic = Omit<(typeof topics)[number], 'words'> & { words: Word[]; unitId?: string };
 export function topicCopy(topic: Topic, language: Language) {
   return language === 'en' ? topic.en ?? topic : topic;
 }
@@ -17,7 +23,7 @@ const fillPrompts: Partial<Record<string, string>> = {
 };
 
 export function wordKey(topic: Topic, word: Word) {
-  return `${topic.slug}/${word.term}`;
+  return `${topic.unitId ?? topic.slug}/${word.id ?? word.term}`;
 }
 
 export function getQuestions(topic: Topic) {

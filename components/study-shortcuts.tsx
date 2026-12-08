@@ -1,58 +1,81 @@
 'use client';
 
 import { Keyboard } from 'lucide-react';
-import { useRef } from 'react';
+import { useEffect, useState } from 'react';
+import { ignoreStudyShortcut, isStudyTextInput } from '../lib/study-keyboard';
 import { usePreferences } from './preferences-provider';
+import { Button } from './ui/button';
+import { Dialog } from './ui/dialog';
 
-export function StudyShortcuts({ onOpen }: { onOpen: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
+type ShortcutGroup = { modes?: string[]; title: string; rows: [string, string[]][] };
+export function StudyShortcuts({ onOpen, mode = 'flash' }: { onOpen: () => void; mode?: string }) {
+  const [open, setOpen] = useState(false);
   const { preferences } = usePreferences();
   const en = preferences.language === 'en';
   const label = (vi: string, english: string) => en ? english : vi;
-  const groups: { title: string; rows: [string, string[]][] }[] = [
-    { title: label('Mọi chế độ', 'All modes'), rows: [
-      [label('Phát âm mục đang học (từ hoặc câu)', 'Pronounce the current word or sentence'), ['Ctrl']],
+  useEffect(() => {
+    function keydown(event: KeyboardEvent) {
+      if (event.key !== '?' || ignoreStudyShortcut(event) || isStudyTextInput(event.target)) return;
+      event.preventDefault(); onOpen(); setOpen(true);
+    }
+    window.addEventListener('keydown', keydown);
+    return () => window.removeEventListener('keydown', keydown);
+  }, [onOpen]);
+  const groups: ShortcutGroup[] = [
+    { title: label('Dùng chung', 'General'), rows: [
+      [label('Nghe từ hoặc câu hiện tại (nhấn rồi thả Ctrl)', 'Listen to the current word or sentence (press and release Ctrl)'), ['Ctrl']],
+      [label('Mở bảng phím tắt', 'Open keyboard shortcuts'), ['?']],
+      [label('Đóng menu/modal hoặc dừng tự động', 'Close menus/dialogs or stop auto play'), ['Esc']],
     ] },
-    { title: 'Flashcard', rows: [
-      [label('Lật thẻ (khi thẻ đang được chọn)', 'Flip the focused card'), ['Space', 'Enter']],
+    { modes: ['flash'], title: 'Flashcard', rows: [
+      [label('Lật thẻ khi không chọn nút khác', 'Flip card when no other control is focused'), ['Space', 'Enter']],
+      [label('Thẻ trước / thẻ tiếp', 'Previous / next card'), ['←', '→']],
+      [label('Chưa thuộc và sang thẻ tiếp', 'Still learning; next card'), ['1']],
+      [label('Đã thuộc và sang thẻ tiếp', 'Mark known; next card'), ['2']],
+      [label('Đổi giữa Từ vựng và Ví dụ', 'Switch vocabulary / examples'), ['V']],
+      [label('Mở cài đặt / dừng tự động', 'Open settings / stop auto play'), ['A']],
     ] },
-    { title: label('Trắc nghiệm · Điền câu', 'Quiz · Gap fill'), rows: [
-      [label('Chọn đáp án thứ 1 – 4', 'Choose answer 1–4'), ['1', '…', '4']],
-      [label('Sang câu tiếp sau khi trả lời', 'Next question after answering'), ['Space', 'Enter']],
+    { modes: ['choice', 'fill'], title: label('Trắc nghiệm · Điền câu', 'Quiz · Gap fill'), rows: [
+      [label('Chọn đáp án thứ 1–4', 'Choose answer 1–4'), ['1', '…', '4']],
+      [label('Câu tiếp sau khi chấm', 'Next question after grading'), ['Space', 'Enter']],
     ] },
-    { title: label('Gõ từ · Nghe chép', 'Typing · Dictation'), rows: [
-      [label('Kiểm tra đáp án đã gõ', 'Check the typed answer'), ['Enter']],
-      [label('Sang câu tiếp sau khi chấm', 'Next question after checking'), ['Enter']],
+    { modes: ['typing'], title: label('Gõ từ', 'Typing'), rows: [
+      [label('Kiểm tra từ đang nhập', 'Check the typed word'), ['Enter']],
+      [label('Câu tiếp sau khi chấm', 'Next question after grading'), ['Space', 'Enter']],
     ] },
-    { title: label('Điều hướng', 'Navigation'), rows: [
-      [label('Chuyển đến nút hoặc ô nhập tiếp theo', 'Focus the next control'), ['Tab']],
-      [label('Đóng bảng phím tắt', 'Close shortcuts'), ['Esc']],
+    { modes: ['listening'], title: label('Nghe chép', 'Dictation'), rows: [
+      [label('Dễ · Ghép: chọn mảnh thứ 1–9', 'Easy · Arrange: choose piece 1–9'), ['1', '…', '9']],
+      [label('Dễ · Ghép: bỏ mảnh vừa xếp', 'Easy · Arrange: remove the last piece'), ['Backspace']],
+      [label('Khó · Gõ: kiểm tra câu đang nhập', 'Hard · Type: check the typed sentence'), ['Enter']],
+      [label('Khó · Gõ: xuống dòng', 'Hard · Type: new line'), ['Shift', '+', 'Enter']],
+      [label('Câu tiếp sau khi chấm', 'Next sentence after grading'), ['Space', 'Enter']],
+    ] },
+    { modes: ['match'], title: label('Ghép từ', 'Matching'), rows: [
+      [label('Di chuyển giữa các mảnh từ và nghĩa', 'Move between word and meaning pieces'), ['Tab']],
+      [label('Chọn từ, sau đó chọn nghĩa tương ứng', 'Select a word, then its matching meaning'), ['Space', 'Enter']],
     ] },
   ];
-
+  function renderGroup(group: ShortcutGroup) {
+    return <section key={group.title}>
+      <h3 className="m-0 mb-1.5 text-caption font-bold uppercase tracking-wide text-ink-muted">{group.title}</h3>
+      <dl className="m-0 overflow-hidden rounded-control border border-edge bg-surface/40">
+        {group.rows.map(([description, keys]) => <div key={description} className="flex items-center justify-between gap-3 border-t border-edge px-3 py-2 first:border-t-0">
+          <dt className="min-w-0">{description}</dt><dd className="m-0 flex shrink-0 items-center gap-1">
+            {keys.map((key, index) => key === '…' || key === '+' ? <span key={index} className="text-xs text-ink-muted">{key}</span> : <kbd key={index} className="rounded-[0.3rem] border border-edge bg-surface px-2 py-0.5 font-mono text-xs font-bold shadow-[1px_2px_0_var(--app-edge)]">{key}</kbd>)}
+          </dd>
+        </div>)}
+      </dl>
+    </section>;
+  }
   return <>
-    <button type="button" className="button secondary" aria-haspopup="dialog" onClick={() => {
-      onOpen();
-      dialog.current?.showModal();
-      heading.current?.focus({ preventScroll: true });
-      if (dialog.current) dialog.current.scrollTop = 0;
-    }}><Keyboard size={16} />{label('Phím tắt', 'Shortcuts')}</button>
-    <dialog ref={dialog} className="study-shortcuts" aria-labelledby="study-shortcuts-title" onClick={event => {
-      if (event.target === event.currentTarget) {
-        const bounds = event.currentTarget.getBoundingClientRect();
-        if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.current?.close();
-      }
-    }}>
-      <h2 ref={heading} tabIndex={-1} id="study-shortcuts-title"><Keyboard size={22} aria-hidden="true" />{label('Phím tắt', 'Shortcuts')}</h2>
-      {groups.map(group => <section key={group.title}>
-        <h3>{group.title}</h3>
-        <dl>{group.rows.map(([description, keys]) => <div key={description}>
-          <dt>{description}</dt>
-          <dd>{keys.map((key, index) => key === '…' ? <span key={index}>…</span> : <kbd key={index}>{key}</kbd>)}</dd>
-        </div>)}</dl>
-      </section>)}
-      <button type="button" className="button primary study-shortcuts-close" onClick={() => dialog.current?.close()}>{label('Đã hiểu', 'Got it')}</button>
-    </dialog>
+    <Button variant="secondary" size="sm" aria-haspopup="dialog" aria-keyshortcuts="Shift+/" onClick={() => { onOpen(); setOpen(true); }}><Keyboard size={16} aria-hidden="true" />{label('Phím tắt', 'Shortcuts')}<kbd className="text-xs text-ink-muted">?</kbd></Button>
+    <Dialog open={open} onClose={() => setOpen(false)} size="settings" ariaLabelledBy="study-shortcuts-title" className="px-5 py-5 text-sm leading-[1.4] sm:px-6" closeLabel={label('Đóng', 'Close')}>
+      <h2 id="study-shortcuts-title" className="m-0 mb-4 flex items-center gap-2 text-lg font-bold"><Keyboard size={20} />{label('Phím tắt', 'Keyboard shortcuts')}</h2>
+      <div className="grid gap-4">{groups.filter(group => !group.modes || group.modes.includes(mode)).map(renderGroup)}
+        <details><summary className="cursor-pointer font-semibold text-link">{label('Phím tắt các chế độ khác', 'Shortcuts for other modes')}</summary><div className="mt-3 grid gap-4">{groups.filter(group => group.modes && !group.modes.includes(mode)).map(renderGroup)}</div></details>
+      </div>
+      <p className="mb-0 mt-4 text-xs text-ink-muted">{label('Tab / Shift + Tab để di chuyển giữa các nút. Khi đang nhập chữ hoặc mở menu/modal, phím học không chạy. Enter/Space trên nút vẫn kích hoạt nút đang chọn.', 'Use Tab / Shift + Tab to move between controls. Study shortcuts pause while typing or while a menu/dialog is open. Enter/Space still activates the focused button.')}</p>
+      <Button variant="dark" className="mt-4 w-full shadow-none" onClick={() => setOpen(false)}>{label('Đã hiểu', 'Got it')}</Button>
+    </Dialog>
   </>;
 }

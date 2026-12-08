@@ -4,9 +4,19 @@ import { Activity, ArrowLeft, RefreshCw, ShieldCheck, UserPlus, Users, UserX } f
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { auth, type AdminOverview } from '../lib/auth';
+import { cx } from '../lib/ui-variants';
 import { useAuthModal } from './auth-modal';
-import { useProgress } from './progress-provider';
 import { usePreferences } from './preferences-provider';
+import { useProgress } from './progress-provider';
+import { Button } from './ui/button';
+import { PageContainer } from './ui/page-container';
+
+const metricToneClasses = {
+  blue: 'bg-[#d8e6ff]',
+  green: 'bg-[#d4eee4]',
+  gold: 'bg-[#f6e4b8]',
+  rose: 'bg-[#f4dce4]',
+} as const;
 
 function Overview({ displayName }: { displayName: string }) {
   const { ui, preferences } = usePreferences();
@@ -18,11 +28,14 @@ function Overview({ displayName }: { displayName: string }) {
 
   useEffect(() => {
     const request = new AbortController();
-    auth.adminOverview(request.signal).then(result => {
-      if (!request.signal.aborted) setData(result ?? 'denied');
-    }).catch(() => {
-      if (!request.signal.aborted) setData('error');
-    });
+    auth
+      .adminOverview(request.signal)
+      .then(result => {
+        if (!request.signal.aborted) setData(result ?? 'denied');
+      })
+      .catch(() => {
+        if (!request.signal.aborted) setData('error');
+      });
     return () => request.abort();
   }, [revision]);
 
@@ -31,50 +44,130 @@ function Overview({ displayName }: { displayName: string }) {
     setRevision(value => value + 1);
   }
 
-  if (data === 'denied') return <p className="admin-status" role="alert">{ui('adminDenied')}</p>;
+  if (data === 'denied') {
+    return (
+      <p className="rounded-[0.9rem] border border-edge bg-surface p-5" role="alert">
+        {ui('adminDenied')}
+      </p>
+    );
+  }
 
-  return <>
-    <header className="admin-header">
-      <div>
-        <p className="admin-badge"><ShieldCheck size={16} aria-hidden="true" />{ui('adminBadge')}</p>
-        <h1>Dashboard</h1>
-        <p>{ui('adminGreeting', { name: displayName })}</p>
-      </div>
-      <button className="button secondary" type="button" onClick={reload} disabled={data === 'loading'}><RefreshCw size={17} aria-hidden="true" />{ui('refresh')}</button>
-    </header>
-    {data === 'loading' ? <p className="admin-status" role="status">{ui('loadingData')}</p> :
-      data === 'error' ? <p className="admin-status" role="alert">{ui('adminLoadError')}</p> : <>
-        <section aria-label={ui('accountStats')} className="admin-metrics">
-          {[
-            { label: ui('totalAccounts'), value: data.accounts.total, icon: Users, tone: 'blue' },
-            { label: ui('recentSignups'), value: data.accounts.newThisWeek, icon: UserPlus, tone: 'green' },
-            { label: ui('activeSessions'), value: data.signedIn, icon: Activity, tone: 'gold' },
-            { label: ui('deactivated'), value: data.accounts.deactivated, icon: UserX, tone: 'rose' },
-          ].map(({ label, value, icon: Icon, tone }) => <div className="admin-metric" data-tone={tone} key={label}>
-            <Icon size={21} aria-hidden="true" />
-            <strong>{number.format(value)}</strong>
-            <span>{label}</span>
-          </div>)}
-        </section>
-        <section className="admin-accounts" aria-labelledby="admin-accounts-title">
-          <div className="admin-accounts-heading">
-            <h2 id="admin-accounts-title">{ui('latestAccounts')}</h2>
-            <p>{ui('googleAccounts', { count: number.format(data.accounts.google) })}</p>
-          </div>
-          {data.recent.length === 0 ? <p className="admin-accounts-empty">{ui('noAccounts')}</p> : <div className="admin-table-scroll" tabIndex={0} aria-labelledby="admin-accounts-title">
-            <table>
-              <thead><tr><th scope="col">{ui('user')}</th><th scope="col">{ui('role')}</th><th scope="col">{ui('status')}</th><th scope="col">{ui('createdDate')}</th></tr></thead>
-              <tbody>{data.recent.map(account => <tr key={account.id}>
-                <th scope="row"><strong>{account.displayName}</strong><span>{account.email}</span></th>
-                <td><span className="admin-role" data-role={account.role}>{account.role === 'ADMIN' ? 'Admin' : ui('learner')}</span></td>
-                <td>{account.status === 'ACTIVE' ? ui('active') : ui('deactivated')}</td>
-                <td><time dateTime={account.createdAt}>{date.format(new Date(account.createdAt))}</time></td>
-              </tr>)}</tbody>
-            </table>
-          </div>}
-        </section>
-      </>}
-  </>;
+  return (
+    <>
+      <header className="flex flex-wrap items-end justify-between gap-4 rounded-[0.9rem] border border-edge bg-[linear-gradient(120deg,hsl(var(--accent)/0.66),var(--app-surface)_75%)] p-[clamp(1rem,3vw,1.8rem)]">
+        <div>
+          <p className="m-0 flex items-center gap-[0.35rem] font-bold text-link">
+            <ShieldCheck size={16} aria-hidden="true" />
+            {ui('adminBadge')}
+          </p>
+          <h1 className="my-[0.3rem] font-ui text-[clamp(1.8rem,4vw,2.85rem)] font-bold leading-[1.15]">Dashboard</h1>
+          <p className="mt-1 mb-0 text-ink-muted">{ui('adminGreeting', { name: displayName })}</p>
+        </div>
+        <Button variant="secondary" onClick={reload} disabled={data === 'loading'}>
+          <RefreshCw size={17} aria-hidden="true" />
+          {ui('refresh')}
+        </Button>
+      </header>
+      {data === 'loading' ? (
+        <p className="rounded-[0.9rem] border border-edge bg-surface p-5" role="status">
+          {ui('loadingData')}
+        </p>
+      ) : data === 'error' ? (
+        <p className="rounded-[0.9rem] border border-edge bg-surface p-5" role="alert">
+          {ui('adminLoadError')}
+        </p>
+      ) : (
+        <>
+          <section
+            aria-label={ui('accountStats')}
+            className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-[0.85rem]"
+          >
+            {(
+              [
+                { label: ui('totalAccounts'), value: data.accounts.total, icon: Users, tone: 'blue' },
+                { label: ui('recentSignups'), value: data.accounts.newThisWeek, icon: UserPlus, tone: 'green' },
+                { label: ui('activeSessions'), value: data.signedIn, icon: Activity, tone: 'gold' },
+                { label: ui('deactivated'), value: data.accounts.deactivated, icon: UserX, tone: 'rose' },
+              ] as const
+            ).map(({ label, value, icon: Icon, tone }) => (
+              <div
+                className="grid justify-items-start gap-[0.2rem] rounded-[0.9rem] border border-line bg-surface p-[0.9rem]"
+                key={label}
+              >
+                <Icon
+                  size={21}
+                  aria-hidden="true"
+                  className={cx('box-content rounded-[0.55rem] p-[0.45rem] text-[#1d3148]', metricToneClasses[tone])}
+                />
+                <strong className="text-[1.8rem] leading-[1.3]">{number.format(value)}</strong>
+                <span className="text-ink-muted">{label}</span>
+              </div>
+            ))}
+          </section>
+          <section className="rounded-[0.9rem] border border-edge bg-surface" aria-labelledby="admin-accounts-title">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-[0.45rem] px-4 py-[0.9rem]">
+              <h2 id="admin-accounts-title" className="m-0 text-[1.32rem] font-bold">
+                {ui('latestAccounts')}
+              </h2>
+              <p className="m-0 text-ui text-ink-muted">
+                {ui('googleAccounts', { count: number.format(data.accounts.google) })}
+              </p>
+            </div>
+            {data.recent.length === 0 ? (
+              <p className="m-0 px-4 pb-4 text-ink-muted">{ui('noAccounts')}</p>
+            ) : (
+              <div className="overflow-x-auto rounded-b-[0.9rem]" tabIndex={0} aria-labelledby="admin-accounts-title">
+                <table className="w-full min-w-[34rem] border-collapse text-left">
+                  <thead className="bg-surface-muted">
+                    <tr>
+                      <th scope="col" className="border-t border-line px-4 py-[0.55rem]">
+                        {ui('user')}
+                      </th>
+                      <th scope="col" className="border-t border-line px-4 py-[0.55rem]">
+                        {ui('role')}
+                      </th>
+                      <th scope="col" className="border-t border-line px-4 py-[0.55rem]">
+                        {ui('status')}
+                      </th>
+                      <th scope="col" className="border-t border-line px-4 py-[0.55rem]">
+                        {ui('createdDate')}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.recent.map(account => (
+                      <tr key={account.id}>
+                        <th scope="row" className="w-[46%] border-t border-line px-4 py-[0.55rem] [overflow-wrap:anywhere]">
+                          <strong>{account.displayName}</strong>
+                          <span className="block text-ui font-normal text-ink-muted">{account.email}</span>
+                        </th>
+                        <td className="border-t border-line px-4 py-[0.55rem]">
+                          <span
+                            className={cx(
+                              'inline-block whitespace-nowrap rounded-[0.35rem] px-[0.46rem] py-[0.12rem]',
+                              account.role === 'ADMIN' ? 'bg-accent text-link' : 'bg-surface-muted',
+                            )}
+                          >
+                            {account.role === 'ADMIN' ? 'Admin' : ui('learner')}
+                          </span>
+                        </td>
+                        <td className="border-t border-line px-4 py-[0.55rem]">
+                          {account.status === 'ACTIVE' ? ui('active') : ui('deactivated')}
+                        </td>
+                        <td className="border-t border-line px-4 py-[0.55rem]">
+                          <time dateTime={account.createdAt}>{date.format(new Date(account.createdAt))}</time>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </>
+      )}
+    </>
+  );
 }
 
 export function AdminDashboard() {
@@ -82,13 +175,34 @@ export function AdminDashboard() {
   const { ready, user } = useProgress();
   const showLogin = useAuthModal();
 
-  return <div className="admin-dashboard">
-    <Link className="text-link admin-back" href="/"><ArrowLeft size={17} aria-hidden="true" />{ui('backToStudy')}</Link>
-    {!ready ? <p className="admin-status" role="status">{ui('checkingAccess')}</p> : user?.role === 'ADMIN' ?
-      <Overview key={user.id} displayName={user.displayName} /> : <section className="admin-status">
-        <h1>{ui('adminDashboard')}</h1>
-        <p>{user ? ui('adminDenied') : ui('adminLogin')}</p>
-        {!user && <button type="button" className="button primary" onClick={showLogin}>{t.login}</button>}
-      </section>}
-  </div>;
+  return (
+    <PageContainer className="grid gap-[1.2rem] py-[clamp(0.4rem,2vw,1.5rem)]">
+      <Link
+        className="inline-flex items-center gap-[0.4rem] justify-self-start text-ui text-link underline underline-offset-[0.2em]"
+        href="/"
+      >
+        <ArrowLeft size={17} aria-hidden="true" />
+        {ui('backToStudy')}
+      </Link>
+      {!ready ? (
+        <p className="rounded-[0.9rem] border border-edge bg-surface p-5" role="status">
+          {ui('checkingAccess')}
+        </p>
+      ) : user?.role === 'ADMIN' ? (
+        <Overview key={user.id} displayName={user.displayName} />
+      ) : (
+        <section className="rounded-[0.9rem] border border-edge bg-surface p-5">
+          <h1 className="my-[0.3rem] font-ui text-[clamp(1.8rem,4vw,2.85rem)] font-bold leading-[1.15]">
+            {ui('adminDashboard')}
+          </h1>
+          <p className="mt-1 mb-0 text-ink-muted">{user ? ui('adminDenied') : ui('adminLogin')}</p>
+          {!user && (
+            <Button variant="primary" className="mt-[0.8rem]" onClick={showLogin}>
+              {t.login}
+            </Button>
+          )}
+        </section>
+      )}
+    </PageContainer>
+  );
 }

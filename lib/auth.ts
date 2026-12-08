@@ -33,6 +33,19 @@ async function request(path: string, body?: object, authenticated = false, signa
 }
 
 export const auth = {
+  async fetch(path: string, init: RequestInit = {}): Promise<Response> {
+    if (!accessToken && !await auth.refresh()) throw new Error('Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.');
+    const load = () => fetch(`${apiUrl}${path}`, {
+      ...init, cache: 'no-store',
+      headers: { ...Object.fromEntries(new Headers(init.headers)), Authorization: `Bearer ${accessToken}` },
+    });
+    let response = await load();
+    if (response.status === 401) {
+      if (await auth.refresh()) response = await load();
+      if (response.status === 401) update(null);
+    }
+    return response;
+  },
   async providers(): Promise<AuthProviders> {
     const res = await fetch(`${apiUrl}/api/auth/providers`, { cache: 'no-store', signal: AbortSignal.timeout(10000) });
     if (!res.ok) throw new Error('Chưa tải được phương thức đăng nhập.');

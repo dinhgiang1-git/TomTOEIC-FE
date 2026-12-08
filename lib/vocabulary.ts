@@ -6,15 +6,52 @@ export const sharedMaxWords = 12;
 const sharedMaxLength = 12000;
 const sharedFields = { term: 120, meaning: 250, ipa: 100, part: 70, example: 500, translation: 500 } as const;
 
+const partSymbols: Record<string, string> = {
+  'danh từ': 'n',
+  noun: 'n',
+  'động từ': 'v',
+  verb: 'v',
+  'tính từ': 'adj',
+  adjective: 'adj',
+  'trạng từ': 'adv',
+  adverb: 'adv',
+  'đại từ': 'pron',
+  pronoun: 'pron',
+  'giới từ': 'prep',
+  preposition: 'prep',
+  'liên từ': 'conj',
+  conjunction: 'conj',
+  'thán từ': 'interj',
+  interjection: 'interj',
+  'cụm động từ': 'phr.v',
+  'phrasal verb': 'phr.v',
+};
+
+export function formatPartOfSpeech(part: string): string {
+  const normalized = part.trim().toLowerCase();
+  return partSymbols[normalized] ?? part;
+}
+
 export function normalizeAnswer(value: string) {
   return value.normalize('NFKC').toLowerCase().replaceAll('’', "'").trim().replace(/\s+/g, ' ');
 }
 
-export function fillPrompt(word: Word) {
+export function splitFillExample(word: Word): { before: string; target: string; after: string } | null {
   if (!word.term || !word.example) return null;
   const escape = word.term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const match = new RegExp(`(?<![a-z0-9])${escape}(?![a-z0-9])`, 'i');
-  return match.test(word.example) ? word.example.replace(match, '______') : null;
+  const pattern = new RegExp(`(?<![a-z0-9])(${escape})(?![a-z0-9])`, 'i');
+  const found = pattern.exec(word.example);
+  if (!found || found.index === undefined) return null;
+  return {
+    before: word.example.slice(0, found.index),
+    target: found[1],
+    after: word.example.slice(found.index + found[1].length),
+  };
+}
+
+export function fillPrompt(word: Word) {
+  const parts = splitFillExample(word);
+  return parts ? `${parts.before}______${parts.after}` : null;
 }
 
 export function shareWords(words: Word[]) {
