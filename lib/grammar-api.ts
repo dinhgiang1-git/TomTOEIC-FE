@@ -1,4 +1,4 @@
-import { apiUrl } from './auth';
+import { apiUrl, auth } from './auth';
 import { ApiError, type ApiPage } from './vocabulary-api';
 import type { WordAudio } from './content';
 import type { GrammarPattern } from './grammar-patterns';
@@ -64,13 +64,15 @@ export type GrammarGrade = {
   source: 'exact' | 'ai' | 'unavailable';
 };
 
-export async function gradeGrammarTranslation(exerciseId: string, answer: string, language: 'vi' | 'en', signal: AbortSignal): Promise<GrammarGrade> {
-  const response = await fetch(apiUrl + '/api/grammar/exercises/' + encodeURIComponent(exerciseId) + '/grade', {
+export async function gradeGrammarTranslation(exerciseId: string, answer: string, language: 'vi' | 'en', signal: AbortSignal, signedIn = false, durationMs?: number): Promise<GrammarGrade> {
+  const path = '/api/grammar/exercises/' + encodeURIComponent(exerciseId) + '/grade';
+  const init: RequestInit = {
     method: 'POST', cache: 'no-store',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ answer, language }),
+    body: JSON.stringify({ answer, language, durationMs }),
     signal: AbortSignal.any([signal, AbortSignal.timeout(25000)]),
-  });
+  };
+  const response = signedIn ? await auth.fetch(path, init) : await fetch(apiUrl + path, init);
   if (!response.ok) throw new ApiError(response.status, 'Chưa chấm được bản dịch.');
   const result = await response.json() as GrammarGrade;
   if (!['correct', 'partial', 'incorrect', 'unavailable'].includes(result.verdict)

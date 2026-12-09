@@ -1,6 +1,7 @@
 'use client';
 
 import { apiUrl, auth } from './auth';
+import { notifyReviewsChanged } from './review-events';
 import type { Word } from './content';
 
 export type ApiBook = { id: string; slug: string; title: string; level: string; collection: string; coverUrl?: string; premium: boolean; topicCount: number; wordCount: number };
@@ -28,7 +29,9 @@ export async function vocabularyRequest<T>(path: string, options: { private?: bo
     const problem = await response.json().catch(() => null);
     throw new ApiError(response.status, problem?.detail || `Không tải được dữ liệu (${response.status}).`);
   }
-  return response.status === 204 ? undefined as T : await response.json() as T;
+  const result = response.status === 204 ? undefined as T : await response.json() as T;
+  if (options.private && options.method === 'PUT' && /^\/me\/units\/[^/]+\/words\/[^/]+\/state$/.test(path)) notifyReviewsChanged();
+  return result;
 }
 
 export function toWord(word: ApiWord): Word {

@@ -8,11 +8,13 @@ import { ApiError } from '../lib/vocabulary-api';
 import { listeningLessonPath, listeningRequest, type ListeningCheck, type ListeningDetail, type ListeningMode, type ListeningReference, type ListeningSegment } from '../lib/listening-api';
 import { cx, buttonBaseClass, buttonSizes, buttonVariants } from '../lib/ui-variants';
 import { ApiFeedback } from './api-feedback';
+import { ListeningVideoLesson } from './listening-video-lesson';
 import { ListeningCatalog } from './listening-catalog';
 import { usePreferences } from './preferences-provider';
 import { useProgress } from './progress-provider';
 import { ListeningAudio } from './study/listening-audio';
 import { ListeningRecorder } from './study/listening-recorder';
+import { useAttemptDuration } from './study/use-attempt-duration';
 import { useListeningResource } from './study/use-listening-resource';
 import { useListeningProgress } from './study/use-listening-progress';
 import { Button } from './ui/button';
@@ -25,14 +27,16 @@ import { SegmentedControl, segmentButtonClass } from './ui/segmented-control';
 export function ListeningPractice() {
   const search = useSearchParams();
   const lessonId = search.get('lesson');
-  return <PageContainer className="@container py-[clamp(0.8rem,3vw,2.25rem)]">{lessonId ? <ListeningLesson key={lessonId} id={lessonId} /> : <ListeningCatalog />}</PageContainer>;
+  const videoId = search.get('video');
+  const source = search.get('source') === 'audio' ? 'audio' : 'video';
+  return <PageContainer className="@container py-[clamp(0.8rem,3vw,2.25rem)]">{videoId ? <ListeningVideoLesson key={videoId} id={videoId} /> : lessonId ? <ListeningLesson key={lessonId} id={lessonId} /> : <ListeningCatalog key={source} initialSource={source} />}</PageContainer>;
 }
 function ListeningLesson({ id }: { id: string }) {
   const { preferences } = usePreferences();
   const en = preferences.language === 'en';
   const { user, ready } = useProgress();
   const resource = useListeningResource<ListeningDetail>(listeningLessonPath(id));
-  const back = <Link href="/luyen-nghe/" className="mb-4 inline-flex items-center gap-2 text-sm text-link underline underline-offset-4"><ArrowLeft size={15} aria-hidden="true" />{en ? 'Listening library' : 'Thư viện bài nghe'}</Link>;
+  const back = <Link href="/luyen-nghe/?source=audio" className="mb-4 inline-flex items-center gap-2 text-sm text-link underline underline-offset-4"><ArrowLeft size={15} aria-hidden="true" />{en ? 'Listening library' : 'Thư viện bài nghe'}</Link>;
   if (!resource.data || !ready) return <>{back}{resource.error instanceof ApiError && resource.error.status === 404 ? <EmptyState title={en ? 'Lesson not found' : 'Không tìm thấy bài luyện'} description={en ? 'This lesson may no longer be available.' : 'Bài này có thể không còn khả dụng. Hãy chọn bài khác trong thư viện.'} /> : <ApiFeedback error={resource.error} retry={resource.retry} />}</>;
   if (!resource.data.segments.length) return <>{back}<EmptyState title={en ? 'No playable sentences yet' : 'Bài này chưa có câu nghe khả dụng'} /></>;
   return <>{back}<ListeningWorkspace key={`${id}:${resource.data.contentVersion}:${user?.id ?? 'guest'}`} lesson={resource.data} owner={user?.id ?? 'guest'} account={!!user} reload={resource.retry} en={en} /></>;
@@ -68,6 +72,7 @@ function ListeningWorkspace({ lesson, owner, account, reload, en }: { lesson: Li
 }
 function ListeningSentence({ lesson, segment, mode, reload, en }: { lesson: ListeningDetail; segment: ListeningSegment; mode: ListeningMode; reload: () => void; en: boolean }) {
   const t = (vi: string, english: string) => en ? english : vi;
+  const { user } = useProgress();
   const audio = useRef<HTMLAudioElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const id = useId();
@@ -79,6 +84,7 @@ function ListeningSentence({ lesson, segment, mode, reload, en }: { lesson: List
   const [showTranslation, setShowTranslation] = useState(false);
   const [showTranscript, setShowTranscript] = useState(mode === 'shadow');
   const abort = useRef<AbortController | null>(null);
+  const takeDuration = useAttemptDuration(`${user?.id ?? 'guest'}:${segment.id}:${mode}`, mode === 'dictation' && !busy && !reference);
   const endpoint = `${listeningLessonPath(lesson.id)}/segments/${encodeURIComponent(segment.id)}`;
   useEffect(() => () => abort.current?.abort(), []);
   async function reveal() {
@@ -93,7 +99,7 @@ function ListeningSentence({ lesson, segment, mode, reload, en }: { lesson: List
     if (!answer.trim() || busy) return;
     abort.current?.abort(); const controller = new AbortController(); abort.current = controller;
     setBusy(true); setError(null);
-    try { const value = await listeningRequest<ListeningCheck>(`${endpoint}/check`, { method: 'POST', body: { contentVersion: lesson.contentVersion, answer }, signal: controller.signal }); if (!controller.signal.aborted) { setResult(value); setReference(value); } }
+    try { const value = await listeningRequest<ListeningCheck>(`${endpoint}/check`, { private: Boolean(user), method: 'POST', body: { contentVersion: lesson.contentVersion, answer, durationMs: takeDuration() }, signal: controller.signal }); if (!controller.signal.aborted) { setResult(value); setReference(value); } }
     catch (cause) { if (!controller.signal.aborted) setError(cause as Error); }
     finally { if (!controller.signal.aborted) setBusy(false); }
   }

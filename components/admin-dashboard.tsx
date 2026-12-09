@@ -8,6 +8,10 @@ import { cx } from '../lib/ui-variants';
 import { useAuthModal } from './auth-modal';
 import { usePreferences } from './preferences-provider';
 import { useProgress } from './progress-provider';
+import { AdminExams } from './admin-exams';
+import { AdminWriting } from './admin-writing';
+import { AdminQuestions } from './admin-questions';
+import { SegmentedControl, segmentButtonClass } from './ui/segmented-control';
 import { Button } from './ui/button';
 import { PageContainer } from './ui/page-container';
 
@@ -189,7 +193,7 @@ export function AdminDashboard() {
           {ui('checkingAccess')}
         </p>
       ) : user?.role === 'ADMIN' ? (
-        <Overview key={user.id} displayName={user.displayName} />
+        <AdminWorkspace key={user.id} displayName={user.displayName} />
       ) : (
         <section className="rounded-[0.9rem] border border-edge bg-surface p-5">
           <h1 className="my-[0.3rem] font-ui text-[clamp(1.8rem,4vw,2.85rem)] font-bold leading-[1.15]">
@@ -205,4 +209,12 @@ export function AdminDashboard() {
       )}
     </PageContainer>
   );
+}
+
+function AdminWorkspace({ displayName }: { displayName: string }) {
+  const { preferences } = usePreferences();
+  const en = preferences.language === 'en';
+  const [tab, setTab] = useState<'overview' | 'questions' | 'exams' | 'writing'>('overview');
+  const tabs = ['overview', 'questions', 'exams', 'writing'] as const;
+  return <><SegmentedControl count={4} activeIndex={tabs.indexOf(tab)} role="group" aria-label={en ? 'Administration section' : 'Mục quản trị'} className="w-full sm:w-auto sm:justify-self-start">{tabs.map(value => <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)} className={cx(segmentButtonClass, 'min-h-11 px-3 py-3 text-ui sm:px-4', tab === value && 'text-action-ink')}>{value === 'overview' ? en ? 'Accounts' : 'Tài khoản' : value === 'questions' ? en ? 'Diagnostic' : 'Câu đầu vào' : value === 'exams' ? en ? 'Tests' : 'Đề thi' : en ? 'Writing' : 'Bài viết'}</button>)}</SegmentedControl>{tab === 'overview' ? <Overview displayName={displayName} /> : tab === 'questions' ? <AdminQuestions /> : tab === 'exams' ? <AdminExams /> : <AdminWriting />}</>;
 }

@@ -2,6 +2,8 @@
 import Link from 'next/link';
 import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, Headphones, Keyboard, Mic, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { ListeningVideoCatalog } from './listening-video-catalog';
+import { SegmentedControl, segmentButtonClass } from './ui/segmented-control';
 import { listeningHref, type ListeningChannel, type ListeningPage } from '../lib/listening-api';
 import { cx, buttonBaseClass, buttonSizes, buttonVariants } from '../lib/ui-variants';
 import { ApiFeedback } from './api-feedback';
@@ -12,7 +14,7 @@ import { Card } from './ui/card';
 import { useListeningResource } from './study/use-listening-resource';
 import { listeningLastKey, readListeningCheckpoint, type ListeningCheckpoint } from './study/use-listening-progress';
 
-export function ListeningCatalog() {
+function AudioListeningCatalog() {
   const { preferences } = usePreferences();
   const en = preferences.language === 'en';
   const t = (vi: string, english: string) => en ? english : vi;
@@ -29,14 +31,6 @@ export function ListeningCatalog() {
   const params = new URLSearchParams({ page: String(page), size: '12', ...(channel ? { channel } : {}), ...(level ? { level } : {}), ...(search ? { q: search } : {}) });
   const lessons = useListeningResource<ListeningPage>(`/lessons?${params}`);
   return <div className="grid gap-7">
-    <header className="listening-welcome relative overflow-hidden rounded-card border-2 border-edge bg-surface p-5 shadow-card sm:p-8">
-      <div className="relative z-10 max-w-[48rem]">
-        <p className="mb-3 mt-0 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-link"><Headphones size={17} aria-hidden="true" />Shadowing & Dictation</p>
-        <h1 className="m-0 text-[clamp(1.7rem,3vw,2.7rem)] font-bold leading-tight">{t('Lắng nghe. Hiểu câu. Tự tin nói.', 'Listen. Understand. Speak with confidence.')}</h1>
-        <p className="mb-0 mt-3 max-w-[60ch] text-sm leading-relaxed text-ink-muted">{t('Luyện từng câu theo nhịp của bạn. Nghe lại, chép điều nghe được và thử nói theo bản mẫu.', 'Practise one sentence at a time. Replay, write what you hear and speak along with the model.')}</p>
-        <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm"><span className="inline-flex items-center gap-2"><Headphones size={16} className="text-link" />{t('Nghe hiểu', 'Listening')}</span><span className="inline-flex items-center gap-2"><Keyboard size={16} className="text-link" />{t('Chép chính tả', 'Dictation')}</span><span className="inline-flex items-center gap-2"><Mic size={16} className="text-link" />{t('Nói theo', 'Shadowing')}</span></div>
-      </div>
-    </header>
     {last && !last.completed && <Card padding="md" className="flex flex-wrap items-center justify-between gap-4 border-link/35 bg-accent/35"><div><p className="m-0 text-xs font-semibold uppercase tracking-wide text-link">{t('Tiếp tục lượt trước', 'Continue your practice')}</p><h2 className="mb-0 mt-1 text-lg font-bold">{last.title}</h2></div><Link href={listeningHref(last.lessonId)} className={cx(buttonBaseClass, buttonSizes.sm, buttonVariants.primary)}>{t('Học tiếp', 'Continue')}<ArrowRight size={16} aria-hidden="true" /></Link></Card>}
     <section aria-labelledby="listening-library-title" className="grid gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 id="listening-library-title" className="m-0 text-xl font-bold">{t('Chọn một chủ đề để bắt đầu', 'Choose a topic to begin')}</h2><p className="mb-0 mt-1 text-sm text-ink-muted">{t('Các bài luyện bằng audio câu ví dụ trong bộ từ vựng.', 'Audio practice using example sentences from the vocabulary collections.')}</p></div>{lessons.data && <span className="text-sm text-ink-muted">{lessons.data.total} {t('bài luyện', 'lessons')}</span>}</div>
@@ -54,5 +48,29 @@ export function ListeningCatalog() {
         {lessons.data.total > lessons.data.size && <nav aria-label={t('Trang bài luyện nghe', 'Listening lesson pages')} className="flex items-center justify-between gap-3"><Button size="sm" disabled={page === 0} onClick={() => setPage(value => value - 1)}><ChevronLeft size={16} />{t('Trước', 'Previous')}</Button><span className="text-sm tabular-nums">{page + 1} / {Math.ceil(lessons.data.total / lessons.data.size)}</span><Button size="sm" disabled={(page + 1) * lessons.data.size >= lessons.data.total} onClick={() => setPage(value => value + 1)}>{t('Tiếp', 'Next')}<ChevronRight size={16} /></Button></nav>}
       </>}
     </section>
+  </div>;
+}
+
+export function ListeningCatalog({ initialSource = 'video' }: { initialSource?: 'video' | 'audio' }) {
+  const { preferences } = usePreferences();
+  const en = preferences.language === 'en';
+  const t = (vi: string, english: string) => en ? english : vi;
+  const [source, setSource] = useState(initialSource);
+  return <div className="grid min-w-0 gap-7">
+    <header className="listening-welcome relative overflow-hidden rounded-card border-2 border-edge bg-surface p-5 shadow-card sm:p-8">
+      <div className="relative z-10 max-w-[48rem]">
+        <p className="mb-3 mt-0 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-link"><Headphones size={17} aria-hidden="true" />Shadowing & Dictation</p>
+        <h1 className="m-0 text-[clamp(1.7rem,3vw,2.7rem)] font-bold leading-tight">{t('Lắng nghe. Hiểu câu. Tự tin nói.', 'Listen. Understand. Speak with confidence.')}</h1>
+        <p className="mb-0 mt-3 max-w-[60ch] text-sm leading-relaxed text-ink-muted">{t('Luyện từng câu theo nhịp của bạn. Nghe lại, chép điều nghe được và thử nói theo bản mẫu.', 'Practise one sentence at a time. Replay, write what you hear and speak along with the model.')}</p>
+        <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm"><span className="inline-flex items-center gap-2"><Headphones size={16} className="text-link" />{t('Nghe hiểu', 'Listening')}</span><span className="inline-flex items-center gap-2"><Keyboard size={16} className="text-link" />{t('Chép chính tả', 'Dictation')}</span><span className="inline-flex items-center gap-2"><Mic size={16} className="text-link" />{t('Nói theo', 'Shadowing')}</span></div>
+      </div>
+    </header>
+
+    <SegmentedControl activeIndex={source === 'video' ? 0 : 1} count={2} role="group" aria-label={t('Nguồn bài luyện', 'Practice source')} className="w-full justify-self-start sm:w-auto">
+      {(['video', 'audio'] as const).map((item, index) => <button key={item} type="button" aria-pressed={source === item} onClick={() => setSource(item)} className={cx(segmentButtonClass, 'min-h-11 px-4 py-3 sm:px-6', source === item && 'text-action-ink')}>
+        {index === 0 ? t('Video YouTube', 'YouTube videos') : t('Câu mẫu từ vựng', 'Vocabulary sentences')}
+      </button>)}
+    </SegmentedControl>
+    {source === 'video' ? <ListeningVideoCatalog /> : <AudioListeningCatalog />}
   </div>;
 }

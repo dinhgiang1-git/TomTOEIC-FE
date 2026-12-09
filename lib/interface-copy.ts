@@ -2,7 +2,7 @@ import type { Language } from './preferences';
 
 const copy = {
   learnWith: ["Học tiếng Anh cùng", "Learn English with"],
-  tomAndJerry: ["Tom và Jerry", "Tom and Jerry"],
+  tomAndJerry: ["Tom và Jerrry", "Tom and Jerrry"],
   homeDescription: ["Lưu từ mới, nghe cách đọc và luyện lại bằng thẻ lật, trắc nghiệm, gõ từ hoặc điền câu.", "Save new words, listen to their pronunciation, and practise with flashcards, quizzes, typing, or gap-fill exercises."],
   donateTitle: ["Ủng hộ TomTOEIC", "Support TomTOEIC"],
   donateQr: ["Mã QR ủng hộ TomTOEIC", "TomTOEIC donation QR code"],
@@ -60,8 +60,9 @@ const copy = {
   chatSupport: ["Hỗ trợ TomTOEIC", "TomTOEIC support"],
   chatImage: ["Ảnh đính kèm trong tin nhắn", "Message attachment"],
   chatGreeting: ["Chào bạn! Gửi câu hỏi hoặc góp ý cho TomTOEIC nhé.", "Hi! Send TomTOEIC a question or share your feedback."],
-  chatOffline: ["Kênh nhận tin chưa được kết nối.", "The support channel is not connected."],
   chatLoginNote: ["để gửi và xem phản hồi.", "to send messages and see replies."],
+  chatLoadOlder: ["Xem tin nhắn trước", "Load earlier messages"],
+  chatLoadingOlder: ["Đang tải…", "Loading…"],
   chatLoadError: ["Chưa tải được cuộc trò chuyện.", "Could not load the conversation."],
   chatImageLimit: ["Chọn ảnh PNG, JPG hoặc WebP tối đa 1 MB.", "Choose a PNG, JPG, or WebP image up to 1 MB."],
   chatImageError: ["Không đọc được ảnh này. Bạn hãy thử chọn lại.", "Could not read this image. Try choosing it again."],

@@ -319,7 +319,7 @@ Class `.dark` phải là nguồn trạng thái cho utilities dark theo cơ chế
 - [ ] Chuyển TopicFlashcard, flashcard ví dụ và hiệu ứng lật.
 - [ ] Chuyển quiz, typing, fill, dictation, matching và bảng phím tắt.
 - [ ] Chuyển LessonView cũ, GrammarExercise và PresentSimpleLesson.
-- [ ] Chuyển VocabularyPractice, VocabularyNotebook, ListeningPractice, DailyWord.
+- [ ] Chuyển VocabularyPractice, VocabularyNotebook, ListeningPractice.
 - [ ] Giữ state và thuật toán học trong component/hook đang sở hữu chúng cho đến khi tách có lý do rõ ràng.
 - [ ] Kiểm tra localStorage cũ, biết/chưa biết, cờ ôn tập và quay về progress sách.
 

@@ -7,7 +7,7 @@ export type AdminOverview = {
   recent: { id: string; displayName: string; email: string; role: AuthUser['role']; createdAt: string; status: 'ACTIVE' | 'DEACTIVATED' }[];
 };
 type Tokens = { accessToken: string; expiresIn: number; user: AuthUser };
-export const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080').replace(/\/$/, '');
+export const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:2929').replace(/\/$/, '');
 type AuthProviders = { googleEnabled: boolean; googleClientId: string };
 let accessToken: string | null = null;
 let refreshRequest: Promise<AuthUser | null> | null = null;

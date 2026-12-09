@@ -2,6 +2,9 @@
 
 import { Check, ChevronRight, Lightbulb, RotateCcw, Shuffle, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useAttemptDuration } from './use-attempt-duration';
+import { checkVocabularyForPoints } from '../../lib/leaderboard-api';
+import { useProgress } from '../progress-provider';
 import type { Word } from '../../lib/content';
 import { ignoreStudyShortcut, isStudyControl, isStudyTextInput } from '../../lib/study-keyboard';
 import { cx } from '../../lib/ui-variants';
@@ -200,6 +203,8 @@ function DictationRound({
 }) {
   const { preferences } = usePreferences();
   const feedbackSound = useAnswerFeedback();
+  const { user } = useProgress();
+  const [pointsError, setPointsError] = useState(false);
   const en = preferences.language === 'en';
   const label = (vi: string, english: string) => (en ? english : vi);
 
@@ -212,6 +217,7 @@ function DictationRound({
   const [input, setInput] = useState('');
   const [hints, setHints] = useState(1);
   const [result, setResult] = useState<boolean | null>(null);
+  const takeDuration = useAttemptDuration(`${user?.id ?? 'guest'}:${word.id ?? word.term}:${difficulty}`, result === null);
   const field = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -234,6 +240,9 @@ function DictationRound({
     feedbackSound.play(correct);
     setResult(correct);
     onCheck(correct);
+    if (user && word.id) {
+      void checkVocabularyForPoints(word.id, 'dictation', value, takeDuration()).catch(() => setPointsError(true));
+    }
   }
 
   function pick(index: number) {
@@ -343,6 +352,7 @@ function DictationRound({
 
   return (
     <div className="flex flex-1 flex-col px-4 @[35rem]:px-6">
+      {pointsError && <p role="status" className="text-ui text-ink-muted">{label('Chưa đồng bộ được lượt luyện này. Bạn vẫn có thể học tiếp.', 'This attempt could not sync. You can keep practising.')}</p>}
       {/* Middle stage */}
       <div className="flex flex-1 flex-col items-center justify-center py-4">
         {result !== null ? (

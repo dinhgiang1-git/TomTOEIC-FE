@@ -51,15 +51,17 @@ export function TopicFlashcard({ word, cover, example, revealed, onFlip, part, f
             </>
           ) : (
             <>
-              <span className="mb-1 block aspect-square w-[12.5rem] max-w-full shrink-0 overflow-hidden rounded-[0.75rem] @[35rem]:w-[14rem]">
-                <Image
-                  src={wordImage(word, cover)}
-                  alt=""
-                  width={416}
-                  height={234}
-                  unoptimized
-                  className="flashcard-illustration h-full w-full object-contain"
-                />
+              <span className="flashcard-photo-frame mt-1 mb-2 w-[11.5rem] max-w-full shrink-0 @[35rem]:w-[13rem]">
+                <span className="flashcard-photo-mat aspect-square w-full">
+                  <Image
+                    src={wordImage(word, cover)}
+                    alt=""
+                    width={512}
+                    height={512}
+                    unoptimized
+                    className="flashcard-illustration h-full w-full object-cover"
+                  />
+                </span>
               </span>
               <strong className="text-word leading-[1.08]" lang="en">
                 {word.term}

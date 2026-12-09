@@ -1,0 +1,152 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const ts = require('typescript');
+class ApiError extends Error { constructor(status, message) { super(message); this.status = status; } }
+function load(file, privateFetch = () => { throw new Error('unexpected private request'); }, publicFetch = () => { throw new Error('unexpected public request'); }) {
+  const filename = path.join(__dirname, '../lib/', file);
+  const exports = {};
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
+    exports, AbortController, AbortSignal, URL, URLSearchParams, fetch: publicFetch,
+    require: name => { if (name === './answer-session') return load('answer-session.ts'); if (name === './auth') return { apiUrl: 'https://api.example.test', auth: { fetch: privateFetch } }; if (name === './vocabulary-api') return { ApiError }; throw new Error(`Unexpected dependency ${name}`); },
+  }, { filename });
+  return exports;
+}
+function attempt(revision = 0) { return { id: 'ATTEMPT', status: 'IN_PROGRESS', revision, targetScore: 750, targetDays: 90, dailyMinutes: 30, startedAt: '2026-12-09T00:00:00Z', expiresAt: '2026-12-09T00:10:00Z', serverNow: '2026-12-09T00:00:00Z', questions: ['Q1', 'Q2'].map(id => ({ id, part: 5, skillTag: 'test_skill', difficulty: 0, prompt: 'Synthetic test only', options: [{ key: 'A', text: 'A' }, { key: 'B', text: 'B' }] })), answers: [] }; }
+const result = { attemptId: 'ATTEMPT', status: 'COMPLETED', revision: 2, officialScore: false };
+const tick = () => new Promise(setImmediate);
+function deferred() { let resolve; const promise = new Promise(done => { resolve = done; }); return { promise, resolve }; }
+function engine(transport) { let sequence = 0; return load('diagnostic-session.ts').createDiagnosticSession(attempt(), transport, () => `uuid-${++sequence}`); }
+
+test('autosave serializes edits made while an earlier request is in flight', async () => {
+  const first = deferred(); const calls = [];
+  const session = engine({ save: async (id, input) => { calls.push(input); if (calls.length === 1) await first.promise; return attempt(calls.length); }, submit: async () => result });
+  session.select({ questionId: 'Q1', selectedKey: 'A', durationMs: 1000 });
+  session.select({ questionId: 'Q2', selectedKey: 'B', durationMs: 2000 });
+  assert.equal(calls.length, 1);
+  first.resolve(); await session.save();
+  assert.equal(calls.length, 2); assert.equal(calls[0].expectedRevision, 0); assert.equal(calls[1].expectedRevision, 1);
+  assert.equal(session.getState().answers.length, 2); assert.equal(session.getState().dirtyCount, 0);
+  session.dispose();
+});
+
+test('lost autosave response retries the exact immutable batch before later edits', async () => {
+  const calls = [];
+  const session = engine({ save: async (id, input) => { calls.push(JSON.stringify(input)); if (calls.length === 1) throw new Error('response lost'); return attempt(calls.length === 2 ? 1 : 2); }, submit: async () => result });
+  session.select({ questionId: 'Q1', selectedKey: 'A', durationMs: 1000 }); await tick();
+  assert.equal(session.getState().error, 'network');
+  session.select({ questionId: 'Q1', selectedKey: 'B', durationMs: 2000 });
+  await session.save();
+  assert.equal(calls.length, 3); assert.equal(calls[0], calls[1]);
+  assert.equal(JSON.parse(calls[2]).answers[0].selectedKey, 'B'); assert.equal(JSON.parse(calls[2]).expectedRevision, 1);
+  assert.equal(session.getState().answers[0].selectedKey, 'B'); session.dispose();
+});
+
+test('submit waits for autosave and repeated submit does not create another request', async () => {
+  const first = deferred(); const submits = [];
+  const session = engine({ save: async () => { await first.promise; return attempt(1); }, submit: async (id, input) => { submits.push(input); return result; } });
+  session.select({ questionId: 'Q1', selectedKey: 'A' });
+  const pending = session.submit(false); assert.equal(submits.length, 0);
+  first.resolve(); assert.equal(await pending, result);
+  assert.equal(submits.length, 1); assert.equal(submits[0].expectedRevision, 1); assert.equal(submits[0].answers.length, 0);
+  assert.equal(await session.submit(false), result); assert.equal(submits.length, 1); session.dispose();
+});
+
+test('expiry stops queued autosaves and finalizes only already stored answers', async () => {
+  const first = deferred(); const saves = []; const submits = [];
+  const session = engine({ save: async (id, input) => { saves.push(input); await first.promise; return attempt(1); }, submit: async (id, input) => { submits.push(input); return result; } });
+  session.select({ questionId: 'Q1', selectedKey: 'A' });
+  session.select({ questionId: 'Q2', selectedKey: 'B' });
+  const pending = session.submit(true); first.resolve(); await pending;
+  assert.equal(saves.length, 1); assert.equal(saves[0].answers[0].questionId, 'Q1');
+  assert.equal(submits[0].answers.length, 0); assert.equal(submits[0].expectedRevision, 1); session.dispose();
+});
+
+test('stale revision blocks automatic writes and requires a reload', async () => {
+  let saves = 0;
+  const session = engine({ save: async () => { saves++; throw new ApiError(409, 'stale'); }, submit: async () => { throw new Error('must not submit'); } });
+  session.select({ questionId: 'Q1', selectedKey: 'A' }); await tick();
+  assert.equal(session.getState().error, 'conflict');
+  session.select({ questionId: 'Q2', selectedKey: 'B' });
+  await assert.rejects(session.save()); await assert.rejects(session.submit(false));
+  assert.equal(saves, 1); assert.equal(session.getState().answers.length, 1); session.dispose();
+});
+
+test('lost submit response keeps the exact submit command for retry', async () => {
+  const calls = [];
+  const session = engine({ save: async () => attempt(1), submit: async (id, input) => { calls.push(JSON.stringify(input)); if (calls.length === 1) throw new Error('response lost'); return result; } });
+  await assert.rejects(session.submit(false)); assert.equal(session.getState().pendingSubmit, true);
+  assert.equal(await session.submit(true), result); assert.equal(calls[0], calls[1]); session.dispose();
+});
+
+test('invalid answer keys are rejected and dispose aborts in-flight transport', async () => {
+  const first = deferred(); let signal;
+  const session = engine({ save: async (id, input, value) => { signal = value; await first.promise; return attempt(1); }, submit: async () => result });
+  assert.throws(() => session.select({ questionId: 'Q1', selectedKey: 'Z' }));
+  assert.throws(() => session.select({ questionId: 'OTHER', selectedKey: 'A' }));
+  session.select({ questionId: 'Q1', selectedKey: 'A' }); session.dispose(); assert.equal(signal.aborted, true); first.resolve(); await tick();
+});
+
+test('only availability uses public transport; answers and admin operations require JWT', async () => {
+  const calls = [];
+  const client = load('assessment-api.ts', async (url, init) => { calls.push({ url, init, private: true }); return { ok: true, status: 200, json: async () => attempt() }; }, async (url, init) => { calls.push({ url, init, private: false }); return { ok: true, status: 200, json: async () => ({ ready: false }) }; });
+  const signal = new AbortController().signal;
+  await client.loadDiagnosticAvailability(signal); await client.loadCurrentDiagnostic(signal); await client.loadAdminQuestions(signal, 0, 2, 'test');
+  assert.equal(calls[0].private, false); assert.equal(calls[0].url, 'https://api.example.test/api/assessment/diagnostic/availability');
+  assert.equal(calls[1].private, true); assert.equal(calls[2].private, true); assert.match(calls[2].url, /part=2/);
+});
+
+test('roadmap links cannot escape the app or point to unrelated actions', () => {
+  const { safeRoadmapHref } = load('assessment-api.ts');
+  assert.equal(safeRoadmapHref('/tu-vung/a1/?unit=office'), '/tu-vung/a1/?unit=office');
+  assert.equal(safeRoadmapHref('/ngu-phap/a1/?lesson=a1-lesson'), '/ngu-phap/a1/?lesson=a1-lesson');
+  for (const ref of ['https://evil.test', '//evil.test/x', '/admin', '/tai-khoan/', '/on-tap/../../admin', '/\\evil.test']) assert.equal(safeRoadmapHref(ref), null);
+});
+
+function question() { return { sourceKey: 'synthetic_test_only', part: 5, skillTag: 'test_skill', difficulty: 0, prompt: 'Synthetic test fixture', options: ['A', 'B', 'C', 'D'].map(key => ({ key, text: key })), correctKey: 'A', explanationVi: 'Test only', active: false, mediaReviewed: false }; }
+
+test('inactive drafts can lack media but enabled listening requires reviewed media and rights', () => {
+  const { validateQuestionDraft } = load('question-authoring.ts');
+  assert.equal(validateQuestionDraft(question()).active, false);
+  assert.throws(() => validateQuestionDraft({ ...question(), active: true }), /sourceUrl/);
+  const active = { ...question(), part: 1, active: true, sourceUrl: 'https://example.test/source', rightsNote: 'Synthetic fixture only', audioUrl: 'https://example.test/audio.mp3', imageUrl: 'https://example.test/image.png', mediaReviewed: true };
+  assert.equal(validateQuestionDraft(active).part, 1);
+  assert.throws(() => validateQuestionDraft({ ...active, mediaReviewed: false }), /mediaReviewed/);
+  assert.throws(() => validateQuestionDraft({ ...active, audioUrl: '' }), /audioUrl/);
+});
+
+test('Part 2 requires exactly ABC and passage is mandatory for enabled Parts 6/7', () => {
+  const { validateQuestionDraft } = load('question-authoring.ts');
+  const second = { ...question(), part: 2, options: ['A', 'B', 'C'].map(key => ({ key, text: '' })) };
+  assert.equal(validateQuestionDraft(second).options.length, 3);
+  assert.throws(() => validateQuestionDraft({ ...second, options: question().options }), /options/);
+  assert.throws(() => validateQuestionDraft({ ...question(), part: 7, active: true, sourceUrl: 'https://example.test/source', rightsNote: 'test' }), /passage/);
+});
+
+test('imports reject duplicate keys or invalid questions with a zero-based index before any write', () => {
+  const { parseQuestionImport } = load('question-authoring.ts');
+  assert.equal(parseQuestionImport(JSON.stringify({ questions: [question()] })).length, 1);
+  assert.throws(() => parseQuestionImport(JSON.stringify([question(), question()])), error => error.index === 1);
+  assert.throws(() => parseQuestionImport(JSON.stringify([question(), { ...question(), sourceKey: 'second', correctKey: 'Z' }])), error => error.index === 1 && error.field === 'correctKey');
+  assert.throws(() => parseQuestionImport('{invalid'));
+  assert.throws(() => parseQuestionImport('[]'));
+});
+
+test('authoring strips server fields, keeps expectedVersion and rejects non-HTTPS media', () => {
+  const { editableQuestion, validateQuestionDraft } = load('question-authoring.ts');
+  const draft = editableQuestion({ ...question(), id: 'ID', version: 3, createdAt: 'now', updatedAt: 'now' });
+  assert.equal(draft.expectedVersion, 3); assert.equal('id' in draft, false); assert.equal('version' in draft, false);
+  for (const imageUrl of ['javascript:alert(1)', 'data:image/svg+xml,test', '//example.test/image', 'http://example.test/image']) assert.throws(() => validateQuestionDraft({ ...question(), imageUrl }), /imageUrl/);
+});
+
+test('diagnostic selection never trusts client correctness or score fields', async () => {
+  const saves = [];
+  const session = engine({ save: async (id, input) => { saves.push(input); return attempt(1); }, submit: async () => result });
+  assert.throws(() => session.select({ questionId: 'Q1', selectedKey: 'A', durationMs: -1 }), /Invalid duration/);
+  session.select({ questionId: 'Q1', selectedKey: 'A', durationMs: 1000, isCorrect: true, score: 990 });
+  await session.save();
+  assert.equal(JSON.stringify(saves[0].answers[0]), JSON.stringify({ questionId: 'Q1', selectedKey: 'A', durationMs: 1000 }));
+  session.dispose();
+});

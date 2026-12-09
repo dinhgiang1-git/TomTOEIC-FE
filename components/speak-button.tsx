@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { selectVoice, type VoicePreference } from '../lib/preferences';
 import type { WordAudio } from '../lib/content';
 import { studyOverlayOpen } from '../lib/study-keyboard';
+import { Button } from './ui/button';
 import { cx } from '../lib/ui-variants';
 import { usePreferences } from './preferences-provider';
 
@@ -254,26 +255,20 @@ export function SpeakButton({
 
   return (
     <div className={cx('relative min-w-0', iconOnly && !error && 'inline-flex')}>
-      <button
-        type="button"
+      <Button
+        size={size}
         data-playing={isPlaying}
-        aria-pressed={isPlaying}
+        pressed={isPlaying}
         title={isPlaying ? (preferences.language === 'en' ? 'Stop playback' : 'Dừng phát') : textLabel}
         onClick={speak}
         aria-label={iconOnly ? (isPlaying ? (preferences.language === 'en' ? 'Stop: ' : 'Dừng: ') + textLabel : textLabel) : undefined}
-        className={cx(
-          'pronunciation-button',
-          iconOnly ? 'pronunciation-button-icon' : 'pronunciation-button-label',
-          size === 'sm' && 'text-ui',
-          buttonClassName,
-        )}
+        className={cx('pronunciation-button', iconOnly && 'w-11 shrink-0 px-0!', buttonClassName)}
       >
         <span className="pronunciation-glyph" aria-hidden="true">
-          <Volume2 size={19} strokeWidth={1.6} className="pronunciation-idle" />
-          <span className="pronunciation-wave"><i /><i /><i /><i /></span>
+          <Volume2 size={18} className="pronunciation-idle" />
         </span>
         <span className={iconOnly ? 'sr-only' : undefined}>{textLabel}</span>
-      </button>
+      </Button>
       {error && (
         <p className="mt-[0.35rem] rounded-control border border-danger bg-danger/10 px-[0.85rem] py-[0.7rem] text-left text-danger" role="status">
           {ui(error)}

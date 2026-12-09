@@ -9,6 +9,7 @@ import { cx } from '../lib/ui-variants';
 import { useAuthModal } from './auth-modal';
 import { usePreferences } from './preferences-provider';
 import { useProgress } from './progress-provider';
+import { LearningSummaryPanel } from './learning-summary';
 import { Button } from './ui/button';
 import { EmptyState } from './ui/empty-state';
 
@@ -102,6 +103,8 @@ export function Account() {
           </div>
         </div>
       </section>
+
+      <LearningSummaryPanel key={user.id} userId={user.id} className={cardClass} />
 
       <section className={cardClass} aria-labelledby="account-password-title">
         <h2

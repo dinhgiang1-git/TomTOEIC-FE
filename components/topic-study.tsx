@@ -4,6 +4,8 @@ import Image from 'next/image';
 import { Baseline, BookOpen, Check, ChevronLeft, ChevronRight, Keyboard, Layers, Headphones, Shuffle, Play, Pause, Star, X, PencilLine, Puzzle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { topicCopy, type Topic, type Word } from '../lib/content';
+import { checkVocabularyForPoints } from '../lib/leaderboard-api';
+import { useProgress } from './progress-provider';
 import { wordImage } from '../lib/vocabulary-api';
 import { cx } from '../lib/ui-variants';
 import { ignoreStudyShortcut, isStudyControl, isStudyTextInput } from '../lib/study-keyboard';
@@ -11,6 +13,7 @@ import { normalizeAnswer, fillPrompt, splitFillExample, formatPartOfSpeech } fro
 import { usePreferences } from './preferences-provider';
 import { useUnitLearning } from './use-unit-learning';
 import { ApiFeedback } from './api-feedback';
+import { useAttemptDuration } from './study/use-attempt-duration';
 import { useAnswerFeedback } from './study/use-answer-feedback';
 import { SpeakButton, playPronunciation, playPronunciationToEnd, stopPronunciation } from './speak-button';
 import { AutoplaySettings, defaultAutoplayOptions, type AutoplayOptions } from './study/autoplay-settings';
@@ -76,6 +79,8 @@ export function TopicStudy(props: TopicStudyProps) {
 function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, learning, initialMode }: TopicStudyProps & { onFinish: () => void; onReport: (word: Word, correct: boolean) => void; learning: ReturnType<typeof useUnitLearning>; initialMode: 'flash' | 'typing' }) {
   const { preferences, ui } = usePreferences();
   const feedbackSound = useAnswerFeedback();
+  const { user } = useProgress();
+  const [pointsError, setPointsError] = useState(false);
   const ready = learning.ready && !learning.saving;
   const en = preferences.language === 'en';
   const label = (vi: string, english: string) => (en ? english : vi);
@@ -104,6 +109,7 @@ function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, l
   const typingInput = useRef<HTMLInputElement>(null);
 
   const word = topic.words[order[position]];
+  const takeDuration = useAttemptDuration(`${user?.id ?? 'guest'}:${mode}:${position}:${word.id ?? word.term}`, result === null && (mode === 'choice' || mode === 'typing' || mode === 'fill'));
   const spokenWord = mode === 'match' && matching !== null ? topic.words[matching] : word;
   const knownCount = topic.words.filter(learning.known).length;
   const prompt = fillPrompt(word);
@@ -296,6 +302,9 @@ function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, l
     setAnswer(value);
     setResult(correct);
     onReport(word, correct);
+    if (user && word.id && (mode === 'choice' || mode === 'typing' || mode === 'fill')) {
+      void checkVocabularyForPoints(word.id, mode, value, takeDuration()).catch(() => setPointsError(true));
+    }
     if (mode === 'choice') setQuizAnswers(current => ({ ...current, [word.id ?? word.term]: correct }));
     if (mode === 'typing') setTypingAnswers(current => ({ ...current, [word.id ?? word.term]: correct }));
     if (mode === 'fill') setFillAnswers(current => ({ ...current, [word.id ?? word.term]: correct }));
@@ -442,6 +451,7 @@ function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, l
 
   return (
     <section className="@container min-w-0" aria-label={label('Lượt học', 'Study round')}>
+      {pointsError && <p role="status" className="text-ui text-ink-muted">{label('Chưa đồng bộ được lượt luyện này. Bạn vẫn có thể học tiếp.', 'This attempt could not sync. You can keep practising.')}</p>}
       {autoplayError && <p role="alert" className="text-danger">{label('Không phát được âm thanh. Đã dừng tự động; hãy thử lại hoặc tắt nghe trong cài đặt tự động.', 'Audio could not be played. Auto play stopped; try again or turn off audio in the auto-play settings.')}</p>}
       {learning.error && <ApiFeedback error={learning.error} retry={learning.retry} />}
       {topic.unitId && !learning.remote && <p className="text-sm text-ink-muted">{label('Đăng nhập để lưu tiến độ trên tài khoản. Tiến độ khách chỉ lưu trên thiết bị này.', 'Sign in to save progress to your account. Guest progress stays on this device.')}</p>}

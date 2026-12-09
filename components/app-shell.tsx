@@ -1,6 +1,6 @@
 'use client';
 
-import { AudioLines, BookMarked, BookOpen, BookOpenText, CalendarDays, ChevronDown, Compass, Construction, Headphones, Layers, LibraryBig, LogIn, Menu, NotebookPen, Settings, X } from 'lucide-react';
+import { AudioLines, BookMarked, BookOpen, BookOpenText, ChevronDown, ClipboardList, Compass, Construction, Crown, Headphones, Layers, LogIn, Menu, Mic, NotebookPen, RotateCcw, Settings, Swords, Trophy, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -11,6 +11,7 @@ import { useAuthModal } from './auth-modal';
 import { usePreferences } from './preferences-provider';
 import { useProgress } from './progress-provider';
 import { useSettingsModal } from './settings-modal';
+import { useDueReviewCount } from './study/use-due-review-count';
 import { SupportChat } from './support-chat';
 import { Button } from './ui/button';
 import { IconButton } from './ui/icon-button';
@@ -19,12 +20,17 @@ import { usePageTitle } from './ui-text';
 
 const navItems = [
   { href: '/', label: 'Trang chủ', icon: Compass },
-  { href: '/lo-trinh/', label: 'Lộ trình học', icon: BookOpen, inDevelopment: true },
+  { href: '/lo-trinh/', label: 'Lộ trình học', icon: BookOpen, inDevelopment: false },
   { href: '/so-tay-tu-vung/', label: 'Sổ tay từ vựng', icon: NotebookPen },
   { href: '/ngu-phap/', label: 'Ngữ pháp', icon: BookOpenText },
   { href: '/luyen-nghe/', label: 'Shadowing & Dictation', icon: Headphones },
-  { href: '/tu-hom-nay/', label: 'Từ hôm nay', icon: CalendarDays, inDevelopment: true },
-  { href: '/tai-lieu/', label: 'Thư viện tài liệu', icon: LibraryBig, inDevelopment: true },
+  { href: '/on-tap/', label: 'Ôn tập', icon: RotateCcw },
+  { href: '/thi-thu/', label: 'Thi thử', icon: ClipboardList },
+  { href: '/luyen-viet/', label: 'Luyện viết', icon: NotebookPen },
+  { href: '/luyen-noi/', label: 'Luyện nói', icon: Mic },
+  { href: '/dau-truong/', label: 'Đấu trường', icon: Swords },
+  { href: '/bang-xep-hang/', label: 'Bảng xếp hạng', icon: Trophy },
+  { href: '/nang-cap/', label: 'Nâng cấp', icon: Crown },
   { href: '/cai-dat/', label: 'Cài đặt', icon: Settings },
 ];
 
@@ -33,6 +39,7 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
   const currentHref = pathname.endsWith('/') ? pathname : `${pathname}/`;
   const developmentPage = navItems.find(item => item.inDevelopment && item.href === currentHref);
   const { user, storageError } = useProgress();
+  const dueReviews = useDueReviewCount(user?.id);
   const showLogin = useAuthModal();
   const showSettings = useSettingsModal();
   const { t, ui, preferences } = usePreferences();
@@ -42,8 +49,13 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
     '/so-tay-tu-vung/': t.notebook,
     '/ngu-phap/': t.grammar,
     '/luyen-nghe/': t.listening,
-    '/tu-hom-nay/': t.daily,
-    '/tai-lieu/': t.library,
+    '/thi-thu/': preferences.language === 'en' ? 'Practice tests' : 'Thi thử',
+    '/luyen-viet/': preferences.language === 'en' ? 'Writing practice' : 'Luyện viết',
+    '/luyen-noi/': preferences.language === 'en' ? 'Speaking coach' : 'Luyện nói',
+    '/dau-truong/': preferences.language === 'en' ? 'Growth arena' : 'Đấu trường',
+    '/on-tap/': preferences.language === 'en' ? 'Review' : 'Ôn tập',
+    '/nang-cap/': preferences.language === 'en' ? 'Upgrade' : 'Nâng cấp',
+    '/bang-xep-hang/': preferences.language === 'en' ? 'Leaderboard' : 'Bảng xếp hạng',
   };
   const developmentTitle = developmentPage ? navLabels[developmentPage.href] : undefined;
   usePageTitle(developmentTitle);
@@ -183,6 +195,7 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
             >
               <Icon size={20} aria-hidden="true" className="flex-none" />
               <span>{navLabels[href] ?? label}</span>
+              {href === '/on-tap/' && dueReviews !== undefined && dueReviews > 0 && <span className="ml-auto min-w-6 rounded-control bg-accent px-1.5 py-0.5 text-center text-caption font-semibold text-accent-ink" aria-label={preferences.language === 'en' ? `${dueReviews} words due` : `${dueReviews} từ đến hạn`}>{dueReviews > 99 ? '99+' : dueReviews}</span>}
             </Link>
           ),
         )}
@@ -283,10 +296,10 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
           ) : (
             children
           )}
-          {(pathname === '/' || pathname.startsWith('/tai-khoan') || pathname.startsWith('/so-tay-tu-vung') || pathname.startsWith('/ngu-phap/') || pathname.startsWith('/luyen-nghe') || pathname === '/tu-vung' || pathname.startsWith('/tu-vung/') || developmentPage) && footer}
+          {(pathname === '/' || pathname.startsWith('/tai-khoan') || pathname.startsWith('/so-tay-tu-vung') || pathname.startsWith('/ngu-phap/') || pathname.startsWith('/luyen-nghe') || pathname.startsWith('/lo-trinh') || pathname.startsWith('/kiem-tra-dau-vao') || pathname.startsWith('/thi-thu') || pathname.startsWith('/luyen-viet') || pathname.startsWith('/luyen-noi') || pathname.startsWith('/dau-truong') || pathname.startsWith('/on-tap') || pathname.startsWith('/bang-xep-hang') || pathname.startsWith('/nang-cap') || pathname === '/tu-vung' || pathname.startsWith('/tu-vung/') || developmentPage) && footer}
         </main>
       </div>
-      <SupportChat key="guest" />
+      <SupportChat key={user?.id ?? 'guest'} userId={user?.id} />
     </>
   );
 }

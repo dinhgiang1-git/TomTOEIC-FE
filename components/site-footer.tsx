@@ -7,7 +7,7 @@ import { useSettingsModal } from './settings-modal';
 
 export function SiteFooter() {
   const openSettings = useSettingsModal();
-  const { t, ui } = usePreferences();
+  const { t, ui, preferences } = usePreferences();
   const footerGroups = [
     {
       title: ui('studyByLevel'),
@@ -22,13 +22,13 @@ export function SiteFooter() {
       title: ui('practice'),
       links: [
         { href: '/luyen-nghe/', label: t.listening },
-        { href: '/tu-hom-nay/', label: t.daily },
-        { href: '/tai-lieu/', label: t.library },
+        { href: '/bang-xep-hang/', label: preferences.language === 'en' ? 'Leaderboard' : 'Bảng xếp hạng' },
       ],
     },
     {
       title: t.account,
       links: [
+        { href: '/nang-cap/', label: preferences.language === 'en' ? 'Upgrade' : 'Nâng cấp' },
         { href: '/tai-khoan/', label: ui('manageAccount') },
         { href: '/cai-dat/', label: t.settings },
       ],

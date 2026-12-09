@@ -140,18 +140,79 @@ body:has(#mobile-navigation[open]) {
 }
 
 /* Native progress bar styling */
+/* A marker stroke follows a quiet pencil guide. */
 .app-progress {
-  accent-color: var(--app-action);
-  background: var(--app-surface-muted);
+  position: relative;
+  display: block;
+  width: 100%;
+  height: .625rem;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--app-ink) 8%, transparent);
 }
-.app-progress::-webkit-progress-bar {
-  background: var(--app-surface-muted);
+.app-progress::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 1px;
+  background: color-mix(in srgb, var(--app-ink) 22%, transparent);
 }
-.app-progress::-webkit-progress-value {
+.app-progress[data-empty="true"] { background: transparent; }
+.app-progress[data-empty="true"]::before {
+  background: color-mix(in srgb, var(--app-ink) 18%, transparent);
+  border-radius: 50%;
+}
+.app-progress-ink {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  overflow: hidden;
+  transition: width 420ms cubic-bezier(.22,.61,.36,1);
+}
+.app-progress-ink::before {
+  content: "";
+  position: absolute;
+  inset: 0;
   background: var(--app-action);
+  clip-path: polygon(0 12%, calc(100% - 3px) 0, 100% 18%, calc(100% - 1px) 87%, 3px 100%, 0 81%);
 }
-.app-progress::-moz-progress-bar {
-  background: var(--app-action);
+.app-progress-ink::after {
+  content: "";
+  position: absolute;
+  right: 1px;
+  top: 1px;
+  bottom: 1px;
+  width: 2px;
+  background: var(--app-warning);
+  transform: skewX(-12deg);
+}
+.app-progress-ink::before { transition: background-color 600ms ease; }
+.app-progress[data-complete="true"] .app-progress-ink::before {
+  background: color-mix(in srgb, var(--app-success) 65%, var(--app-action));
+}
+.app-progress::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / .45) 50%, transparent 70%);
+  transform: translateX(-100%);
+}
+.app-progress[data-celebrating="true"]::after {
+  animation: progress-complete-sweep 700ms ease-in-out 420ms both;
+}
+@keyframes progress-complete-sweep {
+  0% { transform: translateX(-100%); opacity: 0; }
+  20%, 75% { opacity: 1; }
+  100% { transform: translateX(100%); opacity: 0; }
+}
+.app-progress-compact { height: 4px; border-radius: 0; }
+.app-progress-compact .app-progress-ink::after { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .app-progress-ink, .app-progress-ink::before { transition: none; }
+  .app-progress[data-celebrating="true"]::after { animation: none; }
 }
 
 /* Book cover & page subtle notebook grid lines */
@@ -438,82 +499,100 @@ body:has(#mobile-navigation[open]) {
   .notebook-card-hit:hover > .notebook-card, .notebook-card:active { transform: none; }
 }
 
-/* Blend white illustration paper into the flashcard and soften its outer edge. */
+/* Clean editorial double-frame for vocabulary illustrations. */
+.flashcard-photo-frame {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  padding: 0.375rem;
+  border: 1px solid color-mix(in srgb, var(--app-edge) 38%, transparent);
+  border-radius: 10px;
+  background: var(--app-surface);
+  box-shadow: 0 2px 8px rgb(40 35 43 / .06);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+.flashcard-photo-mat {
+  display: block;
+  overflow: hidden;
+  border-radius: var(--app-radius-control);
+  background: #f8f5ec;
+  box-shadow: inset 0 0 0 1px rgb(40 35 43 / .08);
+}
 .flashcard-illustration {
   mix-blend-mode: multiply;
-  -webkit-mask-image: radial-gradient(ellipse closest-side, #000 82%, transparent 100%);
-  mask-image: radial-gradient(ellipse closest-side, #000 82%, transparent 100%);
+}
+.dark .flashcard-photo-frame {
+  border-color: color-mix(in srgb, var(--app-edge) 55%, transparent);
+  background: color-mix(in srgb, var(--app-surface) 88%, #141017);
+  box-shadow: 0 4px 14px rgb(10 8 14 / .28);
+}
+.dark .flashcard-photo-mat {
+  background: #dfd8c8;
+  box-shadow: inset 0 0 0 1px rgb(20 16 23 / .18);
 }
 .dark .flashcard-illustration {
-  mix-blend-mode: normal;
+  mix-blend-mode: multiply;
+  filter: brightness(0.95) contrast(1.04) saturate(0.94);
 }
-
-
-/* Shared pronunciation control: quiet ink ring and a live waveform. */
-.pronunciation-button {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: .5rem;
-  min-height: 44px;
-  border: 1px solid color-mix(in srgb, var(--app-ink) 24%, transparent);
-  background: color-mix(in srgb, var(--app-surface) 60%, transparent);
-  color: var(--app-ink-muted);
-  font: inherit;
-  font-size: var(--app-text-ui);
-  line-height: 1.4;
-  cursor: pointer;
-  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease;
+[data-ui-style="sketch"] .flashcard-photo-frame {
+  border-radius: 8px 11px 7px 10px / 10px 7px 11px 8px;
 }
-.pronunciation-button-icon { width: 44px; min-width: 44px; padding: 0; border-radius: 50%; }
-.pronunciation-button-label { padding: .5rem .85rem; border-radius: 999px; }
-.pronunciation-button::after {
-  content: "";
-  position: absolute;
-  left: 28%;
-  right: 28%;
-  bottom: 5px;
-  height: 2px;
-  border-radius: 50%;
-  background: var(--app-warning);
-  opacity: 0;
-  transform: scaleX(.2) rotate(-5deg);
-  transition: opacity 180ms ease, transform 220ms ease;
-  pointer-events: none;
-}
-.pronunciation-button:focus-visible {
-  outline: 2px solid var(--app-focus);
-  outline-offset: 3px;
-}
-.pronunciation-button[data-playing="true"] {
-  color: var(--app-link);
-  border-color: color-mix(in srgb, var(--app-link) 55%, transparent);
-  background: color-mix(in srgb, var(--app-accent) 55%, var(--app-surface));
-}
-.pronunciation-button:focus-visible::after,
-.pronunciation-button[data-playing="true"]::after { opacity: 1; transform: scaleX(1) rotate(-5deg); }
-@media (hover:hover) and (pointer:fine) {
-  .pronunciation-button:hover {
-    color: var(--app-link);
-    border-color: color-mix(in srgb, var(--app-link) 50%, transparent);
-    background: var(--app-accent);
+@media (hover: hover) and (pointer: fine) {
+  [data-study-flashcard]:hover .flashcard-photo-frame {
+    border-color: color-mix(in srgb, var(--app-link) 55%, var(--app-edge));
   }
-  .pronunciation-button:hover::after { opacity: 1; transform: scaleX(1) rotate(-5deg); }
 }
-.pronunciation-button:active { background: var(--app-accent); }
+@media (prefers-reduced-motion: reduce) {
+  .flashcard-photo-frame {
+    transition: none;
+  }
+}
+
+
+/* Keep the speaker silhouette steady while its sound arcs breathe. */
 .pronunciation-glyph { display: grid; width: 20px; height: 20px; place-items: center; }
-.pronunciation-idle, .pronunciation-wave { grid-area: 1/1; transition: opacity 150ms ease; }
-.pronunciation-wave { display: flex; align-items: center; justify-content: center; gap: 2px; width: 20px; height: 20px; opacity: 0; }
-.pronunciation-wave i { width: 2px; height: 12px; border-radius: 2px; background: currentColor; transform: scaleY(.4); }
-.pronunciation-button[data-playing="true"] .pronunciation-idle { opacity: 0; }
-.pronunciation-button[data-playing="true"] .pronunciation-wave { opacity: 1; }
-.pronunciation-button[data-playing="true"] .pronunciation-wave i { animation: pronunciation-wave 800ms ease-in-out infinite alternate; }
-.pronunciation-wave i:nth-child(2) { animation-delay: -200ms; }
-.pronunciation-wave i:nth-child(3) { animation-delay: -400ms; }
-.pronunciation-wave i:nth-child(4) { animation-delay: -600ms; }
-@keyframes pronunciation-wave { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
-@media (prefers-reduced-motion:reduce) {
-  .pronunciation-button, .pronunciation-button::after, .pronunciation-idle, .pronunciation-wave { transition: none; }
-  .pronunciation-button[data-playing="true"] .pronunciation-wave i { animation: none; transform: scaleY(.75); }
+.pronunciation-button[data-playing="true"] .pronunciation-idle path {
+  animation: pronunciation-arcs 1400ms ease-in-out infinite;
+}
+@keyframes pronunciation-arcs {
+  0%, 100% { opacity: .45; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pronunciation-button[data-playing="true"] .pronunciation-idle path { animation: none; }
+}
+
+/* Feedback stays within the answer's existing space. */
+.grammar-answer-frame {
+  transition: border-color 240ms ease;
+}
+.grammar-answer-frame[data-feedback="incorrect"],
+.grammar-answer-frame[data-feedback="partial"] {
+  border-color: color-mix(in srgb, var(--app-warning) 65%, var(--app-ink));
+}
+.grammar-answer-frame[data-feedback="incorrect"] {
+  animation: grammar-answer-nudge 480ms cubic-bezier(.22,.61,.36,1) both;
+}
+.grammar-answer-frame[data-feedback="incorrect"] .grammar-answer-compare > *,
+.grammar-answer-frame[data-feedback="partial"] .grammar-answer-compare > * {
+  animation: grammar-answer-feedback-in 320ms ease-out 70ms both;
+}
+@keyframes grammar-answer-nudge {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-3px); }
+  40% { transform: translateX(2.5px); }
+  65% { transform: translateX(-1.5px); }
+  82% { transform: translateX(.5px); }
+}
+@keyframes grammar-answer-feedback-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grammar-answer-frame { transition: none; }
+  .grammar-answer-frame[data-feedback="incorrect"],
+  .grammar-answer-frame[data-feedback="incorrect"] .grammar-answer-compare > *,
+  .grammar-answer-frame[data-feedback="partial"] .grammar-answer-compare > * {
+    animation: none;
+  }
 }

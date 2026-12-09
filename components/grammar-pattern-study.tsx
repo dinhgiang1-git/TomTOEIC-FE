@@ -117,7 +117,13 @@ export function GrammarPatternStudy({ lessonSlug, lessonTitle, lessonNumber, boo
     </header>
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 @[56rem]:grid-cols-[13rem_minmax(0,1fr)]">
       <aside className="hidden min-w-0 @[56rem]:block" aria-label={label('Các mẫu trong bài', 'Patterns in this lesson')}>
-        <div className="mb-3 grid gap-1.5 px-1"><h2 className="m-0 text-sm font-bold">{label('Lộ trình bài học', 'Lesson outline')}</h2><p className="m-0 text-xs text-ink-muted">{label(`Đã nắm ${learnedCount}/${patterns.length} mẫu`, `${learnedCount}/${patterns.length} patterns learned`)}</p><ProgressBar value={learnedCount} max={patterns.length} aria-label={label('Tiến độ bài học', 'Lesson progress')} /></div>
+        <div className="mb-3 grid gap-1.5 px-1">
+          <h2 className="m-0 text-sm font-bold">{label('Lộ trình bài học', 'Lesson outline')}</h2>
+          <p className="m-0 text-xs text-ink-muted">
+            {label(`Đang học ${activeIndex + 1}/${patterns.length} · Đã nắm ${learnedCount}`, `Pattern ${activeIndex + 1}/${patterns.length} · Learned ${learnedCount}`)}
+          </p>
+          <ProgressBar value={activeIndex + 1} max={patterns.length} aria-label={label('Vị trí mẫu đang học', 'Current pattern position')} />
+        </div>
         {patternList()}
       </aside>
       <section className="flex min-w-0 flex-col" aria-label={label('Nội dung mẫu ngữ pháp', 'Grammar pattern content')}>

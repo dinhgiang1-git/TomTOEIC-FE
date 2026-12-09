@@ -2,15 +2,13 @@
 
 import { ImagePlus, Maximize2, MessageCircle, Minimize2, Send, X } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { supabase } from '../lib/supabase';
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { loadSupportMessages, mergeSupportMessages, sendSupportMessage, type SupportDraft, type SupportMessage } from '../lib/support-api';
 import { cx } from '../lib/ui-variants';
 import { usePreferences } from './preferences-provider';
 import { Button } from './ui/button';
 
 type ChatError = 'chatImageLimit' | 'chatImageError' | 'chatSendError';
-
-type Message = { id: string; sender: 'learner' | 'support'; body: string; image: string | null };
 
 export function SupportChat({ userId }: { userId?: string }) {
   const { t, ui } = usePreferences();
@@ -20,14 +18,23 @@ export function SupportChat({ userId }: { userId?: string }) {
   const [attachment, setAttachment] = useState<{ name: string; data: string } | null>(null);
   const [reading, setReading] = useState(false);
   const [sending, setSending] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<SupportMessage[]>([]);
   const [revision, setRevision] = useState(0);
   const [loadError, setLoadError] = useState(false);
   const [error, setError] = useState<ChatError | null>(null);
   const launcher = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
   const log = useRef<HTMLDivElement>(null);
-  const canSend = Boolean(supabase && userId);
+  const [nextBefore, setNextBefore] = useState<string | undefined>();
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const historyLoaded = useRef(false);
+  const mounted = useRef(true);
+  const requests = useRef(new Set<AbortController>());
+  const fileReader = useRef<FileReader | null>(null);
+  const retryDraft = useRef<SupportDraft | null>(null);
+  const historyScroll = useRef<{ height: number; top: number } | null>(null);
+  const canSend = Boolean(userId);
+  const followLatest = useRef(true);
   const lastMessage = messages.at(-1)?.id;
 
   useEffect(() => {
@@ -35,30 +42,46 @@ export function SupportChat({ userId }: { userId?: string }) {
   }, [open]);
 
   useEffect(() => {
-    if (open && log.current) log.current.scrollTop = log.current.scrollHeight;
+    if (open && followLatest.current && log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [open, lastMessage]);
 
   useEffect(() => {
-    const client = supabase;
-    if (!open || !client || !userId) return;
+    mounted.current = true;
+    const pending = requests.current;
+    return () => {
+      mounted.current = false;
+      pending.forEach(controller => controller.abort());
+      fileReader.current?.abort();
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const previous = historyScroll.current;
+    if (previous && log.current) {
+      log.current.scrollTop = previous.top + log.current.scrollHeight - previous.height;
+      historyScroll.current = null;
+    }
+  }, [messages]);
+
+  useEffect(() => {
+    if (!open || !userId) return;
     let active = true;
     let pending = false;
+    const controller = new AbortController();
+    requests.current.add(controller);
 
     async function load() {
-      if (pending || document.hidden || !client) return;
+      if (pending || document.hidden) return;
       pending = true;
       try {
-        const { data, error } = await client
-          .from('support_messages')
-          .select('id, sender, body, image')
-          .eq('user_id', userId)
-          .order('created_at', { ascending: false })
-          .order('id', { ascending: false })
-          .limit(30);
-        if (error) throw error;
+        const page = await loadSupportMessages(AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]));
         if (active) {
           setLoadError(false);
-          setMessages(data.reverse());
+          setMessages(current => mergeSupportMessages(current, page.items));
+          if (!historyLoaded.current) {
+            setNextBefore(page.hasMore ? page.nextBefore ?? undefined : undefined);
+            historyLoaded.current = true;
+          }
         }
       } catch {
         if (active) setLoadError(true);
@@ -69,11 +92,35 @@ export function SupportChat({ userId }: { userId?: string }) {
 
     void load();
     const timer = window.setInterval(load, 15000);
+    document.addEventListener('visibilitychange', load);
     return () => {
       active = false;
+      controller.abort();
+      requests.current.delete(controller);
       window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', load);
     };
   }, [open, userId, revision]);
+
+  async function loadOlder() {
+    if (!nextBefore || loadingOlder) return;
+    setLoadingOlder(true);
+    const controller = new AbortController();
+    requests.current.add(controller);
+    try {
+      const page = await loadSupportMessages(AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]), nextBefore);
+      if (!mounted.current) return;
+      if (log.current) historyScroll.current = { height: log.current.scrollHeight, top: log.current.scrollTop };
+      setMessages(current => mergeSupportMessages(current, page.items));
+      setNextBefore(page.hasMore ? page.nextBefore ?? undefined : undefined);
+      setLoadError(false);
+    } catch {
+      if (mounted.current) setLoadError(true);
+    } finally {
+      requests.current.delete(controller);
+      if (mounted.current) setLoadingOlder(false);
+    }
+  }
 
   function close() {
     setOpen(false);
@@ -90,35 +137,43 @@ export function SupportChat({ userId }: { userId?: string }) {
     }
     setError(null);
     setReading(true);
+    fileReader.current?.abort();
     const reader = new FileReader();
+    fileReader.current = reader;
     reader.onload = () => {
-      if (typeof reader.result === 'string') setAttachment({ name: file.name, data: reader.result });
+      if (mounted.current && typeof reader.result === 'string') setAttachment({ name: file.name, data: reader.result });
     };
-    reader.onerror = () => setError('chatImageError');
-    reader.onloadend = () => setReading(false);
+    reader.onerror = () => { if (mounted.current) setError('chatImageError'); };
+    reader.onloadend = () => { if (mounted.current) setReading(false); };
     reader.readAsDataURL(file);
   }
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const body = draft.trim();
-    if (!supabase || !userId || sending || reading || (!body && !attachment)) return;
+    if (!userId || sending || reading || (!body && !attachment)) return;
     setSending(true);
     setError(null);
+    const controller = new AbortController();
+    requests.current.add(controller);
     try {
-      const { error } = await supabase.from('support_messages').insert({
-        user_id: userId,
-        body,
-        image: attachment?.data ?? null,
-      });
-      if (error) throw error;
+      const image = attachment?.data ?? null;
+      if (!retryDraft.current || retryDraft.current.body !== body || retryDraft.current.image !== image) {
+        retryDraft.current = { body, image, requestId: crypto.randomUUID() };
+      }
+      const message = await sendSupportMessage(retryDraft.current, AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]));
+      if (!mounted.current) return;
+      followLatest.current = true;
+      setMessages(current => mergeSupportMessages(current, [message]));
       setDraft('');
       setAttachment(null);
+      retryDraft.current = null;
       setRevision(value => value + 1);
     } catch {
-      setError('chatSendError');
+      if (mounted.current) setError('chatSendError');
     } finally {
-      setSending(false);
+      requests.current.delete(controller);
+      if (mounted.current) setSending(false);
     }
   }
 
@@ -132,7 +187,7 @@ export function SupportChat({ userId }: { userId?: string }) {
         variant="dark"
         aria-expanded={open}
         aria-controls={open ? 'support-chat-panel' : undefined}
-        onClick={() => (open ? close() : setOpen(true))}
+        onClick={() => { if (open) close(); else { followLatest.current = true; setOpen(true); } }}
         className="rounded-[0.65rem] border-0 px-[0.8rem] shadow-[0_3px_9px_rgb(15_25_43/0.18)]"
       >
         <MessageCircle size={20} aria-hidden="true" />
@@ -171,7 +226,8 @@ export function SupportChat({ userId }: { userId?: string }) {
               <X size={20} aria-hidden="true" />
             </button>
           </header>
-          <div className="flex min-h-0 flex-col gap-[0.65rem] overflow-y-auto p-[0.85rem]" ref={log} role="log" aria-label={ui('chatLog')}>
+          <div className="flex min-h-0 flex-col gap-[0.65rem] overflow-y-auto p-[0.85rem]" ref={log} onScroll={event => { const element = event.currentTarget; followLatest.current = element.scrollHeight - element.scrollTop - element.clientHeight < 64; }} role="log" aria-label={ui('chatLog')}>
+            {nextBefore && <Button variant="ghost" size="sm" disabled={loadingOlder} onClick={() => void loadOlder()}>{ui(loadingOlder ? 'chatLoadingOlder' : 'chatLoadOlder')}</Button>}
             {messages.length ? (
               messages.map(message => (
                 <div
@@ -193,9 +249,7 @@ export function SupportChat({ userId }: { userId?: string }) {
             )}
           </div>
           <form className="border-t border-line p-[0.55rem]" onSubmit={send}>
-            {!supabase ? (
-              <p className="mx-[0.15rem] mt-0 mb-[0.45rem] text-ui text-ink-muted">{ui('chatOffline')}</p>
-            ) : !userId ? (
+            {!userId ? (
               <p className="mx-[0.15rem] mt-0 mb-[0.45rem] text-ui text-ink-muted">
                 <Link href="/tai-khoan/" onClick={close} className="text-link">
                   {t.login}
@@ -249,7 +303,7 @@ export function SupportChat({ userId }: { userId?: string }) {
                 placeholder={ui('chatPlaceholder')}
                 rows={1}
                 maxLength={2000}
-                disabled={sending}
+                disabled={!canSend || sending}
                 value={draft}
                 onChange={event => setDraft(event.target.value)}
                 className="h-12 w-full resize-none rounded-[0.45rem] border border-edge bg-paper px-[0.65rem] py-[calc((var(--composer-height)-1.25em-2px)/2)] font-inherit leading-[1.25] text-ink"

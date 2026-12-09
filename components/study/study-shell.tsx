@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ProgressBar } from '../ui/progress-bar';
 import { cx } from '../../lib/ui-variants';
 
 export type StudyShellTone = 'default' | 'revealed' | 'correct' | 'incorrect';
@@ -51,11 +52,8 @@ export function StudyShell({
         {children}
         {footer}
         {typeof progress === 'number' && (
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-line/25">
-            <div
-              className="h-full bg-action transition-[width] duration-240 ease-[var(--nh-motion-ease)] motion-reduce:transition-none"
-              style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
-            />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0">
+            <ProgressBar value={progress} max={100} aria-label={label} className="app-progress-compact" />
           </div>
         )}
       </section>
