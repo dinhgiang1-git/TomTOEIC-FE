@@ -9,17 +9,19 @@ import { useAuthModal } from './auth-modal';
 import { usePreferences } from './preferences-provider';
 import { useProgress } from './progress-provider';
 import { AdminExams } from './admin-exams';
+import { AdminGrammarMcq } from './admin-grammar-mcq';
 import { AdminWriting } from './admin-writing';
 import { AdminQuestions } from './admin-questions';
 import { SegmentedControl, segmentButtonClass } from './ui/segmented-control';
 import { Button } from './ui/button';
+import { PanelSkeleton, ListSkeleton, StatsSkeleton } from './ui/loading-skeleton';
 import { PageContainer } from './ui/page-container';
 
 const metricToneClasses = {
-  blue: 'bg-[#d8e6ff]',
-  green: 'bg-[#d4eee4]',
-  gold: 'bg-[#f6e4b8]',
-  rose: 'bg-[#f4dce4]',
+  blue: 'bg-[#d8e6ff] text-[#1d3148] dark:bg-sky-900/50 dark:text-sky-200',
+  green: 'bg-[#d4eee4] text-[#144332] dark:bg-emerald-900/50 dark:text-emerald-200',
+  gold: 'bg-[#f6e4b8] text-[#4d3808] dark:bg-amber-900/50 dark:text-amber-200',
+  rose: 'bg-[#f4dce4] text-[#542235] dark:bg-rose-900/50 dark:text-rose-200',
 } as const;
 
 function Overview({ displayName }: { displayName: string }) {
@@ -73,9 +75,7 @@ function Overview({ displayName }: { displayName: string }) {
         </Button>
       </header>
       {data === 'loading' ? (
-        <p className="rounded-[0.9rem] border border-edge bg-surface p-5" role="status">
-          {ui('loadingData')}
-        </p>
+        <div className="grid gap-4"><StatsSkeleton label={ui('loadingData')} /><ListSkeleton kind="rows" count={5} /></div>
       ) : data === 'error' ? (
         <p className="rounded-[0.9rem] border border-edge bg-surface p-5" role="alert">
           {ui('adminLoadError')}
@@ -101,7 +101,7 @@ function Overview({ displayName }: { displayName: string }) {
                 <Icon
                   size={21}
                   aria-hidden="true"
-                  className={cx('box-content rounded-[0.55rem] p-[0.45rem] text-[#1d3148]', metricToneClasses[tone])}
+                  className={cx('box-content rounded-[0.55rem] p-[0.45rem]', metricToneClasses[tone])}
                 />
                 <strong className="text-[1.8rem] leading-[1.3]">{number.format(value)}</strong>
                 <span className="text-ink-muted">{label}</span>
@@ -189,9 +189,7 @@ export function AdminDashboard() {
         {ui('backToStudy')}
       </Link>
       {!ready ? (
-        <p className="rounded-[0.9rem] border border-edge bg-surface p-5" role="status">
-          {ui('checkingAccess')}
-        </p>
+        <PanelSkeleton label={ui('checkingAccess')} />
       ) : user?.role === 'ADMIN' ? (
         <AdminWorkspace key={user.id} displayName={user.displayName} />
       ) : (
@@ -214,7 +212,46 @@ export function AdminDashboard() {
 function AdminWorkspace({ displayName }: { displayName: string }) {
   const { preferences } = usePreferences();
   const en = preferences.language === 'en';
-  const [tab, setTab] = useState<'overview' | 'questions' | 'exams' | 'writing'>('overview');
-  const tabs = ['overview', 'questions', 'exams', 'writing'] as const;
-  return <><SegmentedControl count={4} activeIndex={tabs.indexOf(tab)} role="group" aria-label={en ? 'Administration section' : 'Mục quản trị'} className="w-full sm:w-auto sm:justify-self-start">{tabs.map(value => <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)} className={cx(segmentButtonClass, 'min-h-11 px-3 py-3 text-ui sm:px-4', tab === value && 'text-action-ink')}>{value === 'overview' ? en ? 'Accounts' : 'Tài khoản' : value === 'questions' ? en ? 'Diagnostic' : 'Câu đầu vào' : value === 'exams' ? en ? 'Tests' : 'Đề thi' : en ? 'Writing' : 'Bài viết'}</button>)}</SegmentedControl>{tab === 'overview' ? <Overview displayName={displayName} /> : tab === 'questions' ? <AdminQuestions /> : tab === 'exams' ? <AdminExams /> : <AdminWriting />}</>;
+  const [tab, setTab] = useState<'overview' | 'questions' | 'exams' | 'writing' | 'grammar'>('overview');
+  const tabs = ['overview', 'questions', 'exams', 'writing', 'grammar'] as const;
+  return (
+    <>
+      <SegmentedControl
+        count={tabs.length}
+        activeIndex={tabs.indexOf(tab)}
+        role="group"
+        aria-label={en ? 'Administration section' : 'Mục quản trị'}
+        className="w-full sm:w-auto sm:justify-self-start"
+      >
+        {tabs.map(value => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={tab === value}
+            onClick={() => setTab(value)}
+            className={cx(segmentButtonClass, 'min-h-11 px-3 py-3 text-ui sm:px-4', tab === value && 'text-action-ink')}
+          >
+            {value === 'overview'
+              ? en ? 'Accounts' : 'Tài khoản'
+              : value === 'questions'
+                ? en ? 'Diagnostic' : 'Câu đầu vào'
+                : value === 'exams'
+                  ? en ? 'Tests' : 'Đề thi'
+                  : value === 'writing' ? en ? 'Writing' : 'Bài viết' : en ? 'Grammar' : 'Ngữ pháp'}
+          </button>
+        ))}
+      </SegmentedControl>
+      {tab === 'overview' ? (
+        <Overview displayName={displayName} />
+      ) : tab === 'questions' ? (
+        <AdminQuestions />
+      ) : tab === 'exams' ? (
+        <AdminExams />
+      ) : tab === 'grammar' ? (
+        <AdminGrammarMcq />
+      ) : (
+        <AdminWriting />
+      )}
+    </>
+  );
 }

@@ -44,7 +44,8 @@ export function StudyShortcuts({ onOpen, mode = 'flash' }: { onOpen: () => void;
       [label('Câu tiếp sau khi chấm', 'Next question after grading'), ['Space', 'Enter']],
     ] },
     { modes: ['listening'], title: label('Nghe chép', 'Dictation'), rows: [
-      [label('Dễ · Ghép: chọn mảnh thứ 1–9', 'Easy · Arrange: choose piece 1–9'), ['1', '…', '9']],
+      [label('Nghe lại câu hiện tại', 'Replay the current sentence'), ['R']],
+      [label('Dễ · Ghép: chọn mảnh chưa xếp thứ 1–9', 'Easy · Arrange: choose remaining piece 1–9'), ['1', '…', '9']],
       [label('Dễ · Ghép: bỏ mảnh vừa xếp', 'Easy · Arrange: remove the last piece'), ['Backspace']],
       [label('Khó · Gõ: kiểm tra câu đang nhập', 'Hard · Type: check the typed sentence'), ['Enter']],
       [label('Khó · Gõ: xuống dòng', 'Hard · Type: new line'), ['Shift', '+', 'Enter']],
@@ -68,8 +69,8 @@ export function StudyShortcuts({ onOpen, mode = 'flash' }: { onOpen: () => void;
     </section>;
   }
   return <>
-    <Button variant="secondary" size="sm" aria-haspopup="dialog" aria-keyshortcuts="Shift+/" onClick={() => { onOpen(); setOpen(true); }}><Keyboard size={16} aria-hidden="true" />{label('Phím tắt', 'Shortcuts')}<kbd className="text-xs text-ink-muted">?</kbd></Button>
-    <Dialog open={open} onClose={() => setOpen(false)} size="settings" ariaLabelledBy="study-shortcuts-title" className="px-5 py-5 text-sm leading-[1.4] sm:px-6" closeLabel={label('Đóng', 'Close')}>
+    <Button variant="secondary" size="xs" className="whitespace-nowrap" aria-haspopup="dialog" aria-keyshortcuts="Shift+/" onClick={() => { onOpen(); setOpen(true); }}><Keyboard size={16} aria-hidden="true" />{label('Phím tắt', 'Shortcuts')}<kbd className="text-xs text-ink-muted">?</kbd></Button>
+    <Dialog open={open} onClose={() => setOpen(false)} size="settings" ariaLabelledBy="study-shortcuts-title" className="notebook-scroll px-5 py-5 text-sm leading-[1.4] sm:px-6" closeLabel={label('Đóng', 'Close')}>
       <h2 id="study-shortcuts-title" className="m-0 mb-4 flex items-center gap-2 text-lg font-bold"><Keyboard size={20} />{label('Phím tắt', 'Keyboard shortcuts')}</h2>
       <div className="grid gap-4">{groups.filter(group => !group.modes || group.modes.includes(mode)).map(renderGroup)}
         <details><summary className="cursor-pointer font-semibold text-link">{label('Phím tắt các chế độ khác', 'Shortcuts for other modes')}</summary><div className="mt-3 grid gap-4">{groups.filter(group => group.modes && !group.modes.includes(mode)).map(renderGroup)}</div></details>

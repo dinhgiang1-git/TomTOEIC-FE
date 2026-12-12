@@ -1,3 +1,4 @@
+import { RouteSkeleton } from '../../../../components/ui/loading-skeleton';
 import { Suspense } from 'react';
 import { VocabularyBook } from '../../../../components/vocabulary-book';
 import { bookTopics } from '../../../../lib/book-topics';
@@ -9,5 +10,5 @@ export function generateStaticParams() {
 }
 export default async function BookTopicPage({ params }: { params: Promise<{ level: string; topic: string }> }) {
   const { level, topic } = await params;
-  return <Suspense><VocabularyBook route={level} unitSlug={topic} /></Suspense>;
+  return <Suspense fallback={<RouteSkeleton kind="study" />}><VocabularyBook route={level} unitSlug={topic} /></Suspense>;
 }

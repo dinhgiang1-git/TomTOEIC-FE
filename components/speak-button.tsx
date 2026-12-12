@@ -4,7 +4,7 @@ import { Volume2 } from 'lucide-react';
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { selectVoice, type VoicePreference } from '../lib/preferences';
 import type { WordAudio } from '../lib/content';
-import { studyOverlayOpen } from '../lib/study-keyboard';
+import { isStudyTextInput, studyOverlayOpen } from '../lib/study-keyboard';
 import { Button } from './ui/button';
 import { cx } from '../lib/ui-variants';
 import { usePreferences } from './preferences-provider';
@@ -126,6 +126,8 @@ export function SpeakButton({
   rate,
   label,
   shortcut = false,
+  shortcutKey,
+  playingLabel,
   iconOnly = false,
   size = 'md',
   buttonClassName,
@@ -134,6 +136,8 @@ export function SpeakButton({
   onPlay,
 }: {
   shortcut?: boolean;
+  shortcutKey?: string;
+  playingLabel?: string;
   text: string;
   dialect?: 'en-US' | 'en-GB';
   slow?: boolean;
@@ -158,6 +162,9 @@ export function SpeakButton({
     if (!shortcut) return;
     let controlOnly = false;
     function down(event: KeyboardEvent) {
+      if (shortcutKey && event.key.toLowerCase() === shortcutKey.toLowerCase() && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey && !isStudyTextInput(event.target) && !studyOverlayOpen()) {
+        event.preventDefault(); controlOnly = false; speak(true); return;
+      }
       if (event.key === 'Control' && !event.repeat) controlOnly = true;
       else controlOnly = false;
     }
@@ -202,8 +209,8 @@ export function SpeakButton({
     };
   }, [text, dialect, slow, rate, audio, kind, speakerId]);
 
-  function speak() {
-    if (activeSpeaker === speakerId || pendingSpeaker === speakerId) { stopPronunciation(); return; }
+  function speak(restart = false) {
+    if (!restart && (activeSpeaker === speakerId || pendingSpeaker === speakerId)) { stopPronunciation(); return; }
     onPlay?.();
     stopPronunciation();
     setError(null);
@@ -260,14 +267,15 @@ export function SpeakButton({
         data-playing={isPlaying}
         pressed={isPlaying}
         title={isPlaying ? (preferences.language === 'en' ? 'Stop playback' : 'Dừng phát') : textLabel}
-        onClick={speak}
+        onClick={() => speak()}
         aria-label={iconOnly ? (isPlaying ? (preferences.language === 'en' ? 'Stop: ' : 'Dừng: ') + textLabel : textLabel) : undefined}
         className={cx('pronunciation-button', iconOnly && 'w-11 shrink-0 px-0!', buttonClassName)}
       >
         <span className="pronunciation-glyph" aria-hidden="true">
           <Volume2 size={18} className="pronunciation-idle" />
         </span>
-        <span className={iconOnly ? 'sr-only' : undefined}>{textLabel}</span>
+        <span className={iconOnly ? 'sr-only' : undefined}>{isPlaying && playingLabel ? playingLabel : textLabel}</span>
+        {shortcutKey && !iconOnly && <span aria-hidden="true" className="ms-1 text-[11px] font-medium opacity-55">{shortcutKey.toUpperCase()}</span>}
       </Button>
       {error && (
         <p className="mt-[0.35rem] rounded-control border border-danger bg-danger/10 px-[0.85rem] py-[0.7rem] text-left text-danger" role="status">

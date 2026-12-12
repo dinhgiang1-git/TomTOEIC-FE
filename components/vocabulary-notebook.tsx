@@ -6,6 +6,7 @@ import { formatPartOfSpeech, normalizeAnswer, readSharedWords, sharedMaxWords, s
 import { SpeakButton } from './speak-button';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
+import { ListSkeleton } from './ui/loading-skeleton';
 import { Field } from './ui/field';
 import { SectionHeading } from './ui/section-heading';
 import { VocabularyPractice } from './vocabulary-practice';
@@ -43,7 +44,7 @@ export function VocabularyNotebook({ sample }: { sample: Word[] }) {
   const { user, ready } = useProgress();
   const { preferences } = usePreferences();
   const login = useAuthModal();
-  if (!ready) return <p role="status">{preferences.language === 'en' ? 'Loading…' : 'Đang tải…'}</p>;
+  if (!ready) return <ListSkeleton kind="rows" count={4} label={preferences.language === 'en' ? 'Loading notebook…' : 'Đang tải sổ tay…'} />;
   if (user) return <RemoteNotebook key={user.id} />;
   return <><p className="text-ink-muted">{preferences.language === 'en' ? 'Guest notebook is saved on this device. Sign in to use your account notebook.' : 'Sổ tay khách lưu trên thiết bị này. Đăng nhập để dùng sổ tay tài khoản.'} <Button size="sm" onClick={login}>{preferences.language === 'en' ? 'Sign in' : 'Đăng nhập'}</Button></p><LocalVocabularyNotebook sample={sample} /></>;
 }

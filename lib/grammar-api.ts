@@ -4,7 +4,7 @@ import type { WordAudio } from './content';
 import type { GrammarPattern } from './grammar-patterns';
 import type { GrammarLearningContent, GrammarExample } from './grammar-learning';
 
-export type GrammarBookDto = { id: string; slug: string; title: string; subtitle?: string; level: string; description?: string; position: number; coverUrl?: string; premium: boolean; freeLessonSlug?: string; sourceLessonCount: number; lessonCount: number; patternCount: number; detailedPatternCount: number };
+export type GrammarBookDto = { id: string; slug: string; title: string; subtitle?: string; level: string; description?: string; position: number; coverUrl?: string; premium: boolean; freeLessonSlug?: string; sourceLessonCount: number; lessonCount: number; patternCount: number; detailedPatternCount: number; progressLessons?: {id:string;patternCount:number}[] };
 export type GrammarLessonDto = { id: string; bookId: string; slug: string; titleVi?: string; titleEn?: string; topicVi?: string; available: boolean; position: number; sourcePatternCount: number; patternCount: number; detailedPatternCount: number };
 export type GrammarExampleDto = { id: string; patternId: string; position: number; exampleEn: string; exampleVi: string; audioUrl?: string; audioUrlFemale?: string };
 export type GrammarPatternDto = { id: string; lessonId: string; slug: string; position: number; structure: string; shortMeaning?: string; definition?: string; scope?: string; note?: string; detailsLoaded: boolean; exampleCount: number; exerciseCount: number; firstExample?: GrammarExampleDto };
@@ -37,7 +37,7 @@ function exampleAudio(item: GrammarExampleDto): WordAudio[] {
   ];
 }
 export function toGrammarPattern(item: GrammarPatternDto, book: string, lesson: string): GrammarPattern {
-  return { formula: item.structure, explanation: item.definition ?? '', example: item.firstExample?.exampleEn ?? '', translation: item.firstExample?.exampleVi ?? '', apiPath: grammarPatternPath(book, lesson, item.slug), apiId: item.id };
+  return { exampleCount:item.exampleCount, exerciseCount:item.exerciseCount, detailsLoaded:item.detailsLoaded, formula: item.structure, explanation: item.definition ?? '', example: item.firstExample?.exampleEn ?? '', translation: item.firstExample?.exampleVi ?? '', apiPath: grammarPatternPath(book, lesson, item.slug), apiId: item.id };
 }
 export async function loadGrammarLearning(path: string, signal?: AbortSignal): Promise<GrammarLearningContent> {
   const [pattern, examples, exercises] = await Promise.all([
@@ -47,7 +47,7 @@ export async function loadGrammarLearning(path: string, signal?: AbortSignal): P
   ]);
   const pair = (item: GrammarExerciseDto): GrammarExample => ({ exerciseId: item.id, english: item.sentenceEn, vietnamese: item.sentenceVi, hint: item.hint });
   return { title: pattern.structure, goal: pattern.shortMeaning ?? '', takeaway: pattern.structure,
-    explanation: pattern.definition ?? '', usage: pattern.scope, tip: pattern.note, detailsLoaded: pattern.detailsLoaded,
+    exampleKeys:examples.map(item=>item.id), exerciseCount:pattern.exerciseCount, explanation: pattern.definition ?? '', usage: pattern.scope, tip: pattern.note, detailsLoaded: pattern.detailsLoaded,
     examples: examples.map(item => ({ english: item.exampleEn, vietnamese: item.exampleVi, audio: exampleAudio(item) })),
     exercises: [], exercisesByDirection: {
       'en-vi': exercises.filter(item => item.direction === 'en_to_vi').map(pair),

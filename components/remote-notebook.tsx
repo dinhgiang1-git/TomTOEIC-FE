@@ -1,10 +1,13 @@
 'use client';
 
+import { StableContent } from './ui/stable-content';
+
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { allWords, vocabularyRequest, toWord, type ApiNotebook, type ApiWord, type WordInput } from '../lib/vocabulary-api';
 import type { Word } from '../lib/content';
 import { useApiResource } from './use-api-resource';
 import { ApiFeedback } from './api-feedback';
+import { ListSkeleton } from './ui/loading-skeleton';
 import { usePreferences } from './preferences-provider';
 import { SpeakButton } from './speak-button';
 import { VocabularyPractice } from './vocabulary-practice';
@@ -81,7 +84,7 @@ export function RemoteNotebook() {
       setEditor(null); refresh(label('Đã lưu từ.', 'Word saved.'));
     });
   }
-  if (!notebooks.data) return <ApiFeedback error={notebooks.error} retry={notebooks.retry} />;
+  if (!notebooks.data) return <ApiFeedback error={notebooks.error} retry={notebooks.retry} loading={<ListSkeleton kind="rows" count={4} />} />;
   return <div className="grid gap-4">
     {error && <p className="text-danger" role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
@@ -111,12 +114,14 @@ export function RemoteNotebook() {
         <label className="grid gap-2">{label('Tìm từ hoặc nghĩa', 'Search words or meanings')}<input type="search" className={control} value={search} onChange={event => setSearch(event.target.value)} /></label>
         {filtered.length > 0 && <Button className="justify-self-start" onClick={() => setDeck(deck ? null : filtered)}>{deck ? label('Về sổ tay', 'Back to notebook') : label(`Luyện ${filtered.length} từ`, `Practise ${filtered.length} words`)}</Button>}
       </Card>
-      {deck ? <VocabularyPractice words={deck} /> : !words ? <ApiFeedback error={content.error} retry={() => setVersion(value => value + 1)} /> : !filtered.length ? <p>{label('Chưa có từ phù hợp trong thư mục.', 'No matching words in this folder.')}</p> : <ul className="m-0 grid list-none gap-3 p-0">{filtered.map(word => <li key={word.id}><Card padding="lg" className="grid gap-3">
+      <StableContent key={deck ? 'practice' : 'words'} pending={!deck && !words && !content.error}>
+      {deck ? <VocabularyPractice words={deck} /> : !words ? <ApiFeedback error={content.error} retry={() => setVersion(value => value + 1)} loading={<ListSkeleton kind="cards" count={4} />} /> : !filtered.length ? <p>{label('Chưa có từ phù hợp trong thư mục.', 'No matching words in this folder.')}</p> : <ul className="m-0 grid list-none gap-3 p-0">{filtered.map(word => <li key={word.id}><Card padding="lg" className="grid gap-3">
         <div><strong lang="en" className="text-xl">{word.term}</strong><span className="ms-3 text-ink-muted">{word.ipa} {word.part}</span></div>
         <p className="m-0">{word.meaning}</p>{word.example && <p lang="en" className="m-0">{word.example}</p>}{word.translation && <p className="m-0 text-ink-muted">{word.translation}</p>}
         <div className="flex flex-wrap gap-3"><SpeakButton text={word.term} audio={word.audio} /><Button disabled={busy} onClick={() => { setEditor(word); setRemove(null); }}>{label('Sửa từ', 'Edit word')}</Button><Button disabled={busy} onClick={() => setRemove(word.id!)}>{label('Xóa từ', 'Delete word')}</Button></div>
         {remove === word.id && <div className="flex flex-wrap items-center gap-3"><span>{label('Xóa từ này khỏi thư mục?', 'Remove this word from the folder?')}</span><Button disabled={busy} onClick={() => { void mutate(async () => { await vocabularyRequest(`/me/notebooks/${current.id}/words/${word.id}`, { private: true, method: 'DELETE' }); if (!active.current) return; setContent({ id: current.id, words: words.filter(item => item.id !== word.id) }); setRemove(null); if (editor !== 'new' && editor?.id === word.id) setEditor(null); refresh(label('Đã xóa từ.', 'Word deleted.')); }); }}>{label('Xác nhận xóa', 'Confirm deletion')}</Button><Button disabled={busy} onClick={() => setRemove(null)}>{label('Hủy', 'Cancel')}</Button></div>}
       </Card></li>)}</ul>}
+</StableContent>
     </>}
   </div>;
 }

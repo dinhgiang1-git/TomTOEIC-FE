@@ -1,3 +1,4 @@
+import { RouteSkeleton } from '../../../components/ui/loading-skeleton';
 import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import { GrammarBook } from '../../../components/grammar-book';
@@ -8,5 +9,5 @@ export default async function GrammarLevelPage({ params }: { params: Promise<{ l
   const { level: slug } = await params;
   const level = learningLevels.find(item => item.slug === slug);
   if (!level) notFound();
-  return <Suspense><GrammarBook level={level} /></Suspense>;
+  return <Suspense fallback={<RouteSkeleton kind="grammar" />}><GrammarBook level={level} /></Suspense>;
 }

@@ -138,6 +138,14 @@ function SettingsContent() {
         <p className="mt-[0.6rem] mb-0 text-caption italic leading-[1.5] text-[#536e82]">{t.voiceNote}</p>
       </fieldset>
       <fieldset className="m-0 mb-4 min-w-0 border-0 p-0">
+        <legend className="mb-[0.65rem] p-0 text-[1.05rem] font-bold">{t.soundEffects}</legend>
+        <div className="grid grid-cols-2 gap-[0.65rem]">
+          <Choice compact group={`${id}-sfx`} value="on" selected={preferences.soundEffects} onChange={() => savePreferences({ soundEffects: true })}>{t.soundOn}</Choice>
+          <Choice compact group={`${id}-sfx`} value="off" selected={!preferences.soundEffects} onChange={() => savePreferences({ soundEffects: false })}>{t.soundOff}</Choice>
+        </div>
+        <p className="mt-[0.6rem] mb-0 text-caption italic leading-[1.5] text-[#536e82]">{t.soundEffectsNote}</p>
+      </fieldset>
+      <fieldset className="m-0 mb-4 min-w-0 border-0 p-0">
         <legend className="mb-[0.65rem] flex items-center gap-[0.45rem] p-0 text-[1.05rem] font-bold">{t.mode}</legend>
         <div className="grid grid-cols-2 gap-[0.65rem]">
           <Choice group={`${id}-mode`} value="light" selected={!isDark} onChange={() => saveTheme('light')}>

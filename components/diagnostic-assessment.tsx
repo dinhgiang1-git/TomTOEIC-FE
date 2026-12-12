@@ -1,11 +1,14 @@
 'use client';
 
+import { StableContent } from './ui/stable-content';
+
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ChevronLeft, ChevronRight, Clock3, RefreshCw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock3, RefreshCw, RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { loadCurrentDiagnostic, loadDiagnostic, loadDiagnosticAvailability, saveDiagnosticAnswers, startDiagnostic, submitDiagnostic, type DiagnosticAttempt, type DiagnosticAvailability, type DiagnosticGoal, type DiagnosticResult } from '../lib/assessment-api';
 import { createDiagnosticSession } from '../lib/diagnostic-session';
+import { cx } from '../lib/ui-variants';
 import { useAuthModal } from './auth-modal';
 import { usePreferences } from './preferences-provider';
 import { useProgress } from './progress-provider';
@@ -13,20 +16,25 @@ import { DiagnosticGoals } from './study/diagnostic-goals';
 import { DiagnosticQuestion } from './study/diagnostic-question';
 import { useServerDeadline } from './study/use-server-deadline';
 import { useAttemptDuration } from './study/use-attempt-duration';
+import { Badge } from './ui/badge';
 import { Button } from './ui/button';
+import { ButtonLink } from './ui/button-link';
+import { ExamRoomSkeleton, PanelSkeleton } from './ui/loading-skeleton';
 import { Card } from './ui/card';
 import { Dialog } from './ui/dialog';
 import { PageContainer } from './ui/page-container';
 import { ProgressBar } from './ui/progress-bar';
+import { usePageTitle } from './ui-text';
 
 export function DiagnosticAssessment() {
   const { user, ready } = useProgress();
   const { preferences } = usePreferences();
   const en = preferences.language === 'en';
   const signIn = useAuthModal();
+  usePageTitle(en ? 'Starting assessment' : 'Kiểm tra đầu vào');
   return <PageContainer className="grid gap-5 py-4">
     <header><h1 className="m-0 text-page font-bold">{en ? 'Starting assessment' : 'Kiểm tra đầu vào'}</h1><p className="mb-0 mt-2 text-ui text-ink-muted">{en ? 'A short assessment to suggest a starting point for your learning.' : 'Một lượt kiểm tra ngắn để gợi ý điểm bắt đầu cho bạn.'}</p></header>
-    {!ready ? <p role="status">{en ? 'Loading account…' : 'Đang tải tài khoản…'}</p> : <DiagnosticHome key={user?.id ?? 'guest'} signedIn={Boolean(user)} en={en} signIn={signIn} />}
+    {!ready ? <PanelSkeleton label={en ? 'Loading account…' : 'Đang tải tài khoản…'} /> : <DiagnosticHome key={user?.id ?? 'guest'} signedIn={Boolean(user)} en={en} signIn={signIn} />}
   </PageContainer>;
 }
 function DiagnosticHome({ signedIn, en, signIn }: { signedIn: boolean; en: boolean; signIn: () => void }) {
@@ -34,12 +42,13 @@ function DiagnosticHome({ signedIn, en, signIn }: { signedIn: boolean; en: boole
   const router = useRouter();
   const params = useSearchParams();
   const id = params.get('attempt');
+  const retake = params.get('retake') === '1' && !id;
   const [revision, setRevision] = useState(0);
   const [availability, setAvailability] = useState<DiagnosticAvailability | null>(null);
   const [availabilityError, setAvailabilityError] = useState(false);
   const [attempt, setAttempt] = useState<DiagnosticAttempt | null>(null);
   const attemptRef = useRef<DiagnosticAttempt | null>(null);
-  const [loading, setLoading] = useState(signedIn);
+  const [loading, setLoading] = useState(signedIn && !retake);
   const [loadError, setLoadError] = useState(false);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState(false);
@@ -53,13 +62,20 @@ function DiagnosticHome({ signedIn, en, signIn }: { signedIn: boolean; en: boole
   }, [revision]);
   useEffect(() => {
     if (!signedIn) return;
+    if (retake) {
+      attemptRef.current = null;
+      setAttempt(null);
+      setLoadError(false);
+      setLoading(false);
+      return;
+    }
     if (id && attemptRef.current?.id === id && revision === 0) return;
     const controller = new AbortController();
     setLoading(true); setLoadError(false); setAttempt(null);
     const load = id ? loadDiagnostic(id, controller.signal) : loadCurrentDiagnostic(controller.signal).then(value => value.attempt);
     load.then(value => { if (!controller.signal.aborted) { attemptRef.current = value; setAttempt(value); if (value && !id) router.replace('/kiem-tra-dau-vao/?attempt=' + encodeURIComponent(value.id), { scroll: false }); } }).catch(() => { if (!controller.signal.aborted) setLoadError(true); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [signedIn, id, revision]);
+  }, [signedIn, id, retake, revision]);
   useEffect(() => () => request.current?.abort(), []);
   async function start(goal: DiagnosticGoal & { requestId?: string }) {
     if (!availability?.ready || starting) return;
@@ -73,7 +89,8 @@ function DiagnosticHome({ signedIn, en, signIn }: { signedIn: boolean; en: boole
     finally { if (!controller.signal.aborted) setStarting(false); }
   }
   const reload = () => setRevision(value => value + 1);
-  if (loading || loadError) return <Card className="grid min-h-80 content-center justify-items-center gap-4"><p className="m-0 text-ui" role={loadError ? 'alert' : 'status'}>{loadError ? t('Chưa tải được lượt kiểm tra. Các đáp án đã lưu vẫn ở tài khoản.', 'Your assessment could not load. Saved answers remain on your account.') : t('Đang tải lượt kiểm tra…', 'Loading assessment…')}</p>{loadError && <Button onClick={reload}>{t('Thử lại', 'Try again')}</Button>}</Card>;
+  if (loading && !loadError) return <ExamRoomSkeleton label={t('Đang tải lượt kiểm tra…', 'Loading assessment…')} />;
+  if (loadError) return <Card className="grid min-h-80 content-center justify-items-center gap-4"><p className="m-0 text-ui" role={loadError ? 'alert' : 'status'}>{loadError ? t('Chưa tải được lượt kiểm tra. Các đáp án đã lưu vẫn ở tài khoản.', 'Your assessment could not load. Saved answers remain on your account.') : t('Đang tải lượt kiểm tra…', 'Loading assessment…')}</p>{loadError && <Button onClick={reload}>{t('Thử lại', 'Try again')}</Button>}</Card>;
   if (attempt) return <DiagnosticSession key={`${attempt.id}:${revision}`} initial={attempt} en={en} reload={reload} />;
   return <div className="grid gap-4">
     {availabilityError ? <Card><p className="mt-0" role="alert">{t('Chưa kiểm tra được tình trạng ngân hàng câu hỏi.', 'Question bank availability could not load.')}</p><Button size="sm" onClick={reload}>{t('Thử lại', 'Try again')}</Button></Card> : !availability ? <p role="status">{t('Đang kiểm tra ngân hàng câu hỏi…', 'Checking question bank…')}</p> : !availability.ready ? <DiagnosticUnavailable availability={availability} en={en} /> : !signedIn ? <Card><h2 className="m-0 text-section font-bold">{t('Lưu kết quả và tạo lộ trình riêng', 'Save your result and build your learning plan')}</h2><p className="text-ui text-ink-muted">{t('Đăng nhập để bắt đầu bài kiểm tra.', 'Sign in to start the assessment.')}</p><Button variant="primary" onClick={signIn}>{t('Đăng nhập', 'Sign in')}</Button></Card> : <><p className="m-0 text-ui text-ink-muted">{t(`Khoảng ${availability.estimatedMinutes} phút. Bài sẽ tự nộp khi hết giờ; bạn có thể quay lại bằng cùng tài khoản.`, `About ${availability.estimatedMinutes} minutes. The assessment submits when time ends; return using the same account.`)}</p><DiagnosticGoals en={en} busy={starting || Boolean(startJob)} onStart={goal => void start(goal)} />{startError && startJob && <Card role="alert"><p className="mt-0">{t('Chưa xác nhận đã bắt đầu bài. Gửi lại hoặc tải lượt đang làm để kiểm tra.', 'Assessment start was not confirmed. Retry or reload your current assessment.')}</p><div className="flex flex-wrap gap-2"><Button disabled={starting} onClick={() => void start(startJob)}>{t('Gửi lại', 'Retry')}</Button><Button disabled={starting} onClick={() => { setStartJob(null); setStartError(false); reload(); }}>{t('Tải lượt đang làm', 'Reload current assessment')}</Button></div></Card>}</>}
@@ -125,7 +142,7 @@ function DiagnosticRoom({ session, en, reload }: { session: ReturnType<typeof cr
     <div className="flex flex-wrap gap-2" role="group" aria-label={t('Chọn câu hỏi', 'Choose question')}>{attempt.questions.map((item, position) => <Button key={item.id} size="xs" pressed={position === index} onClick={() => setIndex(position)} aria-label={t(`Câu ${position + 1}`, `Question ${position + 1}`)} className={state.answers.some(answer => answer.questionId === item.id && answer.selectedKey) ? 'border-link' : undefined}>{position + 1}</Button>)}</div>
     <Card padding="lg" className="grid min-h-[30rem] content-start gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="m-0 text-learning font-semibold">Part {question?.part} · {t('Câu', 'Question')} {index + 1}/{attempt.questions.length}</h2><Button size="sm" variant="ghost" disabled={blocked || !selected?.selectedKey} onClick={() => choose(null)}>{t('Bỏ lựa chọn', 'Clear choice')}</Button></div>
-      {question && <DiagnosticQuestion key={question.id} question={question} position={index + 1} selected={selected?.selectedKey ?? null} disabled={blocked} en={en} onSelect={choose} />}
+      <StableContent>{question && <DiagnosticQuestion key={question.id} question={question} position={index + 1} selected={selected?.selectedKey ?? null} disabled={blocked} en={en} onSelect={choose} />}</StableContent>
     </Card>
     <div className="flex items-center justify-between gap-3"><Button size="sm" disabled={index === 0} onClick={() => setIndex(value => value - 1)}><ChevronLeft size={16} aria-hidden="true" />{t('Câu trước', 'Previous')}</Button><Button size="sm" disabled={index >= attempt.questions.length - 1} onClick={() => setIndex(value => value + 1)}>{t('Câu tiếp', 'Next')}<ChevronRight size={16} aria-hidden="true" /></Button></div>
     <div className="grid h-44 content-start gap-3 overflow-y-auto rounded-control border border-line bg-surface p-4 text-ui" role="status" aria-live="polite">
@@ -139,9 +156,34 @@ function DiagnosticRoom({ session, en, reload }: { session: ReturnType<typeof cr
 export function DiagnosticResultView({ result, en }: { result: DiagnosticResult; en: boolean }) {
   const t = (vi: string, english: string) => en ? english : vi;
   return <div className="grid gap-5">
-    <Card padding="lg" className="grid gap-4"><p className="m-0 text-ui text-link">{t('Ước lượng tham khảo', 'Reference estimate')}</p><h2 className="m-0 text-section font-bold">{t('Điểm bắt đầu của bạn', 'Your starting point')}</h2><div className="grid grid-cols-3 gap-3 text-center"><div><p className="m-0 text-caption text-ink-muted">Listening</p><strong className="text-page tabular-nums">{result.estimatedListening}</strong></div><div><p className="m-0 text-caption text-ink-muted">Reading</p><strong className="text-page tabular-nums">{result.estimatedReading}</strong></div><div><p className="m-0 text-caption text-ink-muted">{t('Tổng', 'Total')}</p><strong className="text-page tabular-nums">{result.estimatedTotal}</strong></div></div><p className="m-0 text-ui text-ink-muted">{t('Đây là ước lượng nội bộ từ bài ngắn, chưa được hiệu chỉnh theo đề ETS và không cam kết điểm thi thực tế.', 'This short internal estimate is not calibrated against ETS test forms and does not guarantee an exam score.')}</p><p className="m-0 text-ui">{result.correctCount}/{result.questionCount} {t('câu đúng', 'correct')}{result.timedOut && t(' · Nộp sau khi hết giờ, chỉ chấm đáp án lưu trước hạn.', ' · Submitted after time ended; only previously saved answers were graded.')}</p><Link href="/lo-trinh/" className="min-h-11 text-ui font-semibold text-link underline underline-offset-4">{result.planActivated ? t('Mở lộ trình của tôi', 'Open my learning plan') : t('Mở lộ trình đang dùng', 'Open current learning plan')}</Link>{!result.planActivated && <p className="m-0 text-caption text-ink-muted">{t('Kết quả này không thay thế lộ trình được tạo từ lượt mới hơn.', 'This result does not replace the plan from a newer assessment.')}</p>}</Card>
+    <Card padding="lg" className="grid gap-4"><p className="m-0 text-ui text-link">{t('Ước lượng tham khảo', 'Reference estimate')}</p><h2 className="m-0 text-section font-bold">{t('Điểm bắt đầu của bạn', 'Your starting point')}</h2><div className="grid grid-cols-3 gap-3 text-center"><div><p className="m-0 text-caption text-ink-muted">Listening</p><strong className="text-page tabular-nums">{result.estimatedListening}</strong></div><div><p className="m-0 text-caption text-ink-muted">Reading</p><strong className="text-page tabular-nums">{result.estimatedReading}</strong></div><div><p className="m-0 text-caption text-ink-muted">{t('Tổng', 'Total')}</p><strong className="text-page tabular-nums">{result.estimatedTotal}</strong></div></div><p className="m-0 text-ui text-ink-muted">{t('Đây là ước lượng nội bộ từ bài ngắn, chưa được hiệu chỉnh theo đề ETS và không cam kết điểm thi thực tế.', 'This short internal estimate is not calibrated against ETS test forms and does not guarantee an exam score.')}</p><p className="m-0 text-ui">{result.correctCount}/{result.questionCount} {t('câu đúng', 'correct')}{result.timedOut && t(' · Nộp sau khi hết giờ, chỉ chấm đáp án lưu trước hạn.', ' · Submitted after time ended; only previously saved answers were graded.')}</p><div className="flex flex-wrap items-center gap-3"><ButtonLink href="/lo-trinh/" variant="primary">{result.planActivated ? t('Mở lộ trình của tôi', 'Open my learning plan') : t('Mở lộ trình đang dùng', 'Open current learning plan')}</ButtonLink><ButtonLink href="/kiem-tra-dau-vao/?retake=1" variant="secondary"><RotateCcw size={16} aria-hidden="true" />{t('Làm lại kiểm tra đầu vào', 'Retake diagnostic')}</ButtonLink></div>{!result.planActivated && <p className="m-0 text-caption text-ink-muted">{t('Kết quả này không thay thế lộ trình được tạo từ lượt mới hơn.', 'This result does not replace the plan from a newer assessment.')}</p>}</Card>
     <Card><h3 className="mb-4 mt-0 text-learning font-semibold">{t('Theo từng Part', 'By Part')}</h3><div className="grid gap-3">{result.parts.map(part => <div key={part.part} className="grid grid-cols-[auto_1fr_auto] items-center gap-4 border-t border-line pt-3 text-ui"><strong>Part {part.part}</strong><span className="text-ink-muted">{part.correctCount}/{part.questionCount} {t('đúng', 'correct')}</span><span className="tabular-nums">{part.accuracyPercent}%</span></div>)}</div></Card>
-    <Card><h3 className="mb-3 mt-0 text-learning font-semibold">{t('Nên luyện thêm', 'Suggested practice')}</h3>{result.weakSkills.length ? <ul className="m-0 grid gap-3 pl-5 text-ui">{result.weakSkills.map(item => <li key={`${item.part}:${item.skillTag}`}>Part {item.part} · <span className="[overflow-wrap:anywhere]">{item.skillTag}</span><span className="text-ink-muted"> · {item.correctCount}/{item.questionCount} {t('đúng', 'correct')}</span></li>)}</ul> : <p className="m-0 text-ui text-ink-muted">{t('Chưa có nhóm kỹ năng được gợi ý.', 'No skill suggestions are available.')}</p>}</Card>
-    <details className="rounded-control border border-line bg-surface p-4"><summary className="cursor-pointer text-learning font-semibold">{t('Xem lời giải', 'Review explanations')}</summary><ol className="mb-0 mt-4 grid list-none gap-4 p-0">{result.review.map((item, index) => <li key={item.questionId} className="border-t border-line pt-4 text-ui"><p className="mt-0 font-semibold">{t('Câu', 'Question')} {index + 1} · Part {item.part}</p><p>{t('Bạn chọn', 'Your choice')}: {item.selectedKey ?? '—'} · {t('Đáp án', 'Answer')}: {item.correctKey}</p><p lang="vi" className="mb-0 whitespace-pre-wrap text-learning">{item.explanationVi}</p></li>)}</ol></details>
+    <Card><h3 className="mb-3 mt-0 text-learning font-semibold">{t('Nên luyện thêm', 'Suggested practice')}</h3>{result.weakSkills.length ? <ul className="m-0 grid gap-3 pl-5 text-ui">{result.weakSkills.map(item => <li key={`${item.part}:${item.skillTag}`}>Part {item.part} · <span className="[overflow-wrap:anywhere]">{item.skillTag.replaceAll('_', ' ')}</span><span className="text-ink-muted"> · {item.correctCount}/{item.questionCount} {t('đúng', 'correct')}</span></li>)}</ul> : <p className="m-0 text-ui text-ink-muted">{t('Chưa có nhóm kỹ năng được gợi ý.', 'No skill suggestions are available.')}</p>}</Card>
+    <details className="rounded-control border border-line bg-surface p-4"><summary className="cursor-pointer text-learning font-semibold">{t('Xem lời giải chi tiết', 'Review explanations')}</summary><ol className="mb-0 mt-4 grid list-none gap-5 p-0">{result.review.map((item, index) => <li key={item.questionId} className="grid gap-3 border-t border-line pt-4 text-ui">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="m-0 font-semibold">{t('Câu', 'Question')} {index + 1} · Part {item.part}</p>
+        <Badge tone={item.isCorrect ? 'success' : 'danger'} size="sm">{item.isCorrect ? t('Đúng', 'Correct') : t('Chưa đúng', 'Incorrect')}</Badge>
+      </div>
+      {item.passage && <div lang="en" className="max-h-60 overflow-y-auto whitespace-pre-wrap rounded-control border border-line bg-surface-muted/60 p-3 text-ui leading-relaxed [overflow-wrap:anywhere]">{item.passage}</div>}
+      {item.prompt && <p lang="en" className="m-0 whitespace-pre-wrap text-learning font-semibold [overflow-wrap:anywhere]">{item.prompt}</p>}
+      {item.options && item.options.length > 0 ? <ul className="m-0 grid list-none gap-2 p-0">{item.options.map(option => {
+        const isCorrectOption = option.key === item.correctKey;
+        const isSelectedOption = option.key === item.selectedKey;
+        const isWrongSelected = isSelectedOption && !isCorrectOption;
+        return <li key={option.key} className={cx(
+          'flex flex-wrap items-baseline justify-between gap-2 rounded-control border px-3 py-2 text-ui [overflow-wrap:anywhere]',
+          isCorrectOption ? 'border-[var(--app-answer-correct-edge)] bg-[var(--app-answer-correct-bg)] text-[var(--app-answer-correct-ink)] font-semibold'
+            : isWrongSelected ? 'border-[var(--app-answer-incorrect-edge)] bg-[var(--app-answer-incorrect-bg)] text-[var(--app-answer-incorrect-ink)]'
+              : 'border-line bg-surface text-ink',
+        )}>
+          <span><strong>{option.key}.</strong> <span lang="en">{option.text}</span></span>
+          {(isCorrectOption || isSelectedOption) && <span className="shrink-0 text-caption font-semibold">
+            {isCorrectOption && isSelectedOption ? t('Đáp án đúng · Bạn chọn', 'Correct · Your choice') : isCorrectOption ? t('Đáp án đúng', 'Correct answer') : t('Bạn chọn', 'Your choice')}
+          </span>}
+        </li>;
+      })}</ul> : <p className="m-0 text-ui text-ink-muted">{t('Bạn chọn', 'Your choice')}: {item.selectedKey ?? '—'} · {t('Đáp án', 'Answer')}: {item.correctKey}</p>}
+      {item.options && item.options.length > 0 && !item.selectedKey && <p className="m-0 text-caption text-ink-muted">{t('Bạn chưa chọn đáp án cho câu này.', 'You did not select an answer for this question.')}</p>}
+      <p lang="vi" className="m-0 whitespace-pre-wrap border-l-2 border-warning pl-3 text-learning">{item.explanationVi}</p>
+    </li>)}</ol></details>
   </div>;
 }

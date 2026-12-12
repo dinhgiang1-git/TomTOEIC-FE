@@ -1,4 +1,5 @@
 export type GrammarPattern = {
+  exampleCount?: number; exerciseCount?: number; detailsLoaded?: boolean;
   apiPath?: string;
   apiId?: string;
   formula: string;

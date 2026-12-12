@@ -16,6 +16,7 @@ export function StudyModeSwitcher<T extends string>({
   activeMode,
   onSelect,
   variant = 'grid',
+  className,
 }: {
   title?: string;
   ariaLabel: string;
@@ -23,10 +24,11 @@ export function StudyModeSwitcher<T extends string>({
   activeMode: T;
   onSelect: (mode: T) => void;
   variant?: 'grid' | 'inline';
+  className?: string;
 }) {
   if (variant === 'inline') {
     return (
-      <div className="flex flex-wrap items-center gap-[0.65rem]" role="group" aria-label={ariaLabel}>
+      <div className={cx("flex flex-wrap items-center gap-[0.65rem]", className)} role="group" aria-label={ariaLabel}>
         {modes.map(({ id, label, disabled }) => (
           <Button
             key={id}
@@ -35,6 +37,7 @@ export function StudyModeSwitcher<T extends string>({
             pressed={activeMode === id}
             disabled={disabled}
             onClick={() => onSelect(id)}
+            className={activeMode !== id ? 'study-mode-muted' : undefined}
           >
             {label}
           </Button>
@@ -44,7 +47,7 @@ export function StudyModeSwitcher<T extends string>({
   }
 
   return (
-    <section className="my-6" aria-label={ariaLabel}>
+    <section className={cx("my-6", className)} aria-label={ariaLabel}>
       {title && <h2 className="m-0 mb-2.5 text-[1.15rem] font-bold">{title}</h2>}
       <div
         className={cx(
@@ -60,7 +63,7 @@ export function StudyModeSwitcher<T extends string>({
             pressed={activeMode === id}
             disabled={disabled}
             onClick={() => onSelect(id)}
-            className="justify-start p-[0.85rem]"
+            className={cx('justify-start p-[0.85rem]', activeMode !== id && 'study-mode-muted')}
           >
             {Icon && <Icon size={20} aria-hidden="true" />}
             <span>{label}</span>

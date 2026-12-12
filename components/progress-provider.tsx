@@ -9,7 +9,7 @@ type ProgressContext = {
   ready: boolean;
   user: User | null;
   storageError: boolean;
-  saveLesson: (slug: string, lesson: Lesson) => void;
+  saveLesson: (slug: string, lesson: Lesson) => boolean;
 };
 
 const Context = createContext<ProgressContext | null>(null);
@@ -27,8 +27,10 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem(key, JSON.stringify(data));
       setStorageError(false);
+      return true;
     } catch {
       setStorageError(true);
+      return false;
     }
   }, []);
 
@@ -66,7 +68,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   function saveLesson(slug: string, lesson: Lesson) {
     const { key, data } = current.current;
     const updatedAt = Math.max(Date.now(), (data.lessons[slug]?.updatedAt ?? 0) + 1);
-    persist(key, { ...data, lessons: { ...data.lessons, [slug]: { updatedAt, value: lesson } } });
+    return persist(key, { ...data, lessons: { ...data.lessons, [slug]: { updatedAt, value: lesson } } });
   }
 
 

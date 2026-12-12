@@ -1,5 +1,7 @@
 'use client';
 
+import { StableContent } from './ui/stable-content';
+
 import { Flame, RefreshCw, Trophy, Zap } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { loadLeaderboard, type LeaderboardEntry, type LeaderboardData, type LeaderboardMetric } from '../lib/leaderboard-api';
@@ -7,6 +9,7 @@ import { cx } from '../lib/ui-variants';
 import { useAuthModal } from './auth-modal';
 import { usePreferences } from './preferences-provider';
 import { useProgress } from './progress-provider';
+import { LeaderboardSkeleton } from './ui/loading-skeleton';
 import { Button } from './ui/button';
 import { PageContainer } from './ui/page-container';
 import { SegmentedControl, segmentButtonClass } from './ui/segmented-control';
@@ -74,13 +77,14 @@ export function Leaderboard() {
         return <button key={item} type="button" aria-pressed={metric === item} onClick={() => setMetric(item)} className={cx(segmentButtonClass, 'min-h-11 px-4 py-3 sm:px-6', metric === item && 'text-action-ink')}><TabIcon size={18} aria-hidden="true" />{index === 0 ? t('Tổng điểm', 'Total points') : t('Chuỗi ngày học', 'Learning streak')}</button>;
       })}
     </SegmentedControl>
+    <StableContent key={user?.id ?? 'guest'} pending={busy}>
     <section aria-label={t('Top 10 học viên', 'Top 10 learners')} aria-busy={busy || refreshing} className="min-h-[24rem]">
-      {busy ? <div role="status" className="grid min-h-[24rem] place-items-center rounded-card border border-line bg-surface">{t('Đang tải bảng xếp hạng…', 'Loading leaderboard…')}</div>
+      {busy ? <LeaderboardSkeleton label={t('Đang tải bảng xếp hạng…', 'Loading leaderboard…')} />
         : current?.error ? <div role="alert" className="grid min-h-[24rem] content-center justify-items-center gap-4 rounded-card border border-line bg-surface"><p className="m-0">{t('Chưa tải được bảng xếp hạng. Bạn thử lại nhé.', 'Could not load the leaderboard. Please try again.')}</p><Button onClick={() => setVersion(v => v + 1)}>{t('Thử lại', 'Try again')}</Button></div>
         : !data?.entries.length ? <div className="grid min-h-[24rem] content-center justify-items-center gap-2 rounded-card border border-edge bg-surface px-5 text-center"><Trophy size={32} className="mb-2 text-link" aria-hidden="true" /><h2 className="m-0 text-section font-bold">{t('Bảng xếp hạng đang chờ người mở đầu', 'Be the first on the leaderboard')}</h2><p className="m-0 max-w-prose text-ink-muted">{t('Hoàn thành một câu được chấm đúng khi đăng nhập để bắt đầu tích điểm.', 'Complete a correctly graded answer while signed in to start earning points.')}</p></div>
         : <div className="grid gap-5">
           <ol className="m-0 grid list-none items-end gap-3 p-0 sm:grid-cols-3 sm:gap-4">
-            {podium.map((entry, index) => <li key={entry.userId} className={cx('rounded-card border border-edge bg-surface p-5 text-center shadow-card', index === 0 ? 'sm:order-2 sm:pt-8' : index === 1 ? 'sm:order-1' : 'sm:order-3')}>
+            {podium.map((entry, index) => <li key={entry.userId} className={cx('sketch-surface rounded-card border-2 border-edge bg-surface p-5 text-center shadow-card dark:border-edge/85', index === 0 ? 'sm:order-2 sm:pt-8' : index === 1 ? 'sm:order-1' : 'sm:order-3 sm:pt-2')}>
               <p className="mb-3 mt-0 text-ui font-bold text-link">#{number(entry.rank ?? index + 1)}</p>
               <div className="flex justify-center">{avatar(entry, true)}</div>
               <h2 className="mb-1 mt-3 break-words text-learning font-semibold">{entry.displayName}</h2>
@@ -92,6 +96,7 @@ export function Leaderboard() {
           <p className="m-0 text-right text-caption text-ink-muted">{number(data.participantCount)} {t('học viên có điểm', 'learners with points')}</p>
         </div>}
     </section>
+    </StableContent>
     <section aria-labelledby="your-rank">
       <h2 id="your-rank" className="mb-3 mt-0 text-learning font-semibold">{t('Vị trí của bạn', 'Your position')}</h2>
       <div className="overflow-hidden rounded-card border border-edge bg-surface">

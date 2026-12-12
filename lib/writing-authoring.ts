@@ -21,12 +21,12 @@ export function parseWritingPrompt(source: string): WritingPromptDraft {
     return { key: item.key, label: item.label, weight: item.weight, description: item.description };
   });
   if (new Set(rubric.map(item => item.key)).size !== rubric.length || rubric.reduce((sum, item) => sum + item.weight, 0) !== 100) throw new WritingDraftError('rubric');
-  const imageUrl = url('imageUrl', 500); const sourceUrl = url('sourceUrl', 1000); const rightsNote = text('rightsNote', 2000, false);
+  const imageUrl = url('imageUrl', 500); const sourceUrl = url('sourceUrl', 1000); const rightsNote = text('rightsNote', 2000, false); const sampleAnswer = text('sampleAnswer', 10000, false);
   if (value.published && (!sourceUrl || !rightsNote || (value.taskType === 'PHOTO_SENTENCE' && !imageUrl))) throw new WritingDraftError('publication');
   const expectedVersion = value.expectedVersion;
   if (expectedVersion !== undefined && (typeof expectedVersion !== 'number' || !Number.isInteger(expectedVersion) || expectedVersion < 1)) throw new WritingDraftError('expectedVersion');
-  return { slug, title: text('title', 200)!, taskType: value.taskType as WritingTaskType, instructions: text('instructions', 10000)!, minWords, maxWords, timeLimitSeconds: integer('timeLimitSeconds', 30, 3600), rubric, published: value.published, ...(imageUrl ? { imageUrl } : {}), ...(sourceUrl ? { sourceUrl } : {}), ...(rightsNote ? { rightsNote } : {}), ...(expectedVersion !== undefined ? { expectedVersion: expectedVersion as number } : {}) };
+  return { slug, title: text('title', 200)!, taskType: value.taskType as WritingTaskType, instructions: text('instructions', 10000)!, minWords, maxWords, timeLimitSeconds: integer('timeLimitSeconds', 30, 3600), rubric, published: value.published, ...(sampleAnswer ? { sampleAnswer } : {}), ...(imageUrl ? { imageUrl } : {}), ...(sourceUrl ? { sourceUrl } : {}), ...(rightsNote ? { rightsNote } : {}), ...(expectedVersion !== undefined ? { expectedVersion: expectedVersion as number } : {}) };
 }
 export function editableWritingPrompt(item: AdminWritingPrompt): WritingPromptDraft {
-  return { slug: item.slug, title: item.title, taskType: item.taskType, instructions: item.instructions, minWords: item.minWords, maxWords: item.maxWords, timeLimitSeconds: item.timeLimitSeconds, rubric: item.rubric.map(value => ({ ...value })), published: item.published, imageUrl: item.imageUrl ?? undefined, sourceUrl: item.sourceUrl ?? undefined, rightsNote: item.rightsNote ?? undefined, expectedVersion: item.version };
+  return { slug: item.slug, title: item.title, taskType: item.taskType, instructions: item.instructions, minWords: item.minWords, maxWords: item.maxWords, timeLimitSeconds: item.timeLimitSeconds, rubric: item.rubric.map(value => ({ ...value })), ...(item.sampleAnswer ? { sampleAnswer: item.sampleAnswer } : {}), published: item.published, imageUrl: item.imageUrl ?? undefined, sourceUrl: item.sourceUrl ?? undefined, rightsNote: item.rightsNote ?? undefined, expectedVersion: item.version };
 }

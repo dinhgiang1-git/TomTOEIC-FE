@@ -4,6 +4,7 @@ import { useId, useRef, useState } from 'react';
 import { AudioLines, ChevronLeft, ChevronRight } from 'lucide-react';
 import { pronunciationGroups, groupSounds, type PronunciationSound } from '../lib/pronunciation';
 import { usePreferences } from './preferences-provider';
+import { ReturnHighlight } from './return-highlight';
 import { SpeakButton, stopPronunciation } from './speak-button';
 import { Button } from './ui/button';
 import { Dialog } from './ui/dialog';
@@ -37,19 +38,19 @@ export function PronunciationChart() {
     </div>
     <section id={id + '-panel'} role="tabpanel" aria-labelledby={id + '-tab-' + group} className="grid gap-4">
       <h2 className="m-0 text-section font-bold">{en ? pronunciationGroups[group].english : pronunciationGroups[group].title} <span className="text-caption font-normal text-ink-muted">({sounds.length} {label('âm', 'sounds')})</span></h2>
-      <div className="grid grid-cols-2 auto-rows-[13rem] gap-3 @[36rem]:grid-cols-4 @[60rem]:grid-cols-6">
+      <ReturnHighlight scope={`pronunciation:${group}:${page}`} detailOpen={Boolean(selected)} className="grid grid-cols-2 auto-rows-[13rem] gap-3 @[36rem]:grid-cols-4 @[60rem]:grid-cols-6">
         {Array.from({length:12}, (_, i) => {
           const sound = sounds[page * 12 + i];
-          return sound ? <div key={sound.symbol} className="notebook-card-hit"><div className="notebook-card relative h-full rounded-control border border-edge bg-surface shadow-card">
+          return sound ? <div key={sound.symbol} className="notebook-card-hit"><div data-return-card={sound.symbol} className="return-highlight-card notebook-card sketch-surface relative h-full rounded-control border-2 border-edge bg-surface shadow-card dark:border-edge/85">
             <div className="absolute right-2 top-2"><SpeakButton text={sound.word} dialect="en-GB" iconOnly size="sm" label={label('Nghe từ ', 'Listen to ') + sound.word} /></div>
-            <button type="button" className="flex h-full w-full cursor-pointer flex-col items-center justify-end gap-1 rounded-control border-0 bg-transparent px-3 pb-5 pt-14 text-ink focus-visible:outline-2 focus-visible:outline-link" onClick={() => setSelected(sound)} aria-label={label('Cách phát âm ', 'How to pronounce ') + '/' + sound.symbol + '/'}>
+            <button type="button" data-return-open className="flex h-full w-full cursor-pointer flex-col items-center justify-end gap-1 rounded-control border-0 bg-transparent px-3 pb-5 pt-14 text-ink focus-visible:outline-2 focus-visible:outline-link" onClick={() => setSelected(sound)} aria-label={label('Cách phát âm ', 'How to pronounce ') + '/' + sound.symbol + '/'}>
               <span className="notebook-sound-symbol font-sans text-[2.5rem] leading-tight">{sound.symbol}</span>
               <strong lang="en" className="notebook-card-mark mt-2 text-lg font-semibold text-link">{sound.word}</strong>
               <span className="font-sans text-ui text-ink-muted">/{sound.ipa}/</span>
             </button>
           </div></div> : <div key={i} aria-hidden="true" />;
         })}
-      </div>
+      </ReturnHighlight>
       <nav aria-label={label('Trang phụ âm', 'Consonant pages')} className={'flex min-h-11 items-center justify-between gap-3 ' + (pages === 1 ? 'invisible' : '')} inert={pages === 1}>
         <Button size="sm" disabled={page === 0} onClick={() => { stopPronunciation(); setPage(page - 1); }}><ChevronLeft size={16} />{label('Trước', 'Previous')}</Button>
         <span className="text-ui">{page + 1}/{pages}</span>

@@ -4,6 +4,7 @@ import { normalizeAnswer } from './vocabulary';
 
 export type GrammarExample = { exerciseId?: string; audio?: WordAudio[]; hint?: string; english: string; vietnamese: string; acceptedEnglish?: string[]; acceptedVietnamese?: string[] };
 export type GrammarLearningContent = {
+  exampleKeys?: string[]; exerciseCount?: number;
   exercisesByDirection?: Partial<Record<'en-vi' | 'vi-en', GrammarExample[]>>;
   explanation?: string; detailsLoaded?: boolean;
   title: string; goal: string; takeaway?: string; usage?: string; tip?: string;

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { topicCopy, topics, type Topic } from '../lib/content';
 import { cx } from '../lib/ui-variants';
 import { usePreferences } from './preferences-provider';
+import { ReturnHighlight } from './return-highlight';
 import { useProgress } from './progress-provider';
 
 const icons = { briefcase: BriefcaseBusiness, calendar: CalendarDays, mail: Mail };
@@ -13,7 +14,7 @@ export function TopicList({ items = topics }: { items?: Topic[] }) {
   const { ui, preferences } = usePreferences();
   const { progress } = useProgress();
   return (
-    <ul className="m-0 grid list-none gap-3 p-0">
+    <ReturnHighlight as="ul" scope="topics" className="m-0 grid list-none gap-3 p-0">
       {items.map(topic => {
         const { title, description } = topicCopy(topic, preferences.language);
         const Icon = icons[topic.icon as keyof typeof icons];
@@ -22,7 +23,8 @@ export function TopicList({ items = topics }: { items?: Topic[] }) {
           <li key={topic.slug}>
             <Link
               href={`/bai-hoc/${topic.slug}/`}
-              className="press-effect sketch-surface grid min-h-[6.2rem] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-[0.8rem] rounded-control border-2 border-edge bg-surface px-[0.95rem] py-[0.8rem] shadow-card no-underline hover:bg-surface-muted"
+              data-return-card={topic.slug}
+              className="return-highlight-card press-effect sketch-surface grid min-h-[6.2rem] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-[0.8rem] rounded-control border-2 border-edge bg-surface px-[0.95rem] py-[0.8rem] shadow-card no-underline hover:bg-surface-muted"
             >
               <span className="grid h-[3.1rem] w-[3.1rem] place-items-center rounded-control border-2 border-edge bg-accent text-accent-ink">
                 <Icon size={24} aria-hidden="true" />
@@ -50,7 +52,7 @@ export function TopicList({ items = topics }: { items?: Topic[] }) {
           </li>
         );
       })}
-    </ul>
+    </ReturnHighlight>
   );
 }
 

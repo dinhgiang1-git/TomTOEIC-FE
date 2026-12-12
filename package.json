@@ -3,9 +3,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
+    "port": "next dev --webpack --hostname 0.0.0.0 --port 3000",
     "build": "next build --webpack",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/support-api.test.cjs tests/analytics.test.cjs tests/review-api.test.cjs tests/assessment.test.cjs tests/exams.test.cjs tests/writing.test.cjs"
+    "test": "node --test tests/support-api.test.cjs tests/analytics.test.cjs tests/review-api.test.cjs tests/assessment.test.cjs tests/exams.test.cjs tests/writing.test.cjs tests/return-highlight.test.cjs tests/api-origin.test.cjs tests/loading-skeleton.test.cjs tests/stable-height.test.cjs tests/stable-content.test.cjs tests/grammar-resource.test.cjs tests/vocabulary-completion.test.cjs tests/distractor-engine.test.cjs tests/grammar-mcq.test.cjs tests/emotional-feedback.test.cjs tests/grammar-emotional.test.cjs tests/quiz-mode.test.cjs tests/dictation-ui.test.cjs tests/grammar-card-progress.test.cjs tests/grammar-progress.test.cjs tests/grammar-progress-ui.test.cjs tests/book-shelf-progress.test.cjs"
   },
   "dependencies": {
     "@fontsource/lora": "^5.3.0",

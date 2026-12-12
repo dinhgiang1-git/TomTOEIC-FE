@@ -68,11 +68,13 @@ test('absent section estimates stay blank rather than becoming zero or a fabrica
 });
 
 test('deadline uses server timestamps and elapsed monotonic time, including expiry and invalid data', () => {
-  const { remainingServerSeconds } = load('components/study/use-server-deadline.ts');
+  const { remainingServerSeconds, reconciledElapsedMs } = load('components/study/use-server-deadline.ts');
   assert.equal(remainingServerSeconds('2026-12-09T00:10:00Z', '2026-12-09T00:00:00Z'), 600);
   assert.equal(remainingServerSeconds('2026-12-09T00:10:00Z', '2026-12-09T00:00:00Z', 1500), 599);
   assert.equal(remainingServerSeconds('2026-12-09T00:10:00Z', '2026-12-09T00:00:00Z', 600001), 0);
   assert.equal(remainingServerSeconds('invalid', '2026-12-09T00:00:00Z'), 0);
+  assert.equal(reconciledElapsedMs(1000, 60000), 60000);
+  assert.equal(reconciledElapsedMs(5000, -2000), 5000);
 });
 
 test('CMS permits a genuinely empty draft and rejects malformed included groups', () => {

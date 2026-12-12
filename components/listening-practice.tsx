@@ -1,5 +1,7 @@
 'use client';
 
+import { StableContent } from './ui/stable-content';
+
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Headphones, Keyboard, Mic, RotateCcw } from 'lucide-react';
@@ -17,6 +19,7 @@ import { ListeningRecorder } from './study/listening-recorder';
 import { useAttemptDuration } from './study/use-attempt-duration';
 import { useListeningResource } from './study/use-listening-resource';
 import { useListeningProgress } from './study/use-listening-progress';
+import { MediaLessonSkeleton } from './ui/loading-skeleton';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { EmptyState } from './ui/empty-state';
@@ -29,7 +32,7 @@ export function ListeningPractice() {
   const lessonId = search.get('lesson');
   const videoId = search.get('video');
   const source = search.get('source') === 'audio' ? 'audio' : 'video';
-  return <PageContainer className="@container py-[clamp(0.8rem,3vw,2.25rem)]">{videoId ? <ListeningVideoLesson key={videoId} id={videoId} /> : lessonId ? <ListeningLesson key={lessonId} id={lessonId} /> : <ListeningCatalog key={source} initialSource={source} />}</PageContainer>;
+  return <PageContainer className="@container py-[clamp(0.8rem,3vw,2.25rem)]">{videoId ? <ListeningVideoLesson key={videoId} id={videoId} /> : lessonId ? <ListeningLesson key={lessonId} id={lessonId} /> : <ListeningCatalog key={source} initialSource={source} explicitSource={search.has('source')} />}</PageContainer>;
 }
 function ListeningLesson({ id }: { id: string }) {
   const { preferences } = usePreferences();
@@ -37,7 +40,7 @@ function ListeningLesson({ id }: { id: string }) {
   const { user, ready } = useProgress();
   const resource = useListeningResource<ListeningDetail>(listeningLessonPath(id));
   const back = <Link href="/luyen-nghe/?source=audio" className="mb-4 inline-flex items-center gap-2 text-sm text-link underline underline-offset-4"><ArrowLeft size={15} aria-hidden="true" />{en ? 'Listening library' : 'Thư viện bài nghe'}</Link>;
-  if (!resource.data || !ready) return <>{back}{resource.error instanceof ApiError && resource.error.status === 404 ? <EmptyState title={en ? 'Lesson not found' : 'Không tìm thấy bài luyện'} description={en ? 'This lesson may no longer be available.' : 'Bài này có thể không còn khả dụng. Hãy chọn bài khác trong thư viện.'} /> : <ApiFeedback error={resource.error} retry={resource.retry} />}</>;
+  if (!resource.data || !ready) return <>{back}{resource.error instanceof ApiError && resource.error.status === 404 ? <EmptyState title={en ? 'Lesson not found' : 'Không tìm thấy bài luyện'} description={en ? 'This lesson may no longer be available.' : 'Bài này có thể không còn khả dụng. Hãy chọn bài khác trong thư viện.'} /> : <ApiFeedback error={resource.error} retry={resource.retry} loading={<MediaLessonSkeleton />} />}</>;
   if (!resource.data.segments.length) return <>{back}<EmptyState title={en ? 'No playable sentences yet' : 'Bài này chưa có câu nghe khả dụng'} /></>;
   return <>{back}<ListeningWorkspace key={`${id}:${resource.data.contentVersion}:${user?.id ?? 'guest'}`} lesson={resource.data} owner={user?.id ?? 'guest'} account={!!user} reload={resource.retry} en={en} /></>;
 }
@@ -65,7 +68,7 @@ function ListeningWorkspace({ lesson, owner, account, reload, en }: { lesson: Li
       <div className="flex flex-wrap items-center justify-between gap-3"><SegmentedControl role="tablist" aria-label={t('Cách luyện nghe', 'Practice mode')} activeIndex={modes.findIndex(item => item.id === selectedMode)} count={modes.length} className="w-full sm:w-fit">{modes.map((item, position) => <button key={item.id} role="tab" aria-label={item.name} id={`listening-mode-${item.id}`} aria-selected={item.id === selectedMode} aria-controls="listening-workspace-panel" tabIndex={item.id === selectedMode ? 0 : -1} className={cx(segmentButtonClass, 'min-h-11 gap-2 px-3 py-2 text-sm sm:px-4')} onClick={() => progress.save({ mode: item.id })} onKeyDown={event => { if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return; event.preventDefault(); const next = event.key === 'Home' ? 0 : event.key === 'End' ? modes.length - 1 : (position + (event.key === 'ArrowRight' ? 1 : modes.length - 1)) % modes.length; progress.save({ mode: modes[next].id }); document.getElementById(`listening-mode-${modes[next].id}`)?.focus({ preventScroll: true }); }}><item.icon size={16} aria-hidden="true" /><span className="sm:hidden">{item.id === 'dictation' ? t('Chép câu', 'Dictation') : item.name}</span><span className="hidden sm:inline">{item.name}</span></button>)}</SegmentedControl><Button size="xs" pressed={showSentences} onClick={() => setShowSentences(value => !value)}><Keyboard size={15} />{t('Chọn câu', 'Choose sentence')}</Button></div>
       {showSentences && <div className="flex max-h-32 flex-wrap gap-2 overflow-y-auto rounded-control border border-line bg-surface p-3" role="group" aria-label={t('Danh sách câu', 'Sentence list')}>{lesson.segments.map((item, position) => <Button key={item.id} size="xs" pressed={position === index} onClick={() => move(position)} aria-label={t(`Câu ${position + 1}`, `Sentence ${position + 1}`)}>{position + 1}</Button>)}</div>}
       <div className="grid gap-2"><div className="flex justify-between text-sm"><strong>{t(`Câu ${index + 1} / ${lesson.segments.length}`, `Sentence ${index + 1} / ${lesson.segments.length}`)}</strong><span className="text-ink-muted">{t('Một câu mỗi lần, chắc từng chút một', 'One sentence at a time')}</span></div><ProgressBar value={index + 1} max={lesson.segments.length} aria-label={t('Vị trí trong bài nghe', 'Listening position')} /></div>
-      <section role="tabpanel" id="listening-workspace-panel" aria-labelledby={`listening-mode-${selectedMode}`}><ListeningSentence key={`${segment.id}:${selectedMode}`} lesson={lesson} segment={segment} mode={selectedMode} reload={reload} en={en} /></section>
+      <StableContent><section role="tabpanel" id="listening-workspace-panel" aria-labelledby={`listening-mode-${selectedMode}`}><ListeningSentence key={`${segment.id}:${selectedMode}`} lesson={lesson} segment={segment} mode={selectedMode} reload={reload} en={en} /></section></StableContent>
       <div className="flex items-center justify-between gap-3 border-t border-line pt-4"><Button size="sm" disabled={index === 0} onClick={() => move(index - 1)}><ChevronLeft size={16} aria-hidden="true" /><span>{t('Câu trước', 'Previous')}</span></Button>{index < lesson.segments.length - 1 ? <Button size="sm" variant="primary" onClick={() => move(index + 1)}>{t('Câu tiếp', 'Next sentence')}<ChevronRight size={16} aria-hidden="true" /></Button> : <Button size="sm" variant="primary" onClick={() => { progress.save({ completed: true }); setFinishing(true); }}><Check size={16} aria-hidden="true" />{t('Hoàn thành bài', 'Finish lesson')}</Button>}</div>
     </>}
   </div>;

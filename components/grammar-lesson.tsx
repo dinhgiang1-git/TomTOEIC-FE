@@ -1,9 +1,14 @@
 'use client';
 
 import { BookOpen, Check, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { computeLessonProgress, computePatternProgress, grammarProgressEvent, readGrammarProgressV2, updatePatternProgress, type LessonProgressMap, type PatternProgressPatch } from '../lib/grammar-progress';
+import { ProgressRing } from './ui/progress-ring';
+import { ReturnHighlight } from './return-highlight';
+import { rememberReturnedCard } from '../lib/return-highlight';
 import { GrammarPatternStudy } from './grammar-pattern-study';
+import { StableContent } from './ui/stable-content';
 import type { GrammarLessonPreview } from '../lib/grammar-catalog';
 import type { GrammarPattern } from '../lib/grammar-patterns';
 import { cx } from '../lib/ui-variants';
@@ -14,31 +19,6 @@ import { Button } from './ui/button';
 import { ButtonLink } from './ui/button-link';
 import { Card } from './ui/card';
 import { ProgressBar } from './ui/progress-bar';
-
-export const grammarProgressKey = 'tomtoeic/grammar-progress/v1';
-
-export type GrammarProgressMap = Record<string, number[]>;
-
-export function readGrammarProgress(): GrammarProgressMap {
-  if (typeof window === 'undefined') return {};
-  try {
-    const raw = window.localStorage.getItem(grammarProgressKey);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as unknown;
-    return parsed && typeof parsed === 'object' ? (parsed as GrammarProgressMap) : {};
-  } catch {
-    return {};
-  }
-}
-
-export function writeGrammarProgress(next: GrammarProgressMap) {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(grammarProgressKey, JSON.stringify(next));
-  } catch {
-    // Ignore storage quota errors in restricted browsing contexts.
-  }
-}
 
 export function GrammarLessonView({
   levelSlug,
@@ -51,12 +31,14 @@ export function GrammarLessonView({
   bookSlug,
   bookTitle,
   bookHref,
+  patternNumber: requestedPatternNumber,
 }: {
   levelSlug: string;
   progressId?: string;
   bookSlug?: string;
   bookTitle?: string;
   bookHref?: string;
+  patternNumber?: number;
   lesson: GrammarLessonPreview;
   lessonNumber: number;
   patterns: GrammarPattern[];
@@ -68,11 +50,26 @@ export function GrammarLessonView({
   const label = (vi: string, english: string) => (en ? english : vi);
 
   const storageId = progressId ?? lesson.slug;
-  const [learnedIndices, setLearnedIndices] = useState<number[]>([]);
+  const [learnedIndices,setLearnedIndices]=useState<number[]>([]);
+  const [patternProgress,setPatternProgress]=useState<LessonProgressMap>({});
+  const recordsRef=useRef<LessonProgressMap>({});
+  const learnedRef=useRef<number[]>([]);
+  const [progressError,setProgressError]=useState(false);
+  const [lastLearnedIndex,setLastLearnedIndex]=useState<number|null>(null);
+  const [masteryEpoch,setMasteryEpoch]=useState(0);
+  const [loadedStorageId, setLoadedStorageId] = useState(storageId);
+  if (loadedStorageId !== storageId) {
+    setLoadedStorageId(storageId);
+    setPatternProgress({});recordsRef.current={};setLearnedIndices([]);learnedRef.current=[];setLastLearnedIndex(null);setMasteryEpoch(0);setProgressError(false);
+  }
   const router = useRouter();
   const search = useSearchParams();
-  const patternNumber = Number(search.get('pattern'));
+  const patternNumber = requestedPatternNumber ?? Number(search.get('pattern'));
   const activeIndex = Number.isInteger(patternNumber) && patternNumber > 0 && patternNumber <= patterns.length ? patternNumber - 1 : null;
+  const patternScope = `grammar-patterns:${bookSlug ?? levelSlug}:${lesson.slug}`;
+  useEffect(() => {
+    if (activeIndex !== null) rememberReturnedCard(patternScope, String(activeIndex));
+  }, [activeIndex, patternScope]);
   function setActiveIndex(index: number | null) {
     const params = new URLSearchParams(search.toString());
     params.set('lesson', lesson.slug);
@@ -82,25 +79,35 @@ export function GrammarLessonView({
   }
 
   useEffect(() => {
-    const map = readGrammarProgress();
-    setLearnedIndices(Array.isArray(map[storageId]) ? map[storageId] : []);
-  }, [storageId]);
-
-  function toggleLearned(index: number) {
-    setLearnedIndices(current => {
-      const exists = current.includes(index);
-      const updated = exists
-        ? current.filter(item => item !== index)
-        : [...current, index].sort((a, b) => a - b);
-      const all = readGrammarProgress();
-      all[storageId] = updated;
-      writeGrammarProgress(all);
-      return updated;
-    });
+    const sync = () => {
+      const records=readGrammarProgressV2().lessons[storageId] ?? {};
+      const indices=Object.keys(records).map(Number).filter(i=>Number.isInteger(i)&&i>=0&&i<patterns.length&&records[i].mastered);
+      recordsRef.current=records;setPatternProgress(records);learnedRef.current=indices;setLearnedIndices(indices);
+    };
+    sync();
+    window.addEventListener(grammarProgressEvent,sync);window.addEventListener('storage',sync);window.addEventListener('pageshow',sync);
+    return()=>{window.removeEventListener(grammarProgressEvent,sync);window.removeEventListener('storage',sync);window.removeEventListener('pageshow',sync);};
+  }, [storageId,patterns.length]);
+  const saveProgress=useCallback((index:number,patch:PatternProgressPatch)=>{
+    if(!Number.isInteger(index)||index<0||index>=patterns.length)return false;
+    const before=computeLessonProgress(recordsRef.current,patterns.length);
+    const result=updatePatternProgress(storageId,index,patch);
+    if(!result.ok){setProgressError(true);return false;}
+    const records=result.progress.lessons[storageId]??{};
+    const indices=Object.keys(records).map(Number).filter(i=>i>=0&&i<patterns.length&&records[i].mastered);
+    setProgressError(false);recordsRef.current=records;setPatternProgress(records);learnedRef.current=indices;setLearnedIndices(indices);
+    const after=computeLessonProgress(records,patterns.length);
+    if(!before.masteredCount||before.masteredCount!==after.masteredCount)setLastLearnedIndex(result.record?.mastered?index:null);
+    if(before.masteredCount<patterns.length&&after.masteredCount===patterns.length)setMasteryEpoch(value=>value+1);
+    return true;
+  },[storageId,patterns.length]);
+  function saveLearned(index:number,markOnly=false){
+    if(markOnly&&learnedRef.current.includes(index))return true;
+    return saveProgress(index,{mastered:!learnedRef.current.includes(index)});
   }
-
-  const learnedCount = learnedIndices.filter(idx => idx >= 0 && idx < patterns.length).length;
-  const percent = patterns.length > 0 ? Math.round((learnedCount / patterns.length) * 100) : 0;
+  function toggleLearned(index:number){return saveLearned(index);}
+  const lessonProgress=computeLessonProgress(patternProgress,patterns.length);
+  const learnedCount=lessonProgress.masteredCount,percent=lessonProgress.percent;
   const lessonNavigation = (prevLesson || nextLesson) && (
         <nav
           aria-label={label('Điều hướng bài ngữ pháp', 'Grammar lesson navigation')}
@@ -111,6 +118,7 @@ export function GrammarLessonView({
               variant="secondary"
               size="sm"
               href={`/ngu-phap/${levelSlug}/?book=${encodeURIComponent(bookSlug ?? levelSlug)}&lesson=${encodeURIComponent(prevLesson.slug)}${activeIndex !== null ? "&pattern=1" : ""}`}
+              scroll={false}
               className="max-w-full"
             >
               <ChevronLeft size={16} aria-hidden="true" />
@@ -122,6 +130,7 @@ export function GrammarLessonView({
               variant="secondary"
               size="sm"
               href={`/ngu-phap/${levelSlug}/?book=${encodeURIComponent(bookSlug ?? levelSlug)}&lesson=${encodeURIComponent(nextLesson.slug)}${activeIndex !== null ? "&pattern=1" : ""}`}
+              scroll={false}
               className="ms-auto max-w-full"
             >
               <span className="text-start whitespace-normal break-words">{label('Bài', 'Lesson')} {nextLesson.position ?? lessonNumber + 1} · {nextLesson.title}</span>
@@ -130,31 +139,36 @@ export function GrammarLessonView({
           )}
         </nav>
       );
+  const progressNotice=progressError&&<p role="alert" className="text-ui text-danger">{label('Chưa lưu được tiến độ trên trình duyệt. Bạn thử đánh dấu lại nhé.','Could not save progress in this browser. Please try marking it again.')}</p>;
   if (activeIndex !== null) return <>
-  <GrammarPatternStudy
-    key={lesson.slug}
+  {progressNotice}
+  <StableContent><GrammarPatternStudy
     lessonSlug={lesson.slug} lessonTitle={lesson.title} lessonNumber={lessonNumber}
     bookTitle={bookTitle ?? label(`Ngữ pháp ${levelSlug.toUpperCase()}`, `${levelSlug.toUpperCase()} grammar`)}
     bookHref={bookHref ?? `/ngu-phap/${levelSlug}/`}
-    patterns={patterns} activeIndex={activeIndex} learnedIndices={learnedIndices}
+    patterns={patterns} activeIndex={activeIndex} learnedIndices={learnedIndices} patternProgress={patternProgress} onPatternProgress={saveProgress}
     onSelect={setActiveIndex} onBack={() => setActiveIndex(null)}
-    onToggleLearned={() => toggleLearned(activeIndex)}
+    onToggleLearned={() => toggleLearned(activeIndex)} onMarkLearned={()=>saveLearned(activeIndex,true)}
+    lastLearnedIndex={lastLearnedIndex} masteryEpoch={masteryEpoch}
+    nextLessonHref={nextLesson?`/ngu-phap/${levelSlug}/?book=${encodeURIComponent(bookSlug??levelSlug)}&lesson=${encodeURIComponent(nextLesson.slug)}&pattern=1`:undefined}
   />
+  </StableContent>
   {lessonNavigation}
   </>;
 
   return (
     <>
+      {progressNotice}
       <Card padding="lg" className="mb-5 grid gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="m-0 text-base font-bold">{label('Tiến độ bài học', 'Lesson progress')}</h2>
           <span className="text-sm tabular-nums text-ink-muted">
-            {learnedCount}/{patterns.length} {label('mẫu', 'patterns')}
+            {label('Đã nắm', 'Mastered')} {learnedCount}/{patterns.length} {label('mẫu', 'patterns')}
           </span>
         </div>
         <ProgressBar
-          value={learnedCount}
-          max={Math.max(1, patterns.length)}
+          value={percent}
+          max={100}
           aria-label={label('Tiến độ bài học', 'Lesson progress')}
         />
         <span className="text-end text-xs text-ink-muted">
@@ -162,18 +176,20 @@ export function GrammarLessonView({
         </span>
       </Card>
 
-      <div className="grid gap-4 @[42rem]:grid-cols-2">
+      <ReturnHighlight scope={patternScope} className="grid gap-4 @[42rem]:grid-cols-2">
         {patterns.map((pattern, index) => {
           const isLearned = learnedIndices.includes(index);
+          const patternPercent=computePatternProgress(patternProgress[index]);
           return (
-            <div className="notebook-card-hit" key={`${lesson.slug}-${index}`}><article
-              className="notebook-card flex h-full min-h-[10.5rem] flex-col overflow-hidden rounded-[0.8rem] border border-edge bg-surface shadow-card"
+            <div className="notebook-card-hit" key={`${lesson.slug}-${index}`}><article data-return-card={String(index)}
+              className="return-highlight-card notebook-card sketch-surface flex h-full min-h-[10.5rem] flex-col overflow-hidden rounded-[0.8rem] border-2 border-edge bg-surface shadow-card dark:border-edge/85"
             >
               <button
                 type="button"
+                data-return-open
                 onClick={() => setActiveIndex(index)}
                 className={cx(
-                  'grid w-full flex-1 cursor-pointer grid-cols-1 items-center gap-4 border-0 px-5 py-5 text-start font-inherit text-inherit transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-[var(--app-focus)] @[28rem]:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)_auto]',
+                  'return-highlight-face grid w-full flex-1 cursor-pointer grid-cols-1 items-center gap-4 border-0 px-5 py-5 text-start font-inherit text-inherit transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-[var(--app-focus)] @[28rem]:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)_auto_auto]',
                   isLearned
                     ? 'bg-[var(--app-answer-correct-bg)]/45 hover:bg-[var(--app-answer-correct-bg)]/70'
                     : 'bg-[color-mix(in_srgb,var(--app-surface-muted)_65%,var(--app-surface))] hover:bg-accent/35',
@@ -182,6 +198,7 @@ export function GrammarLessonView({
                 <div className="text-center">
                   <span className="mb-1.5 inline-flex items-center justify-center gap-1 text-xs tabular-nums text-ink-muted">
                     {index + 1}.
+                    {!isLearned&&patternPercent>0&&<ProgressRing value={patternPercent} label={label(`Đang học ${patternPercent}%`,`In progress ${patternPercent}%`)}/>}
                     {isLearned && (
                       <Check
                         size={13}
@@ -198,6 +215,7 @@ export function GrammarLessonView({
                 <p className="m-0 line-clamp-4 text-ui leading-relaxed text-ink-muted">
                   {pattern.explanation}
                 </p>
+                <span className={cx('text-caption',isLearned?'text-success':'text-ink-muted')}>{isLearned?label('✓ Đã nắm','✓ Mastered'):patternPercent>0?label(`Đang học · ${patternPercent}%`,`In progress · ${patternPercent}%`):label('Chưa bắt đầu','Not started')}</span>
                 <ChevronRight
                   size={16}
                   className="hidden shrink-0 text-ink-muted @[28rem]:block"
@@ -207,7 +225,7 @@ export function GrammarLessonView({
             </article></div>
           );
         })}
-      </div>
+      </ReturnHighlight>
 
       {!bookSlug && lesson.slug === 'present-simple' && <GrammarExercise />}
 

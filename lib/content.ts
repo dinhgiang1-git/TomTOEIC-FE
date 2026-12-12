@@ -1,3 +1,4 @@
+import { buildDistractorRound } from './distractor-engine';
 import data from '../content/topics.json';
 
 import type { Language } from './preferences';
@@ -17,35 +18,29 @@ export function topicCopy(topic: Topic, language: Language) {
 
 export type Answers = Record<string, number>;
 
-const fillPrompts: Partial<Record<string, string>> = {
-  colleague: 'Lan and I work together. She is my ______.',
-  printer: 'Use the ______ to make a paper copy of your report.',
-};
-
 export function wordKey(topic: Topic, word: Word) {
   return `${topic.unitId ?? topic.slug}/${word.id ?? word.term}`;
 }
 
-export function getQuestions(topic: Topic) {
+export function getQuestions(topic: Topic, seed = topic.slug) {
+  const choices = buildDistractorRound(topic.words, { seed }, 'choice');
   return topic.words.map((word, index) => {
-    const fillPrompt = fillPrompts[word.term];
-    const fill = Boolean(fillPrompt);
-    const optionValues = topic.words.filter((_, other) => other !== index);
-    const alternatives = [...optionValues.filter(item => item.part === word.part), ...optionValues.filter(item => item.part !== word.part)];
-    const options = alternatives.slice(0, 3).map(item => fill ? item.term : item.meaning);
-    const correctIndex = (index + 1) % (options.length + 1);
-    options.splice(correctIndex, 0, fill ? word.term : word.meaning);
-    return {
-      word,
-      id: word.term,
-      prompt: fillPrompt ?? `“${word.term}” có nghĩa là gì?`,
-      options,
-      correctIndex,
-      fill,
-    };
+    const question = choices[index];
+    return { word, id: word.term, prompt: `“${word.term}” có nghĩa là gì?`,
+      options: question.options.map(option => option.text), correctIndex: question.correctIndex,
+      fill: false, fallback: question.fallback };
   });
 }
 
-export function getScore(topic: Topic, answers: Answers) {
-  return getQuestions(topic).filter(question => answers[question.id] === question.correctIndex).length;
+export function getScore(topic: Topic, answers: Answers, seed = topic.slug) {
+  return getQuestions(topic, seed).filter(question => !question.fallback && answers[question.id] === question.correctIndex).length;
+}
+
+/** Preserve historical correctness when replacing the old predictable option order. */
+export function migrateLegacyAnswers(topic: Topic, answers: Answers, questions = getQuestions(topic)): Answers {
+  const oldCount = Math.min(4, topic.words.length);
+  return Object.fromEntries(questions.filter(q => !q.fallback && answers[q.id] !== undefined).map(q => {
+    const originalIndex = topic.words.findIndex(w => w.term === q.id);
+    return [q.id, answers[q.id] === (originalIndex + 1) % oldCount ? q.correctIndex : -1];
+  }));
 }

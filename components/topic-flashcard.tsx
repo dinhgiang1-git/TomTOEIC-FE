@@ -17,7 +17,7 @@ type Props = {
 };
 
 const faceBaseClass =
-  '[grid-area:1/1] backface-hidden flex flex-col items-center justify-center gap-2 px-[clamp(1rem,3vw,2rem)] pt-0.5 pb-1.5';
+  '[grid-area:1/1] backface-hidden flex flex-col items-center justify-center gap-2 px-[clamp(1.25rem,4vw,2.75rem)] py-2';
 
 export function TopicFlashcard({ word, cover, example, revealed, onFlip, part, flipLabel }: Props) {
   const sentence = example && Boolean(word.example);
@@ -34,7 +34,7 @@ export function TopicFlashcard({ word, cover, example, revealed, onFlip, part, f
         <span
           className={cx(
             faceBaseClass,
-            'rotate-x-0 bg-[color-mix(in_srgb,var(--app-surface-muted)_75%,var(--app-surface))]',
+            'rotate-x-0 bg-[color-mix(in_srgb,var(--app-surface-muted)_82%,var(--app-surface))] dark:bg-[color-mix(in_srgb,var(--app-surface-muted)_85%,var(--app-paper))]',
           )}
           aria-hidden={revealed}
         >
@@ -50,8 +50,8 @@ export function TopicFlashcard({ word, cover, example, revealed, onFlip, part, f
               )}
             </>
           ) : (
-            <>
-              <span className="flashcard-photo-frame mt-1 mb-2 w-[11.5rem] max-w-full shrink-0 @[35rem]:w-[13rem]">
+            <span className="flex w-full max-w-[38rem] flex-col items-center justify-center gap-4 text-center @[35rem]:flex-row @[35rem]:gap-8 @[35rem]:text-left">
+              <span className="flashcard-photo-frame mt-2 w-[9.5rem] max-w-full shrink-0 @[35rem]:mt-1 @[35rem]:w-[11.5rem] @[46rem]:w-[12.25rem]">
                 <span className="flashcard-photo-mat aspect-square w-full">
                   <Image
                     src={wordImage(word, cover)}
@@ -63,14 +63,25 @@ export function TopicFlashcard({ word, cover, example, revealed, onFlip, part, f
                   />
                 </span>
               </span>
-              <strong className="text-word leading-[1.08]" lang="en">
-                {word.term}
-              </strong>
-              {word.ipa && <span className="text-learning text-ink-muted">{word.ipa}</span>}
-              <Badge tone="outline" size="md" className="min-w-[2.2rem] px-3 py-0.5 text-[1rem]">
-                {part}
-              </Badge>
-            </>
+              <span className="flex min-w-0 flex-col items-center justify-center gap-2 @[35rem]:items-start">
+                <strong
+                  className="max-w-full text-[clamp(2rem,3.6vw,3rem)] leading-[1.08] tracking-[-0.015em] [overflow-wrap:anywhere]"
+                  lang="en"
+                >
+                  {word.term}
+                </strong>
+                {(word.ipa || part) && (
+                  <span className="flex flex-wrap items-center justify-center gap-2.5 @[35rem]:justify-start">
+                    {word.ipa && <span className="text-learning text-ink-muted">{word.ipa}</span>}
+                    {part && (
+                      <Badge tone="outline" size="md" className="min-w-[2.2rem] border-edge/50 bg-surface/75 px-3 py-0.5 text-[0.95rem]">
+                        {part}
+                      </Badge>
+                    )}
+                  </span>
+                )}
+              </span>
+            </span>
           )}
         </span>
         <span
@@ -83,8 +94,8 @@ export function TopicFlashcard({ word, cover, example, revealed, onFlip, part, f
           <strong className="max-w-[60ch] text-[clamp(1.85rem,3.3vw,2.5rem)] leading-[1.22]" lang={sentence ? 'en' : 'vi'}>
             {sentence ? word.example : word.meaning}
           </strong>
-          {!sentence && (
-            <Badge tone="outline" size="md" className="min-w-[2.2rem] px-3 py-0.5 text-[1rem]">
+          {!sentence && part && (
+            <Badge tone="outline" size="md" className="min-w-[2.2rem] border-edge/50 bg-surface/75 px-3 py-0.5 text-[0.95rem]">
               {part}
             </Badge>
           )}
@@ -104,8 +115,8 @@ export function TopicFlashcard({ word, cover, example, revealed, onFlip, part, f
           )}
         </span>
       </span>
-      <span className="flex items-center justify-center gap-[0.4rem] py-1 text-ui leading-[1.4] text-ink-muted">
-        <RotateCcw size={16} aria-hidden="true" />
+      <span className="flex items-center justify-center gap-1.5 py-2 text-caption font-medium text-ink-muted">
+        <RotateCcw size={15} aria-hidden="true" />
         {flipLabel}
       </span>
     </button>

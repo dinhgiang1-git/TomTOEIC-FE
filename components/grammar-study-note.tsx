@@ -3,12 +3,12 @@
 import { ChevronDown } from 'lucide-react';
 import { useId, useState } from 'react';
 
-export function GrammarStudyNote({ usage, tip, en }: { usage?: string; tip?: string; en: boolean }) {
+export function GrammarStudyNote({ usage, tip, en, onOpen }: { usage?: string; tip?: string; en: boolean; onOpen?:()=>void }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
     <div className="grammar-study-note" data-open={open}>
-      <button type="button" id={`${id}-trigger`} className="grammar-study-note-trigger" aria-expanded={open} aria-controls={`${id}-body`} onClick={() => setOpen(value => !value)}>
+      <button type="button" id={`${id}-trigger`} className="grammar-study-note-trigger" aria-expanded={open} aria-controls={`${id}-body`} onClick={() => {if(!open)onOpen?.();setOpen(value => !value);}}>
         <span className="flex-1 text-start text-sm font-semibold"><span className="grammar-note-heading">{en ? 'Usage notes' : 'Ghi chú cách dùng'}</span></span>
         <ChevronDown size={16} className="grammar-study-note-chevron shrink-0" aria-hidden="true" />
       </button>

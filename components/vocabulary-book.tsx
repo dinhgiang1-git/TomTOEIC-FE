@@ -3,17 +3,20 @@
 import { ChevronRight, Star } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { parseDistractorPool, type DistractorWord } from '../lib/distractor-engine';
 import { type Topic } from '../lib/content';
-import { allWords, apiBookSlug, bookRoute, unitHref, type ApiBook, type ApiUnit, type UnitProgress } from '../lib/vocabulary-api';
-import { BookTopicGrid } from './book-topic-grid';
+import { vocabularyRequest, allWords, apiBookSlug, bookRoute, unitHref, type ApiBook, type ApiUnit, type UnitProgress } from '../lib/vocabulary-api';
+import { BookTopicGrid, rememberLastTopic } from './book-topic-grid';
 import { ApiFeedback } from './api-feedback';
 import { useApiResource } from './use-api-resource';
 import { usePreferences } from './preferences-provider';
 import { useProgress } from './progress-provider';
 import { TopicStudy } from './topic-study';
 import { EmptyState } from './ui/empty-state';
+import { CatalogSkeleton, StudySkeleton } from './ui/loading-skeleton';
 import { PageContainer } from './ui/page-container';
+import { vocabularyProgressChangedEvent } from '../lib/vocabulary-progress-events';
 import { UiPageTitle, UiText } from './ui-text';
 
 export function VocabularyBook({ route, unitSlug }: { route: string; unitSlug?: string }) {
@@ -24,9 +27,26 @@ export function VocabularyBook({ route, unitSlug }: { route: string; unitSlug?: 
   const units = useApiResource<ApiUnit[]>(`/books/${encodeURIComponent(slug)}/units`);
   const { user } = useProgress();
   const progress = useApiResource<UnitProgress[]>(user ? `/me/books/${encodeURIComponent(slug)}/progress` : null, true, user?.id);
+  const previousUnit = useRef(unit);
+  useEffect(() => {
+    if (previousUnit.current !== unit && !unit && user) progress.retry();
+    previousUnit.current = unit;
+  }, [unit, user?.id, progress.retry]);
+  useEffect(() => {
+    if (unit || !user) return;
+    const refresh = () => { if (document.visibilityState === 'visible') progress.retry(); };
+    window.addEventListener(vocabularyProgressChangedEvent, refresh);
+    window.addEventListener('pageshow', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.removeEventListener(vocabularyProgressChangedEvent, refresh);
+      window.removeEventListener('pageshow', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [unit, user?.id, progress.retry]);
   const { preferences } = usePreferences();
   const en = preferences.language === 'en';
-  if (!book.data || !units.data) return <PageContainer><ApiFeedback error={book.error ?? units.error} retry={() => { book.retry(); units.retry(); }} /></PageContainer>;
+  if (!book.data || !units.data) return <PageContainer className="@container min-h-[70dvh] py-[clamp(0.8rem,3vw,2.25rem)]"><ApiFeedback error={book.error ?? units.error} retry={() => { book.retry(); units.retry(); }} loading={unit ? <StudySkeleton /> : <CatalogSkeleton count={book.data?.topicCount} />} /></PageContainer>;
   const selected = unit ? units.data.find(item => item.slug === unit) : undefined;
   if (unit && selected) return <ApiTopic key={selected.id} book={book.data} unit={selected} />;
   const bookName = { name: `${book.data.collection.toUpperCase()} ${book.data.level}` };
@@ -59,7 +79,7 @@ export function VocabularyBook({ route, unitSlug }: { route: string; unitSlug?: 
     {unit && !selected && <p role="alert">{en ? 'This topic could not be found in this book.' : 'Không tìm thấy chủ đề trong sách này.'}</p>}
     {progress.error && <ApiFeedback error={progress.error} retry={progress.retry} />}
     {!units.data.length ? <EmptyState title={en ? 'No topics yet' : 'Chưa có chủ đề'} description={en ? 'Content is being prepared for this book.' : 'Nội dung sách đang được chuẩn bị.'} /> :
-      <BookTopicGrid bookHref={`/tu-vung/${route}/`} items={units.data.map(item => ({
+      <BookTopicGrid bookHref={`/tu-vung/${bookRoute(book.data.slug)}/`} items={units.data.map(item => ({
         route: item.slug, slug: item.id, cover: item.coverUrl || '/brand/tom-toeic-avatar-stylized.webp', title: item.title, englishTitle: item.title,
         wordCount: item.wordCount, href: unitHref(slug, item.slug),
         percent: user ? (progress.data ? (item.wordCount ? Math.round(100 * (progress.data.find(p => p.unitId === item.id)?.knownCount ?? 0) / item.wordCount) : 0) : undefined) : undefined,
@@ -69,13 +89,23 @@ export function VocabularyBook({ route, unitSlug }: { route: string; unitSlug?: 
 }
 
 function ApiTopic({ book, unit }: { book: ApiBook; unit: ApiUnit }) {
+  const [distractorPool,setDistractorPool]=useState<DistractorWord[]>([]);
+  const [distractorPoolLoading,setDistractorPoolLoading]=useState(true);
   const { preferences } = usePreferences();
   const en = preferences.language === 'en';
   const [state, setState] = useState<{ topic?: Topic; error?: Error }>({});
   const [retry, setRetry] = useState(0);
+  const href = `/tu-vung/${bookRoute(book.slug)}/`;
+  useEffect(() => {
+    rememberLastTopic(href, unit.slug);
+  }, [href, unit.slug]);
   useEffect(() => {
     const controller = new AbortController();
     setState({});
+    setDistractorPool([]);setDistractorPoolLoading(true);
+    // Optional enrichment never blocks the topic, and is frozen when a quiz starts.
+    void vocabularyRequest<DistractorWord[]>(`/books/${encodeURIComponent(book.slug)}/units/${encodeURIComponent(unit.slug)}/distractor-pool`, { signal: controller.signal })
+      .then(pool => { if (!controller.signal.aborted) setDistractorPool(parseDistractorPool(pool)); }).catch(() => {}).finally(()=>{if(!controller.signal.aborted)setDistractorPoolLoading(false);});
     allWords(`/books/${encodeURIComponent(book.slug)}/units/${encodeURIComponent(unit.slug)}/words`, { signal: controller.signal })
       .then(words => { if (!controller.signal.aborted) setState({ topic: {
         slug: unit.id, unitId: unit.id, title: unit.title, description: '', en: { title: unit.title, description: '' },
@@ -84,8 +114,7 @@ function ApiTopic({ book, unit }: { book: ApiBook; unit: ApiUnit }) {
       .catch(error => { if (!controller.signal.aborted) setState({ error }); });
     return () => controller.abort();
   }, [book.slug, unit.id, unit.slug, unit.title, retry]);
-  const href = `/tu-vung/${bookRoute(book.slug)}/`;
-  if (!state.topic) return <PageContainer><ApiFeedback error={state.error} retry={() => setRetry(value => value + 1)} /></PageContainer>;
+  if (!state.topic) return <PageContainer className="@container max-w-[64rem] min-h-[70dvh] py-5"><ApiFeedback error={state.error} retry={() => setRetry(value => value + 1)} loading={<StudySkeleton />} /></PageContainer>;
   if (!state.topic.words.length) return <PageContainer className="py-6"><Link href={href} className="text-link underline">{en ? 'Back to book' : 'Về cuốn sách'}</Link><EmptyState className="mt-5" title={unit.title} description={en ? 'No words have been added to this topic yet.' : 'Chủ đề này chưa được nhập từ vựng.'} /></PageContainer>;
-  return <TopicStudy topic={state.topic} cover={unit.coverUrl || '/brand/tom-toeic-avatar-stylized.webp'} bookHref={href} level={`${book.collection.toUpperCase()} ${book.level}`} />;
+  return <TopicStudy distractorPoolLoading={distractorPoolLoading} distractorPool={distractorPool} topic={state.topic} cover={unit.coverUrl || '/brand/tom-toeic-avatar-stylized.webp'} bookHref={href} level={`${book.collection.toUpperCase()} ${book.level}`} />;
 }

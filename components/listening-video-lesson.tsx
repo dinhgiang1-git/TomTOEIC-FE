@@ -1,5 +1,7 @@
 'use client';
 
+import { StableContent } from './ui/stable-content';
+
 import Link from 'next/link';
 import { ArrowLeft, ExternalLink, Pause, Play, Repeat2, RotateCcw, Save } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -13,6 +15,7 @@ import { VideoCuePractice } from './study/video-cue-practice';
 import { usePreferences } from './preferences-provider';
 import { useProgress } from './progress-provider';
 import { ApiFeedback } from './api-feedback';
+import { MediaLessonSkeleton } from './ui/loading-skeleton';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { ProgressBar } from './ui/progress-bar';
@@ -25,7 +28,7 @@ export function ListeningVideoLesson({ id }: { id: string }) {
   const { preferences } = usePreferences();
   const en = preferences.language === 'en';
   const back = <Link href="/luyen-nghe/" className="mb-5 inline-flex items-center gap-2 text-ui text-link underline underline-offset-4"><ArrowLeft size={16} aria-hidden="true" />{en ? 'Video library' : 'Thư viện video'}</Link>;
-  return <>{back}{!resource.data || !ready ? <ApiFeedback error={resource.error} retry={resource.retry} /> : <VideoWorkspace key={id + ':' + resource.data.contentVersion + ':' + (user?.id ?? 'guest')} video={resource.data} owner={user?.id ?? 'guest'} account={Boolean(user)} en={en} />}</>;
+  return <>{back}{!resource.data || !ready ? <ApiFeedback error={resource.error} retry={resource.retry} loading={<MediaLessonSkeleton />} /> : <VideoWorkspace key={id + ':' + resource.data.contentVersion + ':' + (user?.id ?? 'guest')} video={resource.data} owner={user?.id ?? 'guest'} account={Boolean(user)} en={en} />}</>;
 }
 function VideoWorkspace({ video, owner, account, en }: { video: ListeningVideoDetail; owner: string; account: boolean; en: boolean }) {
   usePageTitle(video.title);
@@ -138,7 +141,7 @@ function VideoWorkspace({ video, owner, account, en }: { video: ListeningVideoDe
         <SegmentedControl activeIndex={modes.findIndex(item => item.id === mode)} count={modes.length} role="group" aria-label={t('Cách luyện video', 'Video practice mode')} className="w-full">
           {modes.map(item => <button key={item.id} type="button" aria-pressed={mode === item.id} className={cx(segmentButtonClass, 'min-h-12 px-2 py-2 text-ui', mode === item.id && 'text-action-ink')} onClick={() => { player.current?.pause(); setMode(item.id); if (item.id === 'dictation' && cue) chooseCue(cueIndex); }}>{item.name}</button>)}
         </SegmentedControl>
-        <div className="min-h-[24rem]">
+        <StableContent className="min-h-[24rem]">
           {mode === 'shadow' ? <ListeningRecorder key="video-recorder" en={en} beforeRecord={() => player.current?.pause()} />
             : mode === 'dictation' && cue ? <VideoCuePractice key={cue.id} video={video} cueId={cue.id} en={en} />
             : mode === 'notes' ? <Card padding="md" className="grid gap-3">
@@ -155,7 +158,7 @@ function VideoWorkspace({ video, owner, account, en }: { video: ListeningVideoDe
               </ol>
               {!video.capabilities.timedTranscript && <p className="m-0 border-t border-line pt-3 text-ui text-ink-muted">{t('Bài này luyện bằng đoạn A–B tự chọn. Phụ đề theo câu đang được biên tập.', 'Practise with your own A–B range. Sentence-timed captions are being prepared.')}</p>}
             </Card>}
-        </div>
+        </StableContent>
         {timed && <div className="grid min-w-0 gap-3 rounded-card border border-line bg-surface p-4">
           <div className="flex items-center justify-between gap-2 text-ui"><strong>{t('Các câu trong bài', 'Lesson sentences')}</strong><span>{cueIndex + 1}/{video.cues.length}</span></div>
           <ProgressBar value={cueIndex + 1} max={video.cues.length} aria-label={t('Câu đang luyện', 'Current sentence')} />

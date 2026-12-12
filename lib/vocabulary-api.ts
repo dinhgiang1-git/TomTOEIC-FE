@@ -2,6 +2,7 @@
 
 import { apiUrl, auth } from './auth';
 import { notifyReviewsChanged } from './review-events';
+import { notifyVocabularyProgressChanged } from './vocabulary-progress-events';
 import type { Word } from './content';
 
 export type ApiBook = { id: string; slug: string; title: string; level: string; collection: string; coverUrl?: string; premium: boolean; topicCount: number; wordCount: number };
@@ -10,6 +11,7 @@ export type ApiUnit = { id: string; bookId: string; slug: string; title: string;
 export type ApiWord = { id: string; term: string; meaning: string; part?: string; ipa?: string; example?: string; translation?: string; imageUrl?: string; additionalMeanings: NonNullable<Word['additionalMeanings']>; audio: NonNullable<Word['audio']> };
 export type ApiPage<T> = { items: T[]; page: number; size: number; total: number };
 export type WordState = { unitId: string; wordId: string; known: boolean; flagged: boolean; updatedAt: string };
+export type BookProgress = { bookId:string; bookSlug:string; wordCount:number; knownCount:number; flaggedCount:number; topicCount:number; completedTopicCount:number };
 export type UnitProgress = { unitId: string; wordCount: number; knownCount: number; flaggedCount: number };
 export type ApiNotebook = { id: string; title: string; description?: string; wordCount: number };
 export type WordInput = Pick<Word, 'term' | 'meaning' | 'ipa' | 'part' | 'example' | 'translation'>;
@@ -30,7 +32,7 @@ export async function vocabularyRequest<T>(path: string, options: { private?: bo
     throw new ApiError(response.status, problem?.detail || `Không tải được dữ liệu (${response.status}).`);
   }
   const result = response.status === 204 ? undefined as T : await response.json() as T;
-  if (options.private && options.method === 'PUT' && /^\/me\/units\/[^/]+\/words\/[^/]+\/state$/.test(path)) notifyReviewsChanged();
+  if (options.private && options.method === 'PUT' && /^\/me\/units\/[^/]+\/words\/[^/]+\/state$/.test(path)) { notifyReviewsChanged(); notifyVocabularyProgressChanged(); }
   return result;
 }
 

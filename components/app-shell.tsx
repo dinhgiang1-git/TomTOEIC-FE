@@ -1,6 +1,6 @@
 'use client';
 
-import { AudioLines, BookMarked, BookOpen, BookOpenText, ChevronDown, ClipboardList, Compass, Construction, Crown, Headphones, Layers, LogIn, Menu, Mic, NotebookPen, RotateCcw, Settings, Swords, Trophy, X } from 'lucide-react';
+import { AudioLines, BookMarked, BookOpen, BookOpenText, Briefcase, ChevronDown, ClipboardList, Compass, Crown, Headphones, Layers, LogIn, Menu, Mic, NotebookPen, PenLine, RotateCcw, Settings, Trophy, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -15,20 +15,18 @@ import { useDueReviewCount } from './study/use-due-review-count';
 import { SupportChat } from './support-chat';
 import { Button } from './ui/button';
 import { IconButton } from './ui/icon-button';
-import { PageContainer } from './ui/page-container';
-import { usePageTitle } from './ui-text';
 
 const navItems = [
   { href: '/', label: 'Trang chủ', icon: Compass },
-  { href: '/lo-trinh/', label: 'Lộ trình học', icon: BookOpen, inDevelopment: false },
+  { href: '/lo-trinh/', label: 'Lộ trình học', icon: BookOpen },
   { href: '/so-tay-tu-vung/', label: 'Sổ tay từ vựng', icon: NotebookPen },
   { href: '/ngu-phap/', label: 'Ngữ pháp', icon: BookOpenText },
   { href: '/luyen-nghe/', label: 'Shadowing & Dictation', icon: Headphones },
   { href: '/on-tap/', label: 'Ôn tập', icon: RotateCcw },
   { href: '/thi-thu/', label: 'Thi thử', icon: ClipboardList },
-  { href: '/luyen-viet/', label: 'Luyện viết', icon: NotebookPen },
+  { href: '/luyen-viet/', label: 'Luyện viết', icon: PenLine },
   { href: '/luyen-noi/', label: 'Luyện nói', icon: Mic },
-  { href: '/dau-truong/', label: 'Đấu trường', icon: Swords },
+  { href: '/tomwork/', label: 'TomWork', icon: Briefcase },
   { href: '/bang-xep-hang/', label: 'Bảng xếp hạng', icon: Trophy },
   { href: '/nang-cap/', label: 'Nâng cấp', icon: Crown },
   { href: '/cai-dat/', label: 'Cài đặt', icon: Settings },
@@ -37,7 +35,6 @@ const navItems = [
 export function AppShell({ children, footer }: { children: ReactNode; footer: ReactNode }) {
   const pathname = usePathname();
   const currentHref = pathname.endsWith('/') ? pathname : `${pathname}/`;
-  const developmentPage = navItems.find(item => item.inDevelopment && item.href === currentHref);
   const { user, storageError } = useProgress();
   const dueReviews = useDueReviewCount(user?.id);
   const showLogin = useAuthModal();
@@ -52,13 +49,11 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
     '/thi-thu/': preferences.language === 'en' ? 'Practice tests' : 'Thi thử',
     '/luyen-viet/': preferences.language === 'en' ? 'Writing practice' : 'Luyện viết',
     '/luyen-noi/': preferences.language === 'en' ? 'Speaking coach' : 'Luyện nói',
-    '/dau-truong/': preferences.language === 'en' ? 'Growth arena' : 'Đấu trường',
+    '/tomwork/': preferences.language === 'en' ? 'TomWork' : 'TomWork',
     '/on-tap/': preferences.language === 'en' ? 'Review' : 'Ôn tập',
     '/nang-cap/': preferences.language === 'en' ? 'Upgrade' : 'Nâng cấp',
     '/bang-xep-hang/': preferences.language === 'en' ? 'Leaderboard' : 'Bảng xếp hạng',
   };
-  const developmentTitle = developmentPage ? navLabels[developmentPage.href] : undefined;
-  usePageTitle(developmentTitle);
   const [notebookOpen, setNotebookOpen] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
@@ -189,12 +184,12 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
             <Link
               key={href}
               href={href}
-              className={navLinkClass}
+              className={href === '/nang-cap/' ? 'nav-upgrade flex min-h-11 items-center gap-3 rounded-control border-2 px-[0.65rem] py-[0.48rem] no-underline' : navLinkClass}
               aria-current={isActive(href) ? (pathname.startsWith('/bai-hoc/') ? 'location' : 'page') : undefined}
               onClick={closeMenu}
             >
               <Icon size={20} aria-hidden="true" className="flex-none" />
-              <span>{navLabels[href] ?? label}</span>
+              <span className={href === '/nang-cap/' ? 'nav-upgrade-label' : undefined}>{navLabels[href] ?? label}</span>
               {href === '/on-tap/' && dueReviews !== undefined && dueReviews > 0 && <span className="ml-auto min-w-6 rounded-control bg-accent px-1.5 py-0.5 text-center text-caption font-semibold text-accent-ink" aria-label={preferences.language === 'en' ? `${dueReviews} words due` : `${dueReviews} từ đến hạn`}>{dueReviews > 99 ? '99+' : dueReviews}</span>}
             </Link>
           ),
@@ -273,30 +268,8 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
               {ui('localProgressError')}
             </p>
           )}
-          {developmentPage ? (
-            <PageContainer
-              as="section"
-              data-page="development"
-              aria-labelledby="development-page-title"
-              className="grid min-h-[14rem] w-full flex-1 place-items-center py-6 text-center"
-            >
-              <div>
-                <h1
-                  id="development-page-title"
-                  className="m-0 font-ui text-[clamp(1.75rem,3.8vw,2.75rem)] font-bold leading-[1.15]"
-                >
-                  {navLabels[developmentPage.href] ?? developmentPage.label}
-                </h1>
-                <p className="mt-3 mb-0 inline-flex items-center gap-[0.45rem] rounded-[0.55rem] border border-dashed border-link bg-accent px-[0.7rem] py-[0.32rem] font-bold text-link">
-                  <Construction size={19} aria-hidden="true" />
-                  {ui('inDevelopment')}
-                </p>
-              </div>
-            </PageContainer>
-          ) : (
-            children
-          )}
-          {(pathname === '/' || pathname.startsWith('/tai-khoan') || pathname.startsWith('/so-tay-tu-vung') || pathname.startsWith('/ngu-phap/') || pathname.startsWith('/luyen-nghe') || pathname.startsWith('/lo-trinh') || pathname.startsWith('/kiem-tra-dau-vao') || pathname.startsWith('/thi-thu') || pathname.startsWith('/luyen-viet') || pathname.startsWith('/luyen-noi') || pathname.startsWith('/dau-truong') || pathname.startsWith('/on-tap') || pathname.startsWith('/bang-xep-hang') || pathname.startsWith('/nang-cap') || pathname === '/tu-vung' || pathname.startsWith('/tu-vung/') || developmentPage) && footer}
+          {children}
+          {(pathname === '/' || pathname.startsWith('/tai-khoan') || pathname.startsWith('/so-tay-tu-vung') || pathname.startsWith('/ngu-phap') || pathname.startsWith('/luyen-nghe') || pathname.startsWith('/lo-trinh') || pathname.startsWith('/kiem-tra-dau-vao') || pathname.startsWith('/thi-thu') || pathname.startsWith('/luyen-viet') || pathname.startsWith('/luyen-noi') || pathname.startsWith('/tomwork') || pathname.startsWith('/on-tap') || pathname.startsWith('/bang-xep-hang') || pathname.startsWith('/nang-cap') || pathname === '/tu-vung' || pathname.startsWith('/tu-vung/')) && footer}
         </main>
       </div>
       <SupportChat key={user?.id ?? 'guest'} userId={user?.id} />

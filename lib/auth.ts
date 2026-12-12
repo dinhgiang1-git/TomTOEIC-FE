@@ -1,5 +1,7 @@
 'use client';
 
+import { resolveApiOrigin } from './api-origin';
+
 export type AuthUser = { id: string; email: string; displayName: string; avatarUrl?: string | null; role: 'USER' | 'ADMIN' };
 export type AdminOverview = {
   accounts: { total: number; newThisWeek: number; google: number; deactivated: number };
@@ -7,7 +9,7 @@ export type AdminOverview = {
   recent: { id: string; displayName: string; email: string; role: AuthUser['role']; createdAt: string; status: 'ACTIVE' | 'DEACTIVATED' }[];
 };
 type Tokens = { accessToken: string; expiresIn: number; user: AuthUser };
-export const apiUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:2929').replace(/\/$/, '');
+export const apiUrl = resolveApiOrigin(process.env.NEXT_PUBLIC_API_URL, process.env.NODE_ENV, typeof window === 'undefined' ? undefined : window.location);
 type AuthProviders = { googleEnabled: boolean; googleClientId: string };
 let accessToken: string | null = null;
 let refreshRequest: Promise<AuthUser | null> | null = null;

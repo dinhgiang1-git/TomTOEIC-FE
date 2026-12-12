@@ -1,32 +1,39 @@
 'use client';
 
+import { StableContent } from './ui/stable-content';
+
 import Link from 'next/link';
 import { ArrowRight, Play, Search, Video } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { videoHref, type ListeningVideoPage } from '../lib/listening-video-api';
 import { useListeningResource } from './study/use-listening-resource';
 import { usePreferences } from './preferences-provider';
 import { ApiFeedback } from './api-feedback';
+import { ReturnHighlight, useRememberedListState } from './return-highlight';
+import { ListSkeleton } from './ui/loading-skeleton';
 import { Button } from './ui/button';
 
 export function ListeningVideoCatalog() {
   const { preferences } = usePreferences();
   const en = preferences.language === 'en';
   const t = (vi: string, english: string) => en ? english : vi;
-  const [query, setQuery] = useState('');
-  const [search, setSearch] = useState('');
-  const [level, setLevel] = useState('');
-  const [page, setPage] = useState(0);
+  const [view, setView, viewReady] = useRememberedListState('listening-videos', { query: '', search: '', level: '', page: 0 });
+  const { query, search, level, page } = view;
+  const setQuery = (query: string) => setView(value => ({ ...value, query }));
+  const setSearch = (search: string) => setView(value => ({ ...value, search }));
+  const setLevel = (level: string) => setView(value => ({ ...value, level }));
+  const setPage = (page: number | ((previous: number) => number)) => setView(value => ({ ...value, page: typeof page === 'function' ? page(value.page) : page }));
   useEffect(() => {
+    if (!viewReady || query.trim() === search) return;
     const timer = setTimeout(() => { setSearch(query.trim()); setPage(0); }, 300);
     return () => clearTimeout(timer);
-  }, [query]);
+  }, [query, search, viewReady]);
   const params = new URLSearchParams({ page: String(page), size: '12', ...(search ? { q: search } : {}), ...(level ? { level } : {}) });
-  const videos = useListeningResource<ListeningVideoPage>('/videos?' + params);
-  return <section className="grid min-w-0 gap-5" aria-labelledby="youtube-library-title">
+  const videos = useListeningResource<ListeningVideoPage>(viewReady ? '/videos?' + params : null);
+  return <ReturnHighlight as="section" scope="listening-videos" className="grid min-w-0 gap-5" aria-labelledby="youtube-library-title">
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <div><h2 id="youtube-library-title" className="m-0 text-section font-bold">{t('Học qua những video quen thuộc', 'Learn through familiar videos')}</h2><p className="mb-0 mt-2 text-ui text-ink-muted">{t('Bắt đầu với hội thoại chậm, rõ từ VOA Learning English.', 'Start with clear, slower conversations from VOA Learning English.')}</p></div>
-      {videos.data && <span className="text-ui text-ink-muted">{videos.data.total} video</span>}
+      <span className="min-h-6 text-ui text-ink-muted">{videos.data ? `${videos.data.total} video` : '\u00A0'}</span>
     </div>
     <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
       <label className="flex min-h-11 items-center gap-2 rounded-control border border-line bg-surface px-3">
@@ -38,13 +45,14 @@ export function ListeningVideoCatalog() {
         {['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map(value => <option key={value}>{value}</option>)}
       </select>
     </div>
-    {!videos.data ? <ApiFeedback error={videos.error} retry={videos.retry} /> : !videos.data.items.length ? <div className="rounded-card border border-line bg-surface p-6">
+    <StableContent pending={!videos.data && !videos.error} contentClassName="grid gap-5" label={t('Đang cập nhật video…', 'Updating videos…')}>
+    {!videos.data ? <ApiFeedback error={videos.error} retry={videos.retry} loading={<ListSkeleton kind="media" />} /> : !videos.data.items.length ? <div className="rounded-card border border-line bg-surface p-6">
       <p className="mt-0">{t('Chưa có video phù hợp với bộ lọc này.', 'No videos match these filters yet.')}</p>
       <Button size="sm" onClick={() => { setQuery(''); setSearch(''); setLevel(''); setPage(0); }}>{t('Xóa bộ lọc', 'Clear filters')}</Button>
     </div> : <>
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {videos.data.items.map(video => <div className="notebook-card-hit" key={video.id}>
-          <Link href={videoHref(video.id)} className="notebook-card group flex h-full min-w-0 flex-col overflow-hidden rounded-card border-2 border-edge bg-surface text-ink no-underline shadow-card focus-visible:outline-2 focus-visible:outline-link focus-visible:outline-offset-4">
+          <Link data-return-card={video.id} href={videoHref(video.id)} className="return-highlight-card notebook-card group flex h-full min-w-0 flex-col overflow-hidden rounded-card border-2 border-edge bg-surface text-ink no-underline shadow-card focus-visible:outline-2 focus-visible:outline-link focus-visible:outline-offset-4">
             <div className="relative isolate grid aspect-video place-items-center overflow-hidden border-b border-line bg-surface-muted">
               <Video size={36} className="absolute text-ink-muted" aria-hidden="true" />
               <img src={video.thumbnailUrl} alt="" loading="lazy" width={480} height={360} referrerPolicy="strict-origin-when-cross-origin" className="relative h-full w-full object-cover" onError={event => { event.currentTarget.hidden = true; }} />
@@ -67,5 +75,6 @@ export function ListeningVideoCatalog() {
         <Button size="sm" disabled={(page + 1) * videos.data.size >= videos.data.total} onClick={() => setPage(value => value + 1)}>{t('Tiếp', 'Next')}</Button>
       </nav>}
     </>}
-  </section>;
+    </StableContent>
+  </ReturnHighlight>;
 }

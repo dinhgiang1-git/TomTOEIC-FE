@@ -1,21 +1,28 @@
 'use client';
 
 import Image from 'next/image';
-import { LockKeyhole, UserRound } from 'lucide-react';
+import Link from 'next/link';
+import { Crown, LockKeyhole, UserRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { auth } from '../lib/auth';
+import { formatBillingDate, tierLabel } from '../lib/billing-api';
 import { authErrorKey, type InterfaceKey } from '../lib/interface-copy';
 import { cx } from '../lib/ui-variants';
 import { useAuthModal } from './auth-modal';
+import { useEntitlement } from './use-entitlement';
 import { usePreferences } from './preferences-provider';
 import { useProgress } from './progress-provider';
 import { LearningSummaryPanel } from './learning-summary';
+import { Badge } from './ui/badge';
+import { PanelSkeleton, StatsSkeleton } from './ui/loading-skeleton';
 import { Button } from './ui/button';
 import { EmptyState } from './ui/empty-state';
 
 export function Account() {
-  const { t, ui } = usePreferences();
+  const { t, ui, preferences } = usePreferences();
   const { user, ready } = useProgress();
+  const entitlement = useEntitlement(user?.id);
+  const en = preferences.language === 'en';
   const showLogin = useAuthModal();
   const [sending, setSending] = useState(false);
   const [passwordMessage, setPasswordMessage] = useState<InterfaceKey | null>(null);
@@ -51,7 +58,7 @@ export function Account() {
     }
   }
 
-  if (!ready) return <p role="status">{t.loading}</p>;
+  if (!ready) return <div className="grid gap-5"><PanelSkeleton label={t.loading} /><StatsSkeleton label={t.loading} /></div>;
   if (!user) {
     return (
       <EmptyState
@@ -98,8 +105,27 @@ export function Account() {
             onError={() => setFailedAvatar(avatar)}
           />
           <div className="min-w-0">
-            <h3 className="m-0 text-[1.3rem] [overflow-wrap:anywhere]">{user.displayName}</h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="m-0 text-[1.3rem] [overflow-wrap:anywhere]">{user.displayName}</h3>
+              {entitlement && (
+                <Badge tone={entitlement.tier === 'INTENSIVE' ? 'success' : entitlement.tier === 'PRO' ? 'accent' : 'neutral'} size="md">
+                  {entitlement.tier !== 'FREE' && <Crown size={14} aria-hidden="true" />}
+                  {tierLabel(entitlement.tier, en)}
+                </Badge>
+              )}
+            </div>
             <p className="mt-[0.2rem] mb-0 text-[var(--account-muted)] [overflow-wrap:anywhere]">{user.email}</p>
+            {entitlement && (
+              <p className="mt-1.5 mb-0 text-caption text-[var(--account-muted)]">
+                {entitlement.activeUntil
+                  ? (en ? 'Active until ' : 'Hiệu lực đến ') + formatBillingDate(entitlement.activeUntil, en)
+                  : (en ? `${entitlement.aiDailyLimit} AI turns/day` : `${entitlement.aiDailyLimit} lượt AI/ngày`)}
+                {' · '}
+                <Link href="/nang-cap/" className="font-semibold text-link underline underline-offset-4">
+                  {entitlement.tier === 'FREE' ? (en ? 'Upgrade' : 'Nâng cấp gói') : (en ? 'Manage plan' : 'Quản lý gói')}
+                </Link>
+              </p>
+            )}
           </div>
         </div>
       </section>

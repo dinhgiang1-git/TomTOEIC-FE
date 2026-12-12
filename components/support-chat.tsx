@@ -204,7 +204,7 @@ export function SupportChat({ userId }: { userId?: string }) {
             if (event.key === 'Escape') close();
           }}
           className={cx(
-            'absolute right-0 bottom-[calc(100%+0.65rem)] grid grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-[0.85rem] border border-edge bg-surface shadow-card',
+            'sketch-surface absolute right-0 bottom-[calc(100%+0.65rem)] grid grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-[0.85rem] border-2 border-edge bg-surface shadow-card dark:border-edge/85',
             expanded
               ? 'h-[min(43rem,calc(100dvh-var(--chat-bottom)-4.5rem))] w-[min(38rem,calc(100vw-var(--chat-right)-0.85rem))]'
               : 'h-[min(31rem,calc(100dvh-var(--chat-bottom)-4.5rem))] w-[min(24rem,calc(100vw-var(--chat-right)-0.85rem))]',

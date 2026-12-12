@@ -1,6 +1,7 @@
+import { RouteSkeleton } from '../../../components/ui/loading-skeleton';
 import { Suspense } from 'react';
 import { ExamPractice } from '../../../components/exam-practice';
 
 export default function Page() {
-  return <Suspense fallback={<p role="status">Đang tải…</p>}><ExamPractice /></Suspense>;
+  return <Suspense fallback={<RouteSkeleton kind="exam" />}><ExamPractice /></Suspense>;
 }

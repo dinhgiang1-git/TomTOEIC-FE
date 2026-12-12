@@ -102,8 +102,12 @@ test('CMS editing retains optimistic version without copying server-owned fields
   assert.equal(value.expectedVersion, 7); assert.equal(value.id, undefined); assert.equal(value.createdAt, undefined);
 });
 test('word counts handle contractions, hyphenation and punctuation without grading content', () => {
-  const { countWritingWords } = load('components/study/writing-editor.tsx');
+  const { countWritingWords, writingWordRangeStatus } = load('components/study/writing-editor.tsx');
   assert.equal(countWritingWords("I’m writing a follow-up email."), 5); assert.equal(countWritingWords('  ... — !  '), 0); assert.equal(countWritingWords('One\n\ntwo'), 2);
+  assert.equal(writingWordRangeStatus(10, 50, 150), 'UNDER');
+  assert.equal(writingWordRangeStatus(80, 50, 150), 'IN_RANGE');
+  assert.equal(writingWordRangeStatus(180, 50, 150), 'OVER');
+  assert.equal(writingWordRangeStatus(10, 0, 0), null);
 });
 
 test('empty server draft at expiry is a validation failure, preserving local text without an infinite retry state', async () => {

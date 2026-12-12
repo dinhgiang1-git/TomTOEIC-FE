@@ -2,10 +2,11 @@
 
 import { Check, RotateCcw, X } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
-import { getQuestions, getScore, topicCopy, topics, type Topic } from '../lib/content';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { getQuestions, migrateLegacyAnswers, topicCopy, topics, type Topic } from '../lib/content';
 import { firstLesson, type Lesson } from '../lib/progress';
 import { cx } from '../lib/ui-variants';
+import { ChoiceUnavailable } from './study/choice-unavailable';
 import { formatPartOfSpeech } from '../lib/vocabulary';
 import { usePreferences } from './preferences-provider';
 import { useProgress } from './progress-provider';
@@ -26,8 +27,12 @@ export function LessonView({ topic, book }: { topic: Topic; book?: { href: strin
   const [needsAnswer, setNeedsAnswer] = useState(false);
   const stepTitle = useRef<HTMLHeadingElement>(null);
   const moveFocus = useRef(false);
-  const saved = progress.lessons[topic.slug]?.value ?? firstLesson;
-  const questions = getQuestions(topic);
+  const rawSaved = progress.lessons[topic.slug]?.value ?? firstLesson;
+  const questions = useMemo(() => getQuestions(topic, rawSaved.quizSeed), [topic, rawSaved.quizSeed]);
+  const saved = rawSaved.quizSeed ? rawSaved : { ...rawSaved, quizSeed: topic.slug,
+    answers: migrateLegacyAnswers(topic, rawSaved.answers, questions),
+    completed: rawSaved.completed ? migrateLegacyAnswers(topic, rawSaved.completed, questions) : undefined };
+
   const state = {
     ...saved,
     card: Math.min(saved.card, topic.words.length - 1),
@@ -54,16 +59,17 @@ export function LessonView({ topic, book }: { topic: Topic; book?: { href: strin
   }
 
   function beginQuiz(reset = false) {
-    navigate(reset ? { stage: 'quiz', question: 0, answers: {} } : { stage: 'quiz' });
+    navigate(reset || !rawSaved.quizSeed || !Object.keys(saved.answers).length ? { stage: 'quiz', quizSeed: `${Date.now()}:${Math.random()}`, question: 0, answers: {} } : { stage: 'quiz' });
   }
 
   function selectAnswer(index: number) {
+    if(question.fallback)return;
     setNeedsAnswer(false);
     saveLesson(topic.slug, { ...state, answers: { ...state.answers, [question.id]: index } });
   }
 
   function advanceQuiz() {
-    const unanswered = questions.findIndex(item => state.answers[item.id] === undefined);
+    const unanswered = questions.findIndex(item => !item.fallback && state.answers[item.id] === undefined);
     if (state.question < questions.length - 1) {
       navigate({ question: state.question + 1 });
     } else if (unanswered >= 0) {
@@ -202,8 +208,8 @@ export function LessonView({ topic, book }: { topic: Topic; book?: { href: strin
                 {ui('question', { current: state.question + 1, total: questions.length })}
               </h2>
               <ProgressBar
-                value={questions.filter(item => state.answers[item.id] !== undefined).length}
-                max={questions.length}
+                value={questions.filter(item => !item.fallback && state.answers[item.id] !== undefined).length}
+                max={questions.filter(item=>!item.fallback).length}
                 aria-label={ui('answered')}
                 className="mt-[0.55rem] mb-[1.3rem]"
               />
@@ -220,6 +226,7 @@ export function LessonView({ topic, book }: { topic: Topic; book?: { href: strin
                     <strong className="block text-[1.16rem]">{ui('meaningQuestion', { term: question.word.term })}</strong>
                   )}
                 </legend>
+                {question.fallback&&<ChoiceUnavailable en={preferences.language==='en'} hasNext={state.question<questions.length-1} onSkip={advanceQuiz} onSwitch={()=>navigate({stage:'cards',card:state.question})} switchLabel={ui('returnToCards')}/>}
                 {question.options.map((option, index) => (
                   <label
                     className="flex min-h-12 cursor-pointer items-center gap-[0.73rem] rounded-control border border-edge px-[0.82rem] py-[0.57rem] hover:bg-surface-muted has-[input:checked]:bg-surface-muted"
@@ -266,8 +273,8 @@ export function LessonView({ topic, book }: { topic: Topic; book?: { href: strin
                   {ui('lessonResults')}
                 </h2>
                 <p className="mt-2 mb-[0.15rem] font-reading text-[4.4rem] font-bold leading-[1.1] text-link">
-                  {getScore(topic, results)}
-                  <span className="text-[0.6em] text-ink-muted">/{questions.length}</span>
+                  {questions.filter(item => !item.fallback && results[item.id] === item.correctIndex).length}
+                  <span className="text-[0.6em] text-ink-muted">/{questions.filter(item=>!item.fallback).length}</span>
                 </p>
                 <p className="m-0 text-ink-muted">{ui('correctAnswers')}</p>
                 <div className="mt-[0.85rem] flex flex-wrap items-center justify-center gap-[0.65rem]">
@@ -290,7 +297,7 @@ export function LessonView({ topic, book }: { topic: Topic; book?: { href: strin
               </h2>
               <ol className="mt-[0.65rem] mb-0 list-decimal pl-[1.65rem]">
                 {questions.map(item => {
-                  const right = results[item.id] === item.correctIndex;
+                  const right = !item.fallback && results[item.id] === item.correctIndex;
                   return (
                     <li key={item.id} className="border-b border-line pt-[0.88rem] pr-[0.15rem] pb-4 pl-[0.55rem]">
                       <div className="flex items-center gap-[0.72rem]">
@@ -301,14 +308,14 @@ export function LessonView({ topic, book }: { topic: Topic; book?: { href: strin
                           )}
                         >
                           {right ? <Check size={18} aria-hidden="true" /> : <X size={18} aria-hidden="true" />}
-                          {ui(right ? 'correct' : 'incorrect')}
+                          {item.fallback ? (preferences.language==='en'?'Not enough answer choices':'Chưa đủ lựa chọn') : ui(right ? 'correct' : 'incorrect')}
                         </span>
                         <strong lang="en">{item.word.term}</strong>
                       </div>
                       <p className="my-1" lang={item.fill ? 'en' : undefined}>
                         {item.fill ? item.prompt : ui('meaningQuestion', { term: item.word.term })}
                       </p>
-                      {!right && (
+                      {!right && !item.fallback && (
                         <p className="my-1">
                           {ui('youChose')} <strong>{item.options[results[item.id]] ?? ui('unanswered')}</strong>.
                         </p>

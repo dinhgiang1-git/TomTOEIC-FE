@@ -1,26 +1,28 @@
 'use client';
 
-import { Check, ChevronRight, Lightbulb, RotateCcw, Shuffle, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Check, ChevronRight, Lightbulb, RotateCcw, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAttemptDuration } from './use-attempt-duration';
-import { checkVocabularyForPoints } from '../../lib/leaderboard-api';
+import { vocabularySaveErrorMessage } from '../../lib/vocabulary-save-error';
 import { useProgress } from '../progress-provider';
 import type { Word } from '../../lib/content';
 import { ignoreStudyShortcut, isStudyControl, isStudyTextInput } from '../../lib/study-keyboard';
 import { cx } from '../../lib/ui-variants';
 import { normalizeAnswer } from '../../lib/vocabulary';
 import { usePreferences } from '../preferences-provider';
-import { SpeakButton, playPronunciation, stopPronunciation } from '../speak-button';
+import { SpeakButton, stopPronunciation } from '../speak-button';
 import { Button } from '../ui/button';
-import { StudyScore } from './study-score';
 import { StudyShell } from './study-shell';
+import { useStudyCombo } from './use-study-combo';
+import { ComboPill } from './combo-pill';
+import { AnswerSuccessBurst } from './answer-success-burst';
 import { useAnswerFeedback } from './use-answer-feedback';
 
-const speeds = [0.5, 0.8, 1, 1.5, 2] as const;
+const speeds = [1, 0.8, 0.5, 1.25] as const;
 type Speed = (typeof speeds)[number];
 
 const difficultyTabClass =
-  'relative z-[1] inline-flex min-h-7 items-center justify-center border-0 bg-transparent px-2.5 py-0.5 font-inherit text-caption font-bold leading-[1.25] transition-[color,background-color,transform] duration-240 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--app-focus)] active:scale-[0.97] motion-reduce:transition-none';
+  'relative z-[1] inline-flex min-h-10 items-center justify-center border-0 bg-transparent px-2.5 py-0.5 font-inherit text-caption font-bold leading-[1.25] transition-[color,background-color,transform] duration-240 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--app-focus)] active:scale-[0.97] motion-reduce:transition-none';
 
 function normalizeSentence(value: string) {
   return normalizeAnswer(value.replace(/\p{P}/gu, ''));
@@ -38,24 +40,28 @@ function countHintChars(sentence: string) {
   return count;
 }
 
-export function TopicDictation({ words }: { words: Word[] }) {
+type GradeWord = (word: Word, mode: 'choice' | 'typing' | 'fill' | 'dictation', answer: string, localCorrect: boolean, durationMs?: number) => Promise<boolean | undefined>;
+export function TopicDictation({ words, grade, onReport, onFinish, blocked, saveError, active = true, onBusyChange }: { onBusyChange?: (busy: boolean) => void; active?: boolean; words: Word[]; blocked: boolean; saveError?: Error; grade: GradeWord; onReport: (word: Word, correct: boolean, best?:number) => void; onFinish: () => void }) {
   const { preferences } = usePreferences();
   const label = (vi: string, en: string) => (preferences.language === 'en' ? en : vi);
   const available = words.filter(word => word.example.trim());
-  const [order, setOrder] = useState(() => available.map((_, idx) => idx));
   const [difficulty, setDifficulty] = useState<'easy' | 'hard'>('easy');
   const [position, setPosition] = useState(0);
+  const combo=useStudyCombo();
+  const feedback=useAnswerFeedback();
   const [results, setResults] = useState<Record<number, boolean>>({});
   const [round, setRound] = useState(0);
   const [speed, setSpeed] = useState<Speed>(1);
+  const [busy, setBusy] = useState(false);
+  const handleBusy = useCallback((value: boolean) => { setBusy(value); onBusyChange?.(value); }, [onBusyChange]);
+  const controlsBlocked = blocked || busy;
 
   if (available.length === 0) {
     return <p role="status">{label('Chưa có câu ví dụ để luyện nghe.', 'No example sentences are available yet.')}</p>;
   }
 
   const safePos = Math.min(position, available.length - 1);
-  const wordIndex = order[safePos] ?? 0;
-  const word = available[wordIndex] ?? available[0];
+  const word = available[safePos] ?? available[0];
   const currentResult = results[safePos];
   const last = safePos === available.length - 1;
   const answeredCount = Object.keys(results).length;
@@ -64,43 +70,20 @@ export function TopicDictation({ words }: { words: Word[] }) {
   function restart() {
     stopPronunciation();
     setPosition(0);
-    setResults({});
+    combo.reset();feedback.stop();setResults({});
     setRound(value => value + 1);
   }
 
-  function shuffleOrder() {
-    stopPronunciation();
-    const nextOrder = available.map((_, idx) => idx);
-    for (let i = nextOrder.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [nextOrder[i], nextOrder[j]] = [nextOrder[j], nextOrder[i]];
-    }
-    setOrder(nextOrder);
-    setPosition(0);
-    setResults({});
-    setRound(value => value + 1);
-  }
+
 
   function next() {
-    stopPronunciation();
-    if (last) restart();
+    stopPronunciation();feedback.stop();
+    if (last) onFinish();
     else setPosition(safePos + 1);
   }
 
   const toolbar = (
-    <div className="flex min-h-[2.2rem] flex-wrap items-center justify-end gap-2">
-      <span className="px-2 py-1 text-sm tabular-nums" aria-live="polite">
-        {safePos + 1}/{available.length}
-      </span>
-      <Button variant="secondary" size="xs" onClick={shuffleOrder}>
-        <Shuffle size={16} aria-hidden="true" />
-        {label('Xáo trộn', 'Shuffle')}
-      </Button>
-    </div>
-  );
-
-  const headerBar = (
-    <div className="mx-4 mt-3 flex items-center justify-end border-b border-edge pb-2.5 @[35rem]:mx-6">
+    <div className="vocab-study-toolbar flex min-h-10 flex-wrap items-center gap-2.5">
       <div
         role="group"
         aria-label={label('Độ khó', 'Difficulty')}
@@ -109,19 +92,20 @@ export function TopicDictation({ words }: { words: Word[] }) {
         <span
           aria-hidden="true"
           className={cx(
-            'pointer-events-none absolute inset-y-0 left-0 z-0 w-1/2 bg-[#182942] transition-transform duration-320 ease-[cubic-bezier(0.22,1.12,0.36,1)] motion-reduce:transition-none',
+            'pointer-events-none absolute inset-y-0 left-0 z-0 w-1/2 bg-action transition-transform duration-320 ease-[cubic-bezier(0.22,1.12,0.36,1)] motion-reduce:transition-none',
             difficulty === 'hard' ? 'translate-x-full' : 'translate-x-0',
           )}
         />
         <button
           type="button"
           aria-pressed={difficulty === 'easy'}
+          disabled={controlsBlocked}
           className={cx(
             difficultyTabClass,
-            difficulty === 'easy' ? 'text-[#fff5df]' : 'text-ink/85 hover:bg-accent/55 hover:text-accent-ink',
+            difficulty === 'easy' ? 'text-action-ink' : 'text-ink/85 hover:bg-accent/55 hover:text-accent-ink',
           )}
           onClick={() => {
-            if (difficulty === 'easy') return;
+            if (controlsBlocked || difficulty === 'easy') return;
             setDifficulty('easy');
             restart();
           }}
@@ -131,18 +115,27 @@ export function TopicDictation({ words }: { words: Word[] }) {
         <button
           type="button"
           aria-pressed={difficulty === 'hard'}
+          disabled={controlsBlocked}
           className={cx(
             difficultyTabClass,
-            difficulty === 'hard' ? 'text-[#fff5df]' : 'text-ink/85 hover:bg-accent/55 hover:text-accent-ink',
+            difficulty === 'hard' ? 'text-action-ink' : 'text-ink/85 hover:bg-accent/55 hover:text-accent-ink',
           )}
           onClick={() => {
-            if (difficulty === 'hard') return;
+            if (controlsBlocked || difficulty === 'hard') return;
             setDifficulty('hard');
             restart();
           }}
         >
           {label('Khó · Gõ', 'Hard · Type')}
         </button>
+      </div>
+
+      {combo.streak >= 2 && <ComboPill combo={combo} en={preferences.language === 'en'}/>}
+      <div className="ms-auto flex items-center gap-2">
+        <span className="px-1 text-caption tabular-nums text-ink-muted" aria-live="polite" aria-label={label('Tiến độ câu', 'Sentence progress')}>
+          {safePos + 1}/{available.length}
+        </span>
+
       </div>
     </div>
   );
@@ -151,53 +144,57 @@ export function TopicDictation({ words }: { words: Word[] }) {
     <StudyShell
       label={label('Luyện nghe chép', 'Dictation practice')}
       toolbar={toolbar}
-      audio={headerBar}
       tone={currentResult === false ? 'incorrect' : currentResult === true ? 'correct' : 'default'}
-      progress={((safePos + 1) / available.length) * 100}
+      className={cx('dictation-shell', currentResult===true?'study-answer-win':currentResult===false?'study-answer-miss':undefined)}
+      progress={(answeredCount / available.length) * 100}
     >
+      {currentResult===true&&<AnswerSuccessBurst key={`${round}:${safePos}`} streak={combo.streak}/>}
       <DictationRound
         key={`${difficulty}-${safePos}-${word.id ?? word.term}-${round}`}
         word={word}
+        active={active}
+        onBusyChange={handleBusy}
+        blocked={blocked}
         difficulty={difficulty}
         speed={speed}
-        onSpeedChange={value => {
-          setSpeed(value);
-          playPronunciation(word.example, preferences.voice, word.audio, 'EXAMPLE', false, value);
-        }}
-        onCheck={correct =>
-          setResults(current => (current[safePos] === undefined ? { ...current, [safePos]: correct } : current))
-        }
+        onSpeedChange={setSpeed}
+        grade={grade}
+        saveError={saveError}
+        onCheck={correct => { setResults(current => ({ ...current, [safePos]: correct })); const state=combo.record(correct,`${round}:${safePos}`);feedback.play(correct,state.streak);onReport(word, correct,state.bestStreak); }}
         onNext={next}
-        nextLabel={last ? label('Luyện lại', 'Practise again') : label('Tiếp', 'Next')}
+        nextLabel={last ? label('Hoàn thành lượt', 'Finish round') : label('Tiếp', 'Next')}
       />
-      <div className="px-4 pb-3 @[35rem]:px-6">
-        <StudyScore
-          current={safePos + 1}
-          total={available.length}
-          correct={correctCount}
-          answered={answeredCount}
-          questionLabel={label('Tiến độ câu', 'Sentence progress')}
-          correctLabel={label('đúng', 'correct')}
-        />
-      </div>
+      <footer className="flex justify-start px-4 pb-4 text-caption tabular-nums text-ink-muted @[35rem]:px-6" aria-live="polite">
+        {correctCount}/{answeredCount} {label('đúng', 'correct')}
+      </footer>
     </StudyShell>
   );
 }
 
-function DictationRound({
+export function DictationRound({
+  active,
+  blocked = false,
+  onBusyChange,
   word,
   difficulty,
   speed,
   onSpeedChange,
   onCheck,
+  grade,
+  saveError,
   onNext,
   nextLabel,
 }: {
+  active: boolean;
+  blocked?: boolean;
+  onBusyChange?: (busy: boolean) => void;
   word: Word;
   difficulty: 'easy' | 'hard';
   speed: Speed;
   onSpeedChange: (value: Speed) => void;
   onCheck: (correct: boolean) => void;
+  grade: GradeWord;
+  saveError?: Error;
   onNext: () => void;
   nextLabel: string;
 }) {
@@ -205,6 +202,9 @@ function DictationRound({
   const feedbackSound = useAnswerFeedback();
   const { user } = useProgress();
   const [pointsError, setPointsError] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const checkLock = useRef(false);
+  const pending = useRef<{ value: string; correct: boolean; duration?: number } | null>(null);
   const en = preferences.language === 'en';
   const label = (vi: string, english: string) => (en ? english : vi);
 
@@ -217,7 +217,7 @@ function DictationRound({
   const [input, setInput] = useState('');
   const [hints, setHints] = useState(1);
   const [result, setResult] = useState<boolean | null>(null);
-  const takeDuration = useAttemptDuration(`${user?.id ?? 'guest'}:${word.id ?? word.term}:${difficulty}`, result === null);
+  const takeDuration = useAttemptDuration(`${user?.id ?? 'guest'}:${word.id ?? word.term}:${difficulty}`, active && result === null);
   const field = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -230,23 +230,38 @@ function DictationRound({
       [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
     }
     setBank(shuffled);
-    if (difficulty === 'hard') field.current?.focus({ preventScroll: true });
+
   }, [sentence, difficulty]);
 
+  useEffect(() => {
+    if (!active) { stopPronunciation(); feedbackSound.stop(); }
+    else if (difficulty === 'hard') field.current?.focus({ preventScroll: true });
+  }, [active, difficulty]);
+
+  useEffect(() => {
+    onBusyChange?.(checking || pointsError);
+    return () => onBusyChange?.(false);
+  }, [checking, pointsError, onBusyChange]);
+
+  async function syncCheck(command: NonNullable<typeof pending.current>) {
+    if (checkLock.current) return;
+    checkLock.current = true; setChecking(true); setPointsError(false);
+    const verdict = await grade(word, 'dictation', command.value, command.correct, command.duration);
+    if (verdict === undefined) setPointsError(true);
+    else { pending.current = null; setResult(verdict); onCheck(verdict); }
+    checkLock.current = false; setChecking(false);
+  }
   function check(value: string) {
-    if (result !== null) return;
+    if (!active || blocked || result !== null || checkLock.current) return;
     const correct = normalizeSentence(value) === normalizeSentence(sentence);
-    stopPronunciation();
-    feedbackSound.play(correct);
-    setResult(correct);
-    onCheck(correct);
-    if (user && word.id) {
-      void checkVocabularyForPoints(word.id, 'dictation', value, takeDuration()).catch(() => setPointsError(true));
-    }
+    stopPronunciation();setResult(correct);
+    const command = { value, correct, duration: takeDuration() };
+    pending.current = command;
+    void syncCheck(command);
   }
 
   function pick(index: number) {
-    if (result !== null || selected.includes(index)) return;
+    if (!active || blocked || result !== null || selected.includes(index)) return;
     const nextSelected = [...selected, index];
     setSelected(nextSelected);
     if (nextSelected.length === pieces.length) {
@@ -254,9 +269,11 @@ function DictationRound({
     }
   }
 
+  const remaining = bank.filter(index => !selected.includes(index));
+
   useEffect(() => {
     function keydown(event: KeyboardEvent) {
-      if (ignoreStudyShortcut(event)) return;
+      if (!active || blocked || checkLock.current || pending.current || ignoreStudyShortcut(event)) return;
       const editing = isStudyTextInput(event.target);
       if (
         result !== null &&
@@ -266,12 +283,12 @@ function DictationRound({
       ) {
         event.preventDefault();
         feedbackSound.stop();
-        onNext();
+        if (!checkLock.current && !pending.current) onNext();
         return;
       }
       if (difficulty === 'easy' && !editing && result === null) {
         if (/^[1-9]$/.test(event.key)) {
-          const index = bank[Number(event.key) - 1];
+          const index = remaining[Number(event.key) - 1];
           if (index !== undefined) {
             event.preventDefault();
             if (event.target instanceof HTMLElement) event.target.blur();
@@ -325,261 +342,90 @@ function DictationRound({
     });
   }
 
-  const speedControl = (
-    <div className="flex flex-wrap items-center justify-end gap-1" role="group" aria-label={label('Tốc độ nghe', 'Playback speed')}>
-      <span className="me-1 text-caption text-ink-muted">{label('Tốc độ', 'Speed')}</span>
-      {speeds.map(item => {
-        const active = speed === item;
-        return (
-          <button
-            key={item}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onSpeedChange(item)}
-            className={cx(
-              'min-h-[1.6rem] rounded-[0.3rem] border px-2 py-0 font-ui text-caption font-bold leading-[1.3] transition-colors',
-              active
-                ? 'border-[#182942] bg-[#182942] text-[#fff5df]'
-                : 'border-edge bg-surface text-ink hover:bg-accent/55',
-            )}
-          >
-            {item}x
-          </button>
-        );
-      })}
-    </div>
-  );
+  const locked = blocked || checking || pointsError;
+  const quietAction = 'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-md border-0 bg-transparent px-2 text-caption font-semibold text-ink-muted hover:text-ink disabled:opacity-40';
+  function next() { if (!locked && !checkLock.current && !pending.current) { feedbackSound.stop(); onNext(); } }
 
   return (
-    <div className="flex flex-1 flex-col px-4 @[35rem]:px-6">
-      {pointsError && <p role="status" className="text-ui text-ink-muted">{label('Chưa đồng bộ được lượt luyện này. Bạn vẫn có thể học tiếp.', 'This attempt could not sync. You can keep practising.')}</p>}
-      {/* Middle stage */}
-      <div className="flex flex-1 flex-col items-center justify-center py-4">
-        {result !== null ? (
-          <div className="grid max-w-[60ch] gap-1.5 text-center" role="status">
-            <div
-              className={cx(
-                'inline-flex items-center justify-center gap-1.5 text-[1.02rem] font-bold',
-                result ? 'text-[var(--app-answer-correct-ink)]' : 'text-[var(--app-answer-incorrect-ink)]',
-              )}
-            >
-              {result ? <Check size={18} strokeWidth={2.5} aria-hidden="true" /> : <X size={18} strokeWidth={2.5} aria-hidden="true" />}
-              <span>{result ? label('Tuyệt cà là vời!', 'Awesome job!') : label('Hơi lệch pha chút xíu thôi :))', 'Not quite right — check the sentence!')}</span>
+    <div className="study-question-enter mx-auto flex w-full max-w-[50rem] flex-1 flex-col px-4 py-5 @[35rem]:px-6 @[35rem]:py-7">
+      {pointsError && <div role="alert" className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-warning/10 p-3 text-ui"><span>{vocabularySaveErrorMessage(saveError, en)}</span><Button size="sm" disabled={checking} onClick={() => pending.current && void syncCheck(pending.current)}>{label('Thử lưu lại', 'Retry saving')}</Button></div>}
+
+      <div className="dictation-audio-hero flex flex-wrap items-start justify-center gap-2.5">
+        <SpeakButton shortcut={active} shortcutKey="r" size="md" rate={speed} text={sentence} audio={word.audio} kind="EXAMPLE"
+          label={label('Nghe câu', 'Listen')} playingLabel={label('Đang phát…', 'Playing…')}
+          buttonClassName="dictation-listen-button min-h-12 min-w-[11rem] rounded-full border-link/50 bg-accent/35 px-5 shadow-none" />
+        <button type="button" className="min-h-12 min-w-16 rounded-full border border-edge/30 bg-transparent px-3 text-ui font-semibold text-ink hover:border-link"
+          aria-label={label(`Tốc độ ${speed} lần. Bấm để đổi tốc độ`, `Speed ${speed} times. Activate to change speed`)}
+          onClick={() => { stopPronunciation(); onSpeedChange(speeds[(speeds.indexOf(speed) + 1) % speeds.length]); }}>
+          {speed}x <span aria-hidden="true" className="text-ink-muted">↻</span>
+        </button>
+      </div>
+      <p className="mt-3 mb-5 text-center text-caption text-ink-muted">
+        {difficulty === 'easy' ? label(`Nghe và ghép ${pieces.length} từ thành câu hoàn chỉnh`, `Listen and arrange ${pieces.length} words into a sentence`) : label('Nghe kỹ rồi viết lại câu bạn vừa nghe.', 'Listen carefully, then write the sentence.')}
+      </p>
+
+      <div className="flex flex-1 flex-col justify-center">
+        <div className="dictation-notebook-lines flex min-h-[7.5rem] items-center px-2 py-2">
+          {result !== null ? (
+            <div className="dictation-correction mx-auto grid w-full gap-2 text-center" data-missed={result === false || undefined} role="status">
+              <div className={cx('inline-flex items-center justify-center gap-1.5 text-ui font-bold', result ? 'text-[var(--app-answer-correct-ink)]' : 'text-[var(--app-answer-incorrect-ink)]')}>
+                {result ? <Check size={18} aria-hidden="true"/> : <X size={18} aria-hidden="true"/>}
+                {result ? label('Tuyệt cà là vời!', 'Awesome job!') : label('Chưa đúng rồi — cùng nghe lại nhé.', 'Not quite — let’s listen again.')}
+              </div>
+              <p className="m-0 break-words text-[clamp(1.2rem,2.2vw,1.6rem)] font-bold leading-relaxed" lang="en">{sentence}</p>
+              {word.translation && <p className="m-0 text-ui italic text-ink-muted" lang="vi">{word.translation}</p>}
             </div>
-            <p className="m-0 text-[clamp(1.25rem,2.2vw,1.6rem)] font-bold leading-[1.38]" lang="en">
-              {sentence}
-            </p>
-            {word.translation && (
-              <p className="m-0 text-[1rem] italic text-ink-muted" lang="vi">
-                {word.translation}
-              </p>
-            )}
+          ) : difficulty === 'easy' ? (
+            <div className="flex w-full flex-wrap items-center justify-center gap-2" role="group" aria-label={label('Câu đã ghép', 'Assembled sentence')}>
+              {selected.length === 0 && <p className="m-0 max-w-[32ch] text-ui leading-relaxed text-ink-muted/70">{label('Nghe câu rồi chọn các từ bên dưới để ghép…', 'Listen, then select words below to build the sentence…')}</p>}
+              {selected.map(pieceIdx => <button key={pieceIdx} type="button" disabled={locked}
+                className="dictation-chip-in group relative min-h-10 max-w-full rounded-lg border border-link/45 bg-accent/55 px-3.5 py-2 text-[1rem] font-semibold break-words text-ink"
+                aria-label={`${label('Bỏ mảnh', 'Remove word')} ${pieces[pieceIdx]}`}
+                onClick={() => setSelected(current => current.filter(index => index !== pieceIdx))}>
+                <span lang="en">{pieces[pieceIdx]}</span><X size={10} aria-hidden="true" className="absolute right-0.5 top-0.5 opacity-0 group-hover:opacity-60 group-focus-visible:opacity-60"/>
+              </button>)}
+            </div>
+          ) : <div aria-label={label('Gợi ý chữ cái', 'Letter hints')} className="mx-auto flex max-w-full flex-wrap items-baseline justify-center gap-x-3 gap-y-2 text-[1.2rem]" lang="en">{renderMaskedSentence()}</div>}
+        </div>
+
+        {difficulty === 'easy' ? <>
+          <div className="flex min-h-11 flex-wrap items-center justify-end gap-1 text-caption text-ink-muted">
+            {selected.length > 0 && result === null && <>
+              <span className="me-auto tabular-nums">{selected.length} / {pieces.length} {label('từ', 'words')}</span>
+              <button type="button" className={quietAction} disabled={locked} onClick={() => setSelected(current => current.slice(0, -1))}><RotateCcw size={14} aria-hidden="true"/>{label('Hoàn tác', 'Undo')}</button>
+              <button type="button" className={quietAction} disabled={locked} onClick={() => setSelected([])}>{label('Xóa hết', 'Clear')}</button>
+            </>}
           </div>
-        ) : difficulty === 'easy' ? (
-          <div
-            className="flex flex-wrap content-center items-center justify-center gap-2"
-            role="group"
-            aria-label={label('Câu đã ghép', 'Assembled sentence')}
-          >
-            {pieces.map((_, slot) => {
-              const chosenIdx = selected[slot];
-              return chosenIdx === undefined ? (
-                <span
-                  key={slot}
-                  className="h-10 min-w-14 rounded-control border-2 border-dashed border-edge/55 bg-surface/35"
-                  aria-hidden="true"
-                />
-              ) : (
-                <Button
-                  key={slot}
-                  size="xs"
-                  onClick={() => setSelected(selected.filter((_, pos) => pos !== slot))}
-                  aria-label={`${label('Bỏ mảnh', 'Remove word')} ${pieces[chosenIdx]}`}
-                >
-                  <span lang="en">{pieces[chosenIdx]}</span>
-                  <X size={13} aria-hidden="true" />
-                </Button>
-              );
+          <div className="mx-auto mt-2 mb-4 flex w-full max-w-[44rem] flex-wrap items-center justify-center gap-2.5 border-t border-edge/15 pt-5" role="group" aria-label={label('Các mảnh câu', 'Sentence word bank')}>
+            {bank.map(pieceIdx => {
+              const used = selected.includes(pieceIdx);
+              const shortcutIndex = remaining.indexOf(pieceIdx);
+              return <button key={pieceIdx} type="button" disabled={used || result !== null || locked}
+                data-word-index={pieceIdx} data-used={used || undefined} aria-hidden={used || undefined}
+                aria-label={shortcutIndex >= 0 && shortcutIndex < 9 ? `${shortcutIndex + 1}. ${pieces[pieceIdx]}` : pieces[pieceIdx]}
+                onClick={() => pick(pieceIdx)}
+                className={cx('dictation-word-chip relative min-h-10 max-w-full rounded-lg border border-edge/35 bg-surface px-3.5 py-2 text-[1rem] font-medium break-words text-ink transition-[border-color,transform] hover:enabled:-translate-y-0.5 hover:enabled:border-link motion-reduce:transform-none motion-reduce:transition-none', used && 'dictation-word-ghost')}>
+                <span lang="en" className={used ? 'opacity-0' : undefined}>{pieces[pieceIdx]}</span>
+                {!used && shortcutIndex < 9 && <span aria-hidden="true" className="absolute top-0.5 left-1 text-[10px] leading-none text-ink-muted/45">{shortcutIndex + 1}</span>}
+              </button>;
             })}
           </div>
-        ) : (
-          <div
-            aria-label={label('Gợi ý chữ cái', 'Letter hints')}
-            className="flex max-w-[62ch] flex-wrap items-baseline justify-center gap-x-3.5 gap-y-2 text-[clamp(1.2rem,2.1vw,1.5rem)] tracking-[0.02em]"
-            lang="en"
-          >
-            {renderMaskedSentence()}
+        </> : <form className="mx-auto mt-5 grid w-full max-w-[40rem] gap-2.5" onSubmit={event => { event.preventDefault(); if (result !== null) next(); else if (input.trim()) check(input); }}>
+          <input ref={field} aria-label={label('Gõ lại câu bạn vừa nghe', 'Type the sentence you heard')}
+            placeholder={label('Gõ lại câu bạn vừa nghe…', 'Type the sentence you just heard…')} lang="en" autoComplete="off" autoCapitalize="none" spellCheck={false}
+            value={input} disabled={result !== null || blocked} onChange={event => setInput(event.target.value)}
+            className="min-h-12 w-full min-w-0 rounded-lg border border-edge/35 bg-surface px-3.5 py-2 font-ui text-[1rem] text-ink placeholder:text-ink-muted/75 focus-visible:border-link"/>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {result === null && <>
+              <button type="button" className={quietAction} disabled={hints >= totalHints || locked} onClick={() => { setHints(current => Math.min(totalHints, current + 1)); field.current?.focus({preventScroll:true}); }}><Lightbulb size={15} aria-hidden="true"/>{label('Gợi ý chữ', 'Letter hint')} ({hints}/{totalHints})</button>
+              <Button type="submit" variant="dark" size="sm" disabled={!input.trim() || locked}><Check size={15} aria-hidden="true"/>{label('Kiểm tra', 'Check')}</Button>
+            </>}
           </div>
-        )}
+        </form>}
       </div>
-
-      {/* Bottom controls */}
-      <div className="grid gap-2.5 border-t border-edge pt-2.5 pb-2">
-        {speedControl}
-
-        {difficulty === 'hard' ? (
-          <form
-            className="grid gap-2.5"
-            onSubmit={event => {
-              event.preventDefault();
-              if (result !== null) {
-                feedbackSound.stop();
-                onNext();
-                return;
-              }
-              if (input.trim()) check(input);
-            }}
-          >
-            <div className="flex items-center gap-2.5">
-              <SpeakButton
-                shortcut
-                iconOnly
-                size="md"
-                rate={speed}
-                text={sentence}
-                audio={word.audio}
-                kind="EXAMPLE"
-                label={label('Nghe câu', 'Listen to the sentence')}
-                buttonClassName="min-w-[2.75rem]"
-              />
-              <input
-                ref={field}
-                aria-label={label('Gõ lại câu bạn vừa nghe', 'Type the sentence you heard')}
-                placeholder={label('Gõ lại câu bạn vừa nghe...', 'Type the sentence you just heard...')}
-                lang="en"
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                value={input}
-                disabled={result !== null}
-                onChange={event => setInput(event.target.value)}
-                className={cx(
-                  'min-h-[2.75rem] w-full min-w-0 flex-1 rounded-[0.45rem] border bg-surface px-3.5 font-ui text-[1rem] text-ink placeholder:text-ink-muted placeholder:opacity-80',
-                  result === true
-                    ? 'border-dashed border-[var(--app-answer-correct-edge)] bg-[var(--app-answer-correct-bg)] text-[var(--app-answer-correct-ink)]'
-                    : result === false
-                      ? 'border-[var(--app-answer-incorrect-edge)] bg-[var(--app-answer-incorrect-bg)] text-[var(--app-answer-incorrect-ink)]'
-                      : 'border-edge',
-                )}
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              {result === null ? (
-                <>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="xs"
-                    disabled={hints >= totalHints}
-                    onClick={() => {
-                      setHints(current => Math.min(totalHints, current + 1));
-                      field.current?.focus({ preventScroll: true });
-                    }}
-                    className="bg-[#f2ccb8] text-[#3a241b] hover:not-disabled:bg-[#eabaa1] dark:bg-[#4a342a] dark:text-[#fce8dc]"
-                  >
-                    <Lightbulb size={15} aria-hidden="true" />
-                    {label('Gợi ý', 'Hint')} ({hints}/{totalHints})
-                  </Button>
-                  <Button
-                    type="submit"
-                    variant="dark"
-                    size="xs"
-                    disabled={!input.trim()}
-                    className="ms-auto min-w-[6.5rem]"
-                  >
-                    <Check size={15} aria-hidden="true" />
-                    {label('Kiểm tra', 'Check')}
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  type="submit"
-                  variant="dark"
-                  size="xs"
-                  className="ms-auto gap-1 rounded-[0.45rem] px-3.5 shadow-none"
-                >
-                  {nextLabel}
-                  <ChevronRight size={16} aria-hidden="true" />
-                </Button>
-              )}
-            </div>
-          </form>
-        ) : (
-          <div className="grid gap-2.5">
-            <div className="flex items-start gap-2.5">
-              <SpeakButton
-                shortcut
-                iconOnly
-                size="md"
-                rate={speed}
-                text={sentence}
-                audio={word.audio}
-                kind="EXAMPLE"
-                label={label('Nghe câu', 'Listen to the sentence')}
-                buttonClassName="min-w-[2.75rem]"
-              />
-              <div
-                className="flex min-h-[2.75rem] flex-1 flex-wrap items-center justify-center gap-2"
-                role="group"
-                aria-label={label('Các mảnh câu', 'Sentence word bank')}
-              >
-                {bank.map((pieceIdx, pos) => (
-                  <Button
-                    key={pieceIdx}
-                    size="xs"
-                    disabled={selected.includes(pieceIdx) || result !== null}
-                    onClick={() => pick(pieceIdx)}
-                    aria-label={`${pos + 1}. ${pieces[pieceIdx]}`}
-                  >
-                    <span className="inline-grid h-5 w-5 place-items-center rounded-[0.28rem] border border-edge/60 text-caption text-ink-muted">
-                      {pos + 1}
-                    </span>
-                    <span lang="en">{pieces[pieceIdx]}</span>
-                  </Button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              {result === null ? (
-                <>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="xs"
-                    disabled={selected.length === 0}
-                    onClick={() => setSelected(current => current.slice(0, -1))}
-                  >
-                    <RotateCcw size={14} aria-hidden="true" />
-                    {label('Bỏ mảnh vừa xếp', 'Undo last word')}
-                  </Button>
-                  <button
-                    type="button"
-                    className="ms-auto cursor-pointer border-0 bg-transparent px-1 py-1 font-inherit text-ui text-ink-muted underline underline-offset-[0.2em]"
-                    onClick={() => check('')}
-                  >
-                    {label('Xem đáp án', 'Show answer')}
-                  </button>
-                </>
-              ) : (
-                <Button
-                  type="button"
-                  variant="dark"
-                  size="xs"
-                  onClick={() => {
-                    feedbackSound.stop();
-                    onNext();
-                  }}
-                  className="ms-auto gap-1 rounded-[0.45rem] px-3.5 shadow-none"
-                >
-                  {nextLabel}
-                  <ChevronRight size={16} aria-hidden="true" />
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
+      <div className="mt-3 flex min-h-11 justify-end">
+        {result === null ? <button type="button" disabled={locked} className={quietAction} onClick={() => check('')}>{label('Xem đáp án', 'Show answer')}</button>
+          : <Button type="button" variant="dark" size="sm" disabled={locked} onClick={next}>{nextLabel}<ChevronRight size={16} aria-hidden="true"/></Button>}
       </div>
     </div>
   );

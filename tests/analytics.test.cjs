@@ -15,7 +15,7 @@ function load(file, fetch = () => { throw new Error('unexpected request'); }) {
     exports, AbortSignal,
     require: name => {
       if (name === './auth') return { auth: { fetch }, apiUrl: 'https://api.example.test' };
-      if (name === './review-events') return { notifyReviewsChanged() {} };
+      if (name === './vocabulary-progress-events') return { notifyVocabularyProgressChanged() {} }; if (name === './review-events') return { notifyReviewsChanged() {} };
       if (name === './vocabulary-api') return { ApiError: class extends Error {} };
       throw new Error(`Unexpected dependency ${name}`);
     },
@@ -88,6 +88,7 @@ test('API failures and malformed summaries are not converted to empty statistics
   assert.throws(() => parseLearningSummary({ ...summary(), gradedCount: 1, correctCount: 2, accuracyPercent: 200 }), /Invalid/);
   assert.throws(() => parseLearningSummary({ ...summary(), gradedCount: 1 }), /Invalid/);
   assert.equal(parseLearningSummary(summary()).eventCount, 0);
+  assert.equal(parseLearningSummary({ ...summary(), domains: [...summary().domains, { domain: 'SPEAKING', eventCount: 1, gradedCount: 1, correctCount: 1, accuracyPercent: 100, trackedDurationMs: 0, timedEventCount: 0 }, { domain: 'WRITING', eventCount: 1, gradedCount: 1, correctCount: 1, accuracyPercent: 100, trackedDurationMs: 0, timedEventCount: 0 }] }).domains.length, 7);
 });
 
 test('invalid summary windows never reach the authenticated transport', async () => {
@@ -114,4 +115,9 @@ test('grammar grading forwards timing while verdict remains server-owned', async
   });
   const result = await api.gradeGrammarTranslation('EXERCISE', 'Một bản dịch', 'vi', new AbortController().signal, true, 8000);
   assert.equal(result.verdict, 'partial');
+});
+
+test('selected distractor ID accompanies the canonical answer without client verdict fields',async()=>{
+ const api=load('leaderboard-api.ts',async(url,init)=>{assert.deepEqual(JSON.parse(init.body),{mode:'choice',answer:'nghĩa của lựa chọn',durationMs:1500,unitId:'UNIT',selectedOptionId:'OPTION'});return {ok:true,json:async()=>({correct:false,referenceAnswer:'đúng',pointsAwarded:0})};});
+ await api.checkVocabularyForPoints('WORD','choice','nghĩa của lựa chọn',1500,'UNIT','OPTION');
 });

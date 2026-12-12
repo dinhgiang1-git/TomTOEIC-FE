@@ -1,23 +1,31 @@
 'use client';
 
+import { useStudyCombo } from './study/use-study-combo';
+import { ChoiceUnavailable } from './study/choice-unavailable';
+import { ComboPill } from './study/combo-pill';
+import { studyFeedbackCopy } from '../lib/study-feedback-copy';
+import { StableContent } from './ui/stable-content';
+
 import Image from 'next/image';
-import { Baseline, BookOpen, Check, ChevronLeft, ChevronRight, Keyboard, Layers, Headphones, Shuffle, Play, Pause, Star, X, PencilLine, Puzzle } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Baseline, BookOpen, Check, ChevronLeft, ChevronRight, Keyboard, Layers, Headphones, Play, Pause, Star, X, PencilLine, Puzzle } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { topicCopy, type Topic, type Word } from '../lib/content';
-import { checkVocabularyForPoints } from '../lib/leaderboard-api';
 import { useProgress } from './progress-provider';
+import { buildDistractorRound, parseConfusions, type DistractorWord, type Confusion } from '../lib/distractor-engine';
+import { vocabularyRequest } from '../lib/vocabulary-api';
 import { wordImage } from '../lib/vocabulary-api';
 import { cx } from '../lib/ui-variants';
 import { ignoreStudyShortcut, isStudyControl, isStudyTextInput } from '../lib/study-keyboard';
 import { normalizeAnswer, fillPrompt, splitFillExample, formatPartOfSpeech } from '../lib/vocabulary';
 import { usePreferences } from './preferences-provider';
 import { useUnitLearning } from './use-unit-learning';
-import { ApiFeedback } from './api-feedback';
+import { vocabularySaveErrorMessage } from '../lib/vocabulary-save-error';
 import { useAttemptDuration } from './study/use-attempt-duration';
 import { useAnswerFeedback } from './study/use-answer-feedback';
 import { SpeakButton, playPronunciation, playPronunciationToEnd, stopPronunciation } from './speak-button';
 import { AutoplaySettings, defaultAutoplayOptions, type AutoplayOptions } from './study/autoplay-settings';
 import { AnswerOption } from './study/answer-option';
+import { AnswerSuccessBurst } from './study/answer-success-burst';
 import { StudyModeSwitcher } from './study/study-mode-switcher';
 import { StudyScore } from './study/study-score';
 import { StudyShell } from './study/study-shell';
@@ -40,47 +48,22 @@ const modes = [
 ] as const;
 type Mode = (typeof modes)[number][0];
 const flashTabClass =
-  cx(segmentButtonClass, 'min-h-8 px-3 py-[0.3rem] text-ui');
+  cx(segmentButtonClass, 'min-h-[calc(2.75rem-4px)] whitespace-nowrap px-2.5 py-[0.3rem] text-ui');
 
-const wrongFeedback = {
-  vi: [
-    'Chưa đúng rồi — cùng xem đáp án nhé.',
-    'Nhớ thêm từ này qua câu ví dụ nhé.',
-    'Một lần thử giúp bạn nhớ lâu hơn.',
-    'Suýt trúng rồi, ghi nhớ từ này nha!',
-  ],
-  en: [
-    'A drop in the ocean — check the green answer!',
-    'Missed a beat — take a look at the right one!',
-    'Close, but not quite this time!',
-    'Almost had it — lock this word in!',
-  ],
-} as const;
-
-const rightFeedback = {
-  vi: [
-    'Tuyệt cà là vời!',
-    'Chuẩn không cần chỉnh!',
-    'Quá bén luôn!',
-    'Một phát ăn ngay!',
-  ],
-  en: [
-    'Awesome job!',
-    'Spot on!',
-    'Nailed it!',
-    'Right on target!',
-  ],
-} as const;
-
-type TopicStudyProps = { topic: Topic; cover: string; bookHref: string; level: string };
+type TopicStudyProps = { topic: Topic; cover: string; bookHref: string; level: string; distractorPool?: DistractorWord[]; distractorPoolLoading?:boolean };
 export function TopicStudy(props: TopicStudyProps) {
   return <VocabularyLearningSpace {...props} renderPlayer={(words, finish, report, learning, initialMode) => <TopicStudyPlayer {...props} topic={{ ...props.topic, words }} onFinish={finish} onReport={report} learning={learning} initialMode={initialMode} />} />;
 }
-function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, learning, initialMode }: TopicStudyProps & { onFinish: () => void; onReport: (word: Word, correct: boolean) => void; learning: ReturnType<typeof useUnitLearning>; initialMode: 'flash' | 'typing' }) {
+export function TopicStudyPlayer({ topic, distractorPool = [], distractorPoolLoading=false, cover, bookHref, level, onFinish, onReport, learning, initialMode }: TopicStudyProps & { onFinish: () => void; onReport: (word: Word, correct: boolean, best?:number) => void; learning: ReturnType<typeof useUnitLearning>; initialMode: 'flash' | 'typing' }) {
   const { preferences, ui } = usePreferences();
   const feedbackSound = useAnswerFeedback();
+  const combo = useStudyCombo();
   const { user } = useProgress();
   const [pointsError, setPointsError] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [dictationBusy, setDictationBusy] = useState(false);
+  const checkLock = useRef(false);
+  const pendingCheck = useRef<{ value: string; localCorrect: boolean; mode: 'choice' | 'typing' | 'fill'; duration?: number; selectedOptionId?: string } | null>(null);
   const ready = learning.ready && !learning.saving;
   const en = preferences.language === 'en';
   const label = (vi: string, english: string) => (en ? english : vi);
@@ -90,6 +73,31 @@ function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, l
   const [order, setOrder] = useState(topic.words.map((_, index) => index));
   const [position, setPosition] = useState(0);
   const [mode, setMode] = useState<Mode>(initialMode);
+  const [roundSeed, setRoundSeed] = useState(topic.slug);
+  const [history, setHistory] = useState<{ owner?: string; items: Confusion[] }>({ items: [] });
+  const confusions = history.owner === user?.id ? history.items : [];
+  const [roundContext, setRoundContext] = useState({ owner: user?.id, awaitingPool:false, pool: distractorPool, confusions: [] as Confusion[], reviewIds: new Set<string>() });
+  useEffect(() => { setRoundSeed(`${Date.now()}:${Math.random()}`); }, []);
+  useEffect(() => {
+    setHistory({ owner: user?.id, items: [] });
+    if (!user || !topic.unitId) return;
+    const controller = new AbortController();
+    void vocabularyRequest<Confusion[]>(`/me/units/${encodeURIComponent(topic.unitId)}/confusions`, { private: true, signal: controller.signal })
+      .then(value => { if (!controller.signal.aborted) setHistory({ owner: user.id, items: parseConfusions(value) }); }).catch(() => {});
+    return () => controller.abort();
+  }, [user?.id, topic.unitId]);
+  useEffect(()=>{
+    if(roundContext.awaitingPool&&!distractorPoolLoading)setRoundContext(current=>({...current,pool:distractorPool,awaitingPool:false}));
+  },[roundContext.awaitingPool,distractorPoolLoading,distractorPool]);
+  const roundQuestions = useMemo(() => {
+    if ((mode !== 'choice' && mode !== 'fill')||roundContext.awaitingPool) return new Map<number, ReturnType<typeof buildDistractorRound>[number]>();
+    // Question content belongs to the word, independently of presentation order.
+    // Shuffling the remaining queue must not replace options under a selected answer.
+    const indices = topic.words.flatMap((item, index) => mode === 'fill' && !fillPrompt(item) ? [] : [index]);
+    const deck = indices.map(index => topic.words[index]);
+    const questions = buildDistractorRound(deck, { ...roundContext, confusions: roundContext.owner === user?.id ? roundContext.confusions : [], seed: `${roundSeed}:${mode}`, reviewIds: roundContext.owner === user?.id ? roundContext.reviewIds : undefined }, mode, deck.map(item => splitFillExample(item) ?? { before: '', after: '' }));
+    return new Map(indices.map((index, slot) => [index, questions[slot]]));
+  }, [mode, topic.words, roundSeed, roundContext, user?.id]);
   const [example, setExample] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [automatic, setAutomatic] = useState(false);
@@ -115,15 +123,11 @@ function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, l
   const prompt = fillPrompt(word);
   const fillParts = splitFillExample(word);
   const expectedOption = mode === 'fill' ? word.term : word.meaning;
-  const distractors = [
-    ...new Set([
-      ...topic.words.map(item => (mode === 'fill' ? item.term : item.meaning)),
-    ]),
-  ]
-    .filter(option => normalizeAnswer(option) !== normalizeAnswer(expectedOption))
-    .slice(0, 3);
-  const options = [...distractors];
-  options.splice(order[position] % (distractors.length + 1), 0, expectedOption);
+  const question = roundQuestions.get(order[position]) ?? { options: [], correctIndex: -1, fallback: true, neutralizeArticle: false };
+  const options = question.options.map(option => option.text);
+  const choicesUnavailable = (mode === 'choice' || mode === 'fill') && question.fallback;
+  const selectedSource = question.options.find(option => option.text === answer)?.word;
+  const displayedPrompt = question.neutralizeArticle && fillParts ? `${fillParts.before.replace(/(?:a|an)\s+$/i, 'a/an ')}______${fillParts.after}` : prompt;
 
   const choiceAnswers = mode === 'fill' ? fillAnswers : quizAnswers;
   const quizCorrect = Object.values(choiceAnswers).filter(Boolean).length;
@@ -150,6 +154,7 @@ function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, l
   }
 
   function advance() {
+    if (checkLock.current || pendingCheck.current || learning.saving || learning.error) return;
     feedbackSound.stop();
     if (position === order.length - 1) { stopAutomatic(); onFinish(); return; }
     setPosition(current => (current + 1) % order.length);
@@ -253,65 +258,70 @@ function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, l
     return () => window.removeEventListener('keydown', keydown);
   });
 
+  // Each tab is a separate practice session. Switching tabs pauses it, rather than
+  // starting a new round (including the frozen choices and confirmed answer).
+  type TabSession = {
+    order: number[]; position: number; roundSeed: string; context: typeof roundContext;
+    example: boolean; revealed: boolean; answer: string; result: boolean | null;
+    matching: number | null; matched: number[]; combo: ReturnType<typeof combo.snapshot>;
+  };
+  const sessions = useRef<Partial<Record<Mode, TabSession>>>({});
+  const [listeningVisited, setListeningVisited] = useState(false);
   function changeMode(value: Mode) {
+    if (value === mode || dictationBusy || checkLock.current || pendingCheck.current || learning.saving || learning.error) return;
+    sessions.current[mode] = { order, position, roundSeed, context: roundContext,
+      example, revealed, answer, result, matching, matched, combo: combo.snapshot() };
     feedbackSound.stop();
-    setOrder(topic.words.flatMap((item, index) => value === 'fill' && !fillPrompt(item) ? [] : [index]));
-    setPosition(0);
-    if (value === 'choice' && mode !== 'choice') {
-      setQuizAnswers({});
-      setPosition(0);
-    }
-    if (value === 'typing' && mode !== 'typing') {
-      setTypingAnswers({});
-      setPosition(0);
-    }
-    if (value === 'fill' && mode !== 'fill') {
-      setFillAnswers({});
-      setPosition(0);
-    }
+    stopPronunciation();
+    stopAutomatic();
+    setAutoplaySettingsOpen(false);
+    const saved = sessions.current[value];
+    setOrder(saved?.order ?? topic.words.flatMap((item, index) => value === 'fill' && !fillPrompt(item) ? [] : [index]));
+    setPosition(saved?.position ?? 0);
+    setRoundSeed(saved?.roundSeed ?? `${Date.now()}:${Math.random()}`);
+    setRoundContext(saved?.context ?? { owner: user?.id, awaitingPool:distractorPoolLoading, pool: distractorPool, confusions, reviewIds: new Set(topic.words.filter(learning.known).map(w => w.id ?? w.term)) });
+    setExample(saved?.example ?? false);
+    setRevealed(saved?.revealed ?? false);
+    setAnswer(saved?.answer ?? '');
+    setResult(saved?.result ?? null);
+    setMatching(saved?.matching ?? null);
+    setMatched(saved?.matched ?? []);
+    if (saved) combo.restore(saved.combo); else combo.reset();
+    if (value === 'listening') setListeningVisited(true);
     setMode(value);
-    stopAutomatic();
-    setResult(null);
-    setAnswer('');
-    setRevealed(false);
-    setMatching(null);
-    setMatched([]);
   }
-  function shuffle() {
-    feedbackSound.stop();
-    stopAutomatic();
-    setQuizAnswers({});
-    setTypingAnswers({});
-    setFillAnswers({});
-    const next = [...order];
-    for (let i = next.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [next[i], next[j]] = [next[j], next[i]];
+  async function syncCheck(command: NonNullable<typeof pendingCheck.current>) {
+    if (checkLock.current) return;
+    checkLock.current = true; setChecking(true); setPointsError(false);
+    const verdict = await learning.grade(word, command.mode, command.value, command.localCorrect, command.duration, command.selectedOptionId);
+    if (verdict === undefined) setPointsError(true);
+    else {
+      pendingCheck.current = null;
+      setResult(verdict);
+      const emotional=combo.record(verdict,`${mode}:${position}:${word.id??word.term}`);
+      feedbackSound.play(verdict,emotional.streak);
+      onReport(word, verdict, emotional.bestStreak);
+      if (mode === 'choice') setQuizAnswers(current => ({ ...current, [word.id ?? word.term]: verdict }));
+      if (mode === 'typing') setTypingAnswers(current => ({ ...current, [word.id ?? word.term]: verdict }));
+      if (mode === 'fill') setFillAnswers(current => ({ ...current, [word.id ?? word.term]: verdict }));
     }
-    setOrder(next);
-    setPosition(0);
-    setRevealed(false);
-    setAnswer('');
-    setResult(null);
+    checkLock.current = false; setChecking(false);
   }
   function check(value: string) {
-    if (result !== null) return;
-    const correct = normalizeAnswer(value) === normalizeAnswer(mode === 'choice' ? word.meaning : word.term);
-    stopPronunciation();
-    feedbackSound.play(correct);
-    setAnswer(value);
-    setResult(correct);
-    onReport(word, correct);
-    if (user && word.id && (mode === 'choice' || mode === 'typing' || mode === 'fill')) {
-      void checkVocabularyForPoints(word.id, mode, value, takeDuration()).catch(() => setPointsError(true));
-    }
-    if (mode === 'choice') setQuizAnswers(current => ({ ...current, [word.id ?? word.term]: correct }));
-    if (mode === 'typing') setTypingAnswers(current => ({ ...current, [word.id ?? word.term]: correct }));
-    if (mode === 'fill') setFillAnswers(current => ({ ...current, [word.id ?? word.term]: correct }));
+    if (result !== null || checkLock.current || !ready || (mode !== 'choice' && mode !== 'typing' && mode !== 'fill')||choicesUnavailable) return;
+    const selected = mode !== 'typing' ? question.options.find(option => option.text === value) : undefined;
+    const gradeMode = mode;
+    const rawValue = selected ? (mode === 'choice' ? selected.word.meaning : selected.word.term) : value;
+    const correct = normalizeAnswer(rawValue) === normalizeAnswer(gradeMode === 'choice' ? word.meaning : word.term);
+    stopPronunciation(); setAnswer(value); setResult(correct);
+    const command = { value: rawValue, localCorrect: correct, mode: gradeMode, duration: takeDuration(), selectedOptionId: selected?.word.id };
+    pendingCheck.current = command;
+    void syncCheck(command);
   }
 
   const toolbar = (
-    <div className="flex min-h-[2.2rem] flex-wrap items-center justify-between gap-2">
+    <div className="vocab-study-toolbar flex min-h-[2.25rem] flex-wrap items-center justify-between gap-1.5">
+      {mode==='match'&&<ComboPill combo={combo} en={en}/>}
       {mode === 'flash' && (
         <SegmentedControl
           activeIndex={example ? 1 : 0}
@@ -368,13 +378,13 @@ function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, l
           </button>
         </SegmentedControl>
       )}
-      <div className="ms-auto flex flex-wrap items-center gap-2">
+      <div className="ms-auto flex flex-wrap items-center gap-1.5">
         <StudyShortcuts mode={mode} onOpen={stopAutomatic} />
-        <span className="px-2 py-1 text-sm tabular-nums" aria-live="polite">
+        <span className="px-1 py-1 text-sm tabular-nums" aria-live="polite">
           {mode === 'match' ? `${matched.length}/${topic.words.length}` : `${position + 1}/${order.length}`}
         </span>
         {mode === 'flash' && (
-          <Button variant="secondary" size="xs" pressed={automatic} aria-haspopup={automatic ? undefined : 'dialog'} onClick={() => {
+          <Button variant="secondary" size="xs" pressed={automatic} aria-haspopup={automatic ? undefined : 'dialog'} className="whitespace-nowrap px-2.5" onClick={() => {
             if (automatic) stopAutomatic();
             else { stopPronunciation(); setAutoplayError(false); setAutoplaySettingsOpen(true); }
           }}>
@@ -382,20 +392,16 @@ function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, l
             {automatic ? label('Dừng tự động', 'Stop auto play') : label('Tự động', 'Auto play')}
           </Button>
         )}
-        {mode !== 'match' && (
-          <Button variant="secondary" size="xs" onClick={shuffle}>
-            <Shuffle size={16} aria-hidden="true" />
-            {label('Xáo trộn', 'Shuffle')}
-          </Button>
-        )}
+
       </div>
     </div>
   );
 
   const audioBar = (
     <div className="relative z-[1] flex items-center justify-end gap-[0.6rem] px-4 pt-[0.55rem] pb-[0.2rem]">
+      {(mode==='choice'||mode==='typing'||mode==='fill')&&<span className="study-combo-corner me-auto"><ComboPill combo={combo} en={en} variant="corner" animate={result!==null&&!checking&&!pointsError}/></span>}
       {(mode === 'typing' || mode === 'fill') && (
-        <span className="text-ui italic text-ink-muted">{label('Bí quá thì nghe', 'Need a hint? Listen')}</span>
+        <span className="sr-only text-ui italic text-ink-muted @[28rem]:not-sr-only">{label('Bí quá thì nghe', 'Need a hint? Listen')}</span>
       )}
       <SpeakButton
         onPlay={() => stopAutomatic()}
@@ -411,8 +417,7 @@ function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, l
 
   const playerFooter =
     (mode === 'flash' || mode === 'listening') && (
-      <div className="grid justify-items-center gap-2 border-t border-edge bg-surface px-4 py-3">
-        {mode === 'flash' && <p className="m-0 text-xs text-ink-muted">{revealed ? label('Bạn đã nhớ được trước khi xem nghĩa chưa?', 'Did you recall it before revealing?') : label('Thử nhớ nghĩa, rồi lật thẻ để tự kiểm tra.', 'Recall the meaning, then flip to check.')}</p>}
+      <div className="grid justify-items-center gap-2 border-t border-edge/22 bg-surface px-4 py-3 dark:border-edge/28">
         <div className="flex flex-wrap justify-center gap-3">
         {mode === 'flash' ? (
           <>
@@ -426,7 +431,7 @@ function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, l
             </Button>
           </>
         ) : (
-          <Button variant="primary" size="sm" onClick={advance}>
+          <Button variant="primary" size="sm" disabled={checking || pointsError || learning.saving} onClick={advance}>
             {label('Từ tiếp', 'Next word')}
             <ChevronRight size={18} aria-hidden="true" />
           </Button>
@@ -443,24 +448,24 @@ function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, l
         : (mode === 'choice' || mode === 'fill' || mode === 'typing') && result === true
           ? 'correct'
           : 'default';
-  const feedbackPool = result === false ? wrongFeedback : rightFeedback;
-  const feedbackList = en ? feedbackPool.en : feedbackPool.vi;
-  const answeredCount = mode === 'typing' ? typingAnswered : quizAnswered;
-  const choiceFeedback =
-    result === null ? null : feedbackList[Math.max(0, answeredCount - 1) % feedbackList.length];
+  const choiceFeedback = result === null ? null : studyFeedbackCopy(result,combo,order.length-position-1,en);
 
   return (
     <section className="@container min-w-0" aria-label={label('Lượt học', 'Study round')}>
-      {pointsError && <p role="status" className="text-ui text-ink-muted">{label('Chưa đồng bộ được lượt luyện này. Bạn vẫn có thể học tiếp.', 'This attempt could not sync. You can keep practising.')}</p>}
+      {pointsError && <div role="alert" className="mb-3 flex flex-wrap items-center gap-3 rounded-control border border-warning bg-warning/10 p-3 text-ui"><span>{vocabularySaveErrorMessage(learning.saveError, en)}</span><Button size="sm" disabled={checking} onClick={() => pendingCheck.current && void syncCheck(pendingCheck.current)}>{label('Thử lưu lại', 'Retry saving')}</Button></div>}
+      {checking && <p role="status" className="sr-only">{label('Đang lưu kết quả…', 'Saving answer…')}</p>}
       {autoplayError && <p role="alert" className="text-danger">{label('Không phát được âm thanh. Đã dừng tự động; hãy thử lại hoặc tắt nghe trong cài đặt tự động.', 'Audio could not be played. Auto play stopped; try again or turn off audio in the auto-play settings.')}</p>}
-      {learning.error && <ApiFeedback error={learning.error} retry={learning.retry} />}
+      {learning.saveError && !pointsError && mode !== 'listening' && <p role="alert" className="rounded-control border border-warning bg-warning/10 p-3 text-ui">{vocabularySaveErrorMessage(learning.saveError, en)} {label('Bấm lại nút ghi nhớ để thử lưu lại.', 'Press the recall button again to retry saving.')}</p>}
       {topic.unitId && !learning.remote && <p className="text-sm text-ink-muted">{label('Đăng nhập để lưu tiến độ trên tài khoản. Tiến độ khách chỉ lưu trên thiết bị này.', 'Sign in to save progress to your account. Guest progress stays on this device.')}</p>}
-      {mode === 'listening' ? <TopicDictation words={topic.words} /> : <StudyShell
+      <StableContent fill className="vocab-study-workspace">
+      {listeningVisited && <div className="vocab-dictation-panel" hidden={mode !== 'listening'} inert={mode !== 'listening'}><TopicDictation onBusyChange={setDictationBusy} active={mode === 'listening'} words={topic.words} blocked={learning.saving || Boolean(learning.error)} saveError={learning.saveError} grade={learning.grade} onReport={onReport} onFinish={onFinish} /></div>}
+      {mode !== 'listening' && <StudyShell
         revealed={mode === 'flash' && revealed}
         tone={shellTone}
+        className={shellTone === 'correct' ? 'vocab-answer-win' : shellTone === 'incorrect' ? 'vocab-answer-miss' : undefined}
         progress={
           mode === 'choice' || mode === 'fill' || mode === 'typing'
-            ? ((position + 1) / order.length) * 100
+            ? ((mode==='typing'?typingAnswered:quizAnswered) / order.length) * 100
             : undefined
         }
         label={label('Luyện từ vựng', 'Vocabulary practice')}
@@ -468,8 +473,9 @@ function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, l
         audio={audioBar}
         footer={playerFooter}
       >
-        {mode === 'typing' ? (
-          <div className="flex flex-1 flex-col px-[clamp(1rem,3vw,1.4rem)] pb-3">
+        {shellTone === 'correct' && <AnswerSuccessBurst streak={combo.streak} key={`${mode}:${position}:${word.id ?? word.term}`} />}
+        {choicesUnavailable ? <ChoiceUnavailable loading={roundContext.awaitingPool} en={en} hasNext={position<order.length-1} onSkip={advance} onSwitch={()=>changeMode('typing')}/> : mode === 'typing' ? (
+          <div key={`${mode}:${position}`} className="study-question-enter flex flex-1 flex-col px-[clamp(1rem,3vw,1.4rem)] pb-3">
             <header className="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-3">
               <h2 className="m-0 text-[clamp(1.95rem,3.6vw,2.65rem)] leading-[1.18]" lang="vi">
                 {word.meaning}
@@ -510,7 +516,8 @@ function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, l
                     className="cursor-pointer border-0 bg-transparent py-[0.3rem] pr-0 pl-[0.6rem] font-inherit text-ink-muted underline underline-offset-[0.2em]"
                     onClick={() => {
                       setResult(false);
-                      onReport(word, false);
+                      const emotional=combo.record(false,`${mode}:${position}:${word.id??word.term}`);
+                      onReport(word, false,emotional.bestStreak);
                       setTypingAnswers(current => ({ ...current, [word.id ?? word.term]: false }));
                     }}
                   >
@@ -556,7 +563,7 @@ function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, l
                   type="button"
                   variant="dark"
                   size="md"
-                  onClick={advance}
+                  disabled={checking || pointsError || learning.saving} onClick={advance}
                   className="w-full justify-center gap-1.5 rounded-[0.45rem]"
                 >
                   {label('Tiếp', 'Next')}
@@ -567,14 +574,14 @@ function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, l
             <StudyScore
               current={position + 1}
               total={order.length}
-              correct={typingCorrect}
-              answered={typingAnswered}
+              correct={mode === 'typing' ? typingCorrect : quizCorrect}
+              answered={mode === 'typing' ? typingAnswered : quizAnswered}
               questionLabel={ui('question', { current: position + 1, total: order.length })}
               correctLabel={label('đúng', 'correct')}
             />
           </div>
         ) : mode === 'choice' || mode === 'fill' ? (
-          <div className="flex flex-1 flex-col px-[clamp(1rem,3vw,1.4rem)] pb-3">
+          <div key={`${mode}:${position}`} className="study-question-enter flex flex-1 flex-col px-[clamp(1rem,3vw,1.4rem)] pb-3">
             <header
               className={cx(
                 'flex flex-1 flex-col items-center justify-center px-4',
@@ -587,7 +594,7 @@ function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, l
                 <>
                   <h2 className="m-0 max-w-[55ch] text-[clamp(1.4rem,2.4vw,1.8rem)] leading-[1.45]" lang="en">
                     {result === null ? (
-                      prompt
+                      displayedPrompt
                     ) : fillParts ? (
                       <>
                         {fillParts.before}
@@ -618,24 +625,15 @@ function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, l
                 </>
               )}
             </header>
-            {mode === 'choice' && (
-              <div
-                className={cx(
-                  'mb-2 min-h-6 text-start text-[1rem] font-bold',
-                  result === false ? 'text-[var(--app-answer-incorrect-ink)]' : 'text-[var(--app-answer-correct-ink)]',
-                )}
-                role="status"
-              >
-                {choiceFeedback ?? '\u00A0'}
-              </div>
-            )}
+            <p className={cx('m-0 mb-2 min-h-6 text-start text-[1rem] font-bold',result===false?'text-[var(--app-answer-incorrect-ink)]':'text-[var(--app-answer-correct-ink)]')} role="status">{choiceFeedback??'\u00A0'}</p>
+            {result === false && selectedSource && <p className="m-0 mb-3 text-caption text-ink-muted" role="status">{label('Bạn vừa chọn', 'You chose')} <strong lang="en">{selectedSource.term}</strong> ({formatPartOfSpeech(selectedSource.part ?? '')}: {selectedSource.meaning}) — <strong lang="en">{word.term}</strong> ({formatPartOfSpeech(word.part)}): {word.meaning}</p>}
             <div
               className="grid grid-cols-1 gap-3.5 @[35rem]:grid-cols-2 @[35rem]:gap-x-4 @[35rem]:gap-y-3.5"
               role="group"
               aria-label={mode === 'fill' ? label('Chọn từ còn thiếu', 'Choose the missing word') : label('Chọn nghĩa đúng', 'Choose the correct meaning')}
             >
               {options.map((option, index) => {
-                const correct = normalizeAnswer(option) === normalizeAnswer(expectedOption);
+                const correct = index === question.correctIndex;
                 const selected = answer === option;
                 const state =
                   result === null
@@ -671,7 +669,7 @@ function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, l
                   <div
                     className={cx(
                       'px-1',
-                      options.findIndex(option => normalizeAnswer(option) === normalizeAnswer(expectedOption)) % 2 === 1 &&
+                      question.correctIndex % 2 === 1 &&
                         '@[35rem]:col-start-2',
                     )}
                   >
@@ -689,7 +687,7 @@ function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, l
                   type="button"
                   variant="dark"
                   size="sm"
-                  onClick={advance}
+                  disabled={checking || pointsError || learning.saving} onClick={advance}
                   className="min-h-[2.4rem] gap-1 rounded-[0.45rem] px-3.5 shadow-none"
                 >
                   {label('Tiếp', 'Next')}
@@ -716,7 +714,7 @@ function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, l
                     key={item.id ?? item.term}
                     variant="secondary"
                     size="sm"
-                    disabled={matched.includes(index)}
+                    disabled={matched.includes(index) || learning.saving}
                     pressed={matching === index}
                     onClick={() => {
                       setMatching(index);
@@ -735,15 +733,23 @@ function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, l
                       key={item.id ?? item.term}
                       variant="secondary"
                       size="sm"
-                      disabled={matched.includes(index) || matching === null}
-                      onClick={() => {
+                      disabled={matched.includes(index) || matching === null || learning.saving}
+                      onClick={async () => {
+                        if (learning.saving||checkLock.current||matching===null) return;
+                        checkLock.current=true;
+                        try {
                         const correct = matching === index;
                         setResult(correct);
-                        if (matching !== null) onReport(topic.words[matching], correct);
+                        if (correct && !await learning.update([topic.words[index]], { known: true })) return;
+                        const emotional=combo.record(correct);
+                        feedbackSound.play(correct,emotional.streak);
+                        if (matching !== null) onReport(topic.words[matching], correct,emotional.bestStreak);
                         if (correct) {
                           setMatched([...matched, index]);
                           setMatching(null);
+                          if (matched.length + 1 === topic.words.length) onFinish();
                         }
+                        } finally { checkLock.current=false; }
                       }}
                     >
                       {item.meaning}
@@ -826,8 +832,10 @@ function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, l
           </div>
         )}
       </StudyShell>}
+      </StableContent>
 
       <StudyModeSwitcher
+        className="vocab-study-mode-switcher"
         title={label('Chọn chế độ khác', 'Choose a study mode')}
         ariaLabel={label('Chọn chế độ học', 'Choose a study mode')}
         activeMode={mode}
@@ -836,7 +844,7 @@ function TopicStudyPlayer({ topic, cover, bookHref, level, onFinish, onReport, l
           id,
           icon,
           label: label(vi, english),
-          disabled: (id === 'fill' && !topic.words.some(item => fillPrompt(item))) || (id === 'listening' && !topic.words.some(item => item.example.trim())) || (id === 'choice' && new Set(topic.words.map(item => item.meaning)).size < 2),
+          disabled: dictationBusy || checking || pointsError || learning.saving || Boolean(learning.error) || (id === 'fill' && !topic.words.some(item => fillPrompt(item))) || (id === 'listening' && !topic.words.some(item => item.example.trim())),
         }))}
       />
 

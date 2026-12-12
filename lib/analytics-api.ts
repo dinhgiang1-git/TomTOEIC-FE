@@ -1,6 +1,6 @@
 import { auth } from './auth';
 
-export type LearningDomain = 'VOCABULARY' | 'GRAMMAR' | 'LISTENING' | 'DIAGNOSTIC' | 'EXAM';
+export type LearningDomain = 'VOCABULARY' | 'GRAMMAR' | 'LISTENING' | 'DIAGNOSTIC' | 'EXAM' | 'SPEAKING' | 'WRITING';
 export type Accuracy = { gradedCount: number; correctCount: number; accuracyPercent?: number | null };
 export type DomainSummary = Accuracy & { domain: LearningDomain; eventCount: number; trackedDurationMs: number; timedEventCount: number };
 export type WeakSkill = Accuracy & { domain: LearningDomain; skillTag: string };
@@ -10,7 +10,7 @@ export type LearningSummary = Accuracy & {
   durationCoveragePercent: number; minimumSkillAttempts: number;
   domains: DomainSummary[]; weakSkills: WeakSkill[];
 };
-const domains = ['VOCABULARY', 'GRAMMAR', 'LISTENING', 'DIAGNOSTIC', 'EXAM'];
+const domains = ['VOCABULARY', 'GRAMMAR', 'LISTENING', 'DIAGNOSTIC', 'EXAM', 'SPEAKING', 'WRITING'];
 const record = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === 'object');
 const count = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 function accuracy(value: Record<string, unknown>) {

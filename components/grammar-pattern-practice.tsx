@@ -2,21 +2,29 @@
 
 import { Check, ChevronRight, Lightbulb, RotateCcw } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
+import type { PracticeProgress } from '../lib/grammar-progress';
 import { gradeGrammarTranslation, type GrammarGrade } from '../lib/grammar-api';
 import { matchesGrammarAnswer, type GrammarLearningContent } from '../lib/grammar-learning';
 import { usePreferences } from './preferences-provider';
 import { useProgress } from './progress-provider';
 import { SpeakButton } from './speak-button';
 import { useAttemptDuration } from './study/use-attempt-duration';
+import { useStudyCombo } from './study/use-study-combo';
+import { ComboPill } from './study/combo-pill';
+import { AnswerSuccessBurst } from './study/answer-success-burst';
+import { PatternMasteryAction, type PatternMasteryProps } from './study/pattern-mastery-action';
+import { InkGrading } from './study/ink-grading';
+import { grammarMasteryEligible, translationFeedbackKind } from '../lib/grammar-feedback';
+import { RoundCelebration } from './study/round-celebration';
 import { useAnswerFeedback } from './study/use-answer-feedback';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { ProgressBar } from './ui/progress-bar';
 
-type Props = { content: GrammarLearningContent; learned: boolean; onLearned: () => void };
+type Props = { active?:boolean; content: GrammarLearningContent; onPracticeProgress?:(value:PracticeProgress)=>void } & PatternMasteryProps;
 type Result = 'match' | 'compare';
 
-export function GrammarPatternPractice({ content, learned, onLearned }: Props) {
+export function GrammarPatternPractice({ active=true, content, learned, onLearned, onMastered, hasNextPattern, onPracticeProgress }: Props) {
   const { preferences } = usePreferences();
   const { user } = useProgress();
   const label = (vi: string, en: string) => preferences.language === 'en' ? en : vi;
@@ -35,8 +43,22 @@ export function GrammarPatternPractice({ content, learned, onLearned }: Props) {
   const input = useRef<HTMLTextAreaElement>(null);
   const id = useId();
   const feedback = useAnswerFeedback();
+  const combo=useStudyCombo();
+  const [assessed,setAssessed]=useState<Record<number,boolean|null>>({});
+  const practiceEvidence=useRef<Record<number,boolean>>({});
+  function note(verdict:'correct'|'partial'|'incorrect',verified=true){
+    const correct=verdict==='correct',state=combo.record(correct,String(index));
+    if(verdict==='partial')feedback.playPartial();else feedback.play(correct,state.streak);
+    setAssessed(current=>({...current,[index]:correct}));
+    if(verified){
+      const next={...practiceEvidence.current,[order[index]]:correct};practiceEvidence.current=next;
+      const values=Object.values(next);
+      onPracticeProgress?.({answered:values.length,graded:values.length,correct:values.filter(Boolean).length,total:exercises.length});
+    }
+  }
+  function revise(){feedback.stop();setResult(null);setGrade(null);setUnderstood(null);setHintOpen(false);requestAnimationFrame(()=>input.current?.focus({preventScroll:true}));}
   const example = exercises[order[index]];
-  const takeDuration = useAttemptDuration(`${user?.id ?? 'guest'}:${example?.exerciseId ?? index}:${index}`, !result && !grading && Boolean(example));
+  const takeDuration = useAttemptDuration(`${user?.id ?? 'guest'}:${example?.exerciseId ?? index}:${index}`, active && !result && !grading && Boolean(example));
 
   function resetQuestion() {
     request.current?.abort();
@@ -52,6 +74,7 @@ export function GrammarPatternPractice({ content, learned, onLearned }: Props) {
   }
 
   function restart(items: number[]) {
+    combo.reset();setAssessed({});
     setOrder(items);
     setIndex(0);
     setReview([]);
@@ -64,7 +87,7 @@ export function GrammarPatternPractice({ content, learned, onLearned }: Props) {
       const matches = matchesGrammarAnswer(draft, example.vietnamese, example.acceptedVietnamese);
       setResult(matches ? 'match' : 'compare');
       setUnderstood(matches ? true : null);
-      if (matches) feedback.play(true);
+      note(matches?'correct':'incorrect',false);
       return;
     }
     const controller = new AbortController();
@@ -77,7 +100,8 @@ export function GrammarPatternPractice({ content, learned, onLearned }: Props) {
       const correct = response.verdict === 'correct';
       setResult(correct ? 'match' : 'compare');
       setUnderstood(response.verdict === 'unavailable' ? null : correct);
-      if (response.verdict === 'correct' || response.verdict === 'incorrect') feedback.play(correct);
+      const feeling=translationFeedbackKind(response.verdict);
+      if(feeling!=='none'&&response.source!=='unavailable')note(feeling);
     } catch {
       if (controller.signal.aborted) return;
       setGrade({ verdict: 'unavailable', source: 'unavailable', feedback: label('Chưa chấm được lúc này. Bạn có thể thử lại hoặc tự đối chiếu.', 'Grading is unavailable. Try again or compare your translation.'), referenceTranslation: example.vietnamese });
@@ -94,6 +118,7 @@ export function GrammarPatternPractice({ content, learned, onLearned }: Props) {
   function next() {
     if (understood === null) return;
     if (!understood) setReview(items => [...items, order[index]]);
+    setAssessed(current=>index in current?current:{...current,[index]:null});
     setIndex(index + 1);
     resetQuestion();
   }
@@ -103,30 +128,27 @@ export function GrammarPatternPractice({ content, learned, onLearned }: Props) {
     <p className="mb-0 text-sm text-ink-muted">{label('Bạn có thể xem quy tắc và nghe các ví dụ của mẫu này.', 'You can study the rule and listen to its examples.')}</p>
   </Card>;
 
-  if (!example) return <Card padding="lg" className="grid gap-4">
-    <h2 className="m-0 text-xl font-bold">{label('Đã hoàn thành lượt dịch', 'Translation round complete')}</h2>
-    <p className="m-0">{label(`Đã nắm ${order.length - review.length}/${order.length} câu.`, `${order.length - review.length}/${order.length} sentences understood.`)}</p>
-    <div className="flex flex-wrap gap-2">
-      {review.length > 0 && <Button size="sm" variant="primary" onClick={() => restart(review)}>{label('Ôn câu còn khó', 'Review tricky sentences')}</Button>}
-      <Button size="sm" onClick={() => restart(exercises.map((_, i) => i))}><RotateCcw size={15} />{label('Luyện lại tất cả', 'Try all again')}</Button>
-      <Button size="sm" disabled={learned} onClick={onLearned}><Check size={15} />{learned ? label('Đã nắm mẫu', 'Marked as learned') : label('Đánh dấu đã nắm mẫu', 'Mark pattern as learned')}</Button>
-    </div>
-  </Card>;
+  if (!example) return <RoundCelebration total={order.length} answered={index} correct={Object.values(assessed).every(value=>value!==null)?Object.values(assessed).filter(Boolean).length:undefined} completed={index===order.length} bestStreak={combo.bestStreak}
+    description={label('Mỗi câu giúp bạn hiểu cách dùng chắc hơn. Ôn lại những câu còn khó nhé.', 'Each sentence helps make the rule stick. Revisit the tricky ones.')}
+    actions={<>{review.length>0&&<Button variant="primary" onClick={()=>restart(review)}>{label(`Ôn ${review.length} câu còn khó`, `Review ${review.length} tricky sentences`)}</Button>}<Button onClick={()=>restart(exercises.map((_,i)=>i))}>{label('Luyện lại tất cả','Try all again')}</Button><PatternMasteryAction learned={learned} onLearned={onLearned} onMastered={onMastered} hasNextPattern={hasNextPattern} en={preferences.language==='en'} eligible={grammarMasteryEligible(order.length,Object.values(assessed))}/></>}/>;
 
-  return <Card padding="lg">
+  return <Card padding="lg" className="relative isolate overflow-hidden">
+    <div className="flex justify-end"><ComboPill combo={combo} en={preferences.language==='en'}/></div>
+    {result==='match'&&<AnswerSuccessBurst key={index} streak={combo.streak}/>}
+
     <div className="mx-auto grid w-full max-w-[48rem] gap-5">
       <header className="grid gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="m-0 text-xl font-bold">{label('Dịch sang tiếng Việt', 'Translate into Vietnamese')}</h2>
           <span className="text-sm text-ink-muted">{label('Câu', 'Sentence')} {index + 1}/{order.length}</span>
         </div>
-        <ProgressBar value={index} max={order.length} aria-label={label('Tiến độ luyện dịch', 'Translation progress')} />
+        <ProgressBar value={index+(result&&understood!==null?1:0)} max={order.length} aria-label={label('Tiến độ luyện dịch', 'Translation progress')} />
       </header>
       <div className="flex items-start justify-between gap-3 bg-accent/25 px-4 py-4">
         <p lang="en" className="m-0 self-center text-prompt font-semibold break-words">{example.english}</p>
         <SpeakButton text={example.english} audio={example.audio} kind="EXAMPLE" iconOnly size="sm" label={label('Nghe câu tiếng Anh', 'Play English sentence')} />
       </div>
-      <form className="grid gap-3" aria-busy={grading} onSubmit={event => { event.preventDefault(); if (result) next(); else void check(); }}>
+      <form key={index} className="study-question-enter grid gap-3" aria-busy={grading} onSubmit={event => { event.preventDefault(); if (result) next(); else void check(); }}>
         <label htmlFor={id} className="text-sm font-semibold">{label('Bản dịch của bạn', 'Your translation')}</label>
         <div data-feedback={grade?.verdict} className="grammar-answer-frame relative overflow-hidden rounded-control border border-edge bg-surface focus-within:outline-2 focus-within:outline-link">
           <textarea ref={input} id={id} aria-hidden={result === 'compare'} tabIndex={result === 'compare' ? -1 : 0} aria-describedby={hintOpen && !result ? id + '-hint' : undefined} lang="vi" rows={2} maxLength={2000} value={draft} readOnly={!!result || grading}
@@ -142,13 +164,14 @@ export function GrammarPatternPractice({ content, learned, onLearned }: Props) {
             {example.vietnamese}
           </p>
           {grading && <div className="grammar-answer-compare absolute inset-0 grid place-items-center bg-surface/95 px-4 text-ui text-ink-muted" role="status" aria-live="polite">
-            <span className="motion-safe:animate-pulse">{label('Đang đọc bản dịch của bạn…', 'Reading your translation…')}</span>
+            <InkGrading en={preferences.language==='en'}/>
           </div>}
           {result === 'compare' && <div className="grammar-answer-compare absolute inset-0 overflow-y-auto bg-surface px-4 py-3" role="region" aria-label={label('Đối chiếu bản dịch', 'Compare translations')} aria-live="polite">
             <p className="m-0 flex items-center gap-2 text-caption text-ink-muted">
               {(grade?.verdict === 'incorrect' || grade?.verdict === 'partial') && <RotateCcw size={16} className="shrink-0 text-warning" aria-hidden="true" />}
               {grade?.source === 'ai' ? label('Góp ý cho bản dịch', 'Translation feedback') : label('Đối chiếu bản dịch', 'Compare your translation')}
             </p>
+            {grade?.verdict==='partial'&&<strong className="mb-2 block text-ui text-ink">{label('Gần chuẩn rồi — chỉ lệch một chút!','Nearly there — just a small adjustment!')}</strong>}
             {grade?.feedback && <p className="mb-2 mt-1 text-ui">{grade.feedback}</p>}
             <p lang="vi" className="mb-3 mt-1 text-learning">{grade?.referenceTranslation || example.vietnamese}</p>
             {(!grade || grade.verdict === 'unavailable') && <div className="flex flex-wrap items-center gap-2">
@@ -160,14 +183,14 @@ export function GrammarPatternPractice({ content, learned, onLearned }: Props) {
             <div aria-hidden="true" className="absolute inset-0 grid place-items-center">
               {Array.from({ length: 12 }, (_, ray) => <span key={ray} className="absolute" style={{ transform: 'rotate(' + ray * 30 + 'deg)' }}><i className="grammar-answer-spark block size-1.5 rounded-full" style={{ background: ['var(--app-action)', 'var(--app-warning)', 'var(--app-success)'][ray % 3] }} /></span>)}
             </div>
-            <strong className="relative rounded-control bg-surface px-4 py-2 text-section text-success shadow-card">{label('Đúng rồi!', 'Correct!')}</strong>
+            <strong className="relative rounded-control border-2 border-edge bg-surface px-4 py-2 text-section text-success shadow-card dark:border-edge/85">{label('Đúng rồi!', 'Correct!')}</strong>
           </div>}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          {result ? <Button variant="ghost" size="sm" onClick={() => { feedback.stop(); setResult(null); setGrade(null); setUnderstood(null); setHintOpen(false); input.current?.focus({ preventScroll: true }); }}>{label('Viết lại', 'Try again')}</Button>
+          {result ? <Button variant={grade?.verdict==='partial'?'primary':'ghost'} size="sm" onClick={revise}>{grade?.verdict==='partial'?label('Chỉnh lại cho chuẩn 100%','Refine it to 100%'):label('Viết lại','Try again')}</Button>
             : <button type="button" disabled={grading} aria-expanded={hintOpen} aria-controls={id + '-hint'} className="inline-flex cursor-pointer items-center gap-2 py-2 text-sm text-ink-muted hover:text-link" onClick={() => setHintOpen(!hintOpen)}><Lightbulb size={15} aria-hidden="true" />{hintOpen ? label('Ẩn gợi ý', 'Hide hint') : label('Gợi ý', 'Hint')}</button>}
-          <Button type="submit" variant="primary" size="sm" className="min-w-32" busy={grading} disabled={grading || (result ? understood === null : !draft.trim())}>
+          <Button type="submit" variant={grade?.verdict==='partial'?'secondary':'primary'} size="sm" className="min-w-32" busy={grading} disabled={grading || (result ? understood === null : !draft.trim())}>
             {result ? index + 1 === order.length ? label('Hoàn thành', 'Finish') : label('Câu tiếp', 'Next sentence') : grading ? label('Đang chấm…', 'Checking…') : label('Kiểm tra', 'Check translation')}
             {result && <ChevronRight size={16} />}
           </Button>

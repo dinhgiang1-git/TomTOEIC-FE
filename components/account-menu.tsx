@@ -2,10 +2,13 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { LayoutDashboard, LogOut, UserRound } from 'lucide-react';
+import { Crown, LayoutDashboard, LogOut, UserRound } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { auth, type AuthUser } from '../lib/auth';
+import type { BillingTier } from '../lib/billing-api';
 import { usePreferences } from './preferences-provider';
+import { useEntitlement } from './use-entitlement';
+import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 
 function Avatar({ user }: { user: AuthUser }) {
@@ -29,14 +32,27 @@ function Avatar({ user }: { user: AuthUser }) {
   );
 }
 
-function Identity({ user }: { user: AuthUser }) {
+function TierPill({ tier }: { tier?: BillingTier }) {
+  if (!tier || tier === 'FREE') return null;
+  return (
+    <Badge tone={tier === 'INTENSIVE' ? 'success' : 'accent'} size="sm" className="shrink-0">
+      <Crown size={12} aria-hidden="true" />
+      {tier}
+    </Badge>
+  );
+}
+
+function Identity({ user, tier }: { user: AuthUser; tier?: BillingTier }) {
   return (
     <>
       <Avatar user={user} />
-      <span className="flex min-w-0 flex-col leading-[1.3]">
-        <strong className="block overflow-hidden text-ellipsis whitespace-nowrap text-base font-bold" title={user.displayName}>
-          {user.displayName}
-        </strong>
+      <span className="flex min-w-0 flex-1 flex-col leading-[1.3]">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <strong className="min-w-0 truncate text-base font-bold" title={user.displayName}>
+            {user.displayName}
+          </strong>
+          <TierPill tier={tier} />
+        </span>
         <small className="mt-0.5 block overflow-hidden text-ellipsis whitespace-nowrap text-caption font-normal text-ink-muted" title={user.email}>
           {user.email}
         </small>
@@ -59,6 +75,7 @@ export function AccountMenu({ user, onNavigate }: { user: AuthUser; onNavigate?:
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const { t, preferences } = usePreferences();
+  const entitlement = useEntitlement(user.id);
   const text = labels[preferences.language];
 
   const updatePosition = useCallback(() => {
@@ -140,7 +157,7 @@ export function AccountMenu({ user, onNavigate }: { user: AuthUser; onNavigate?:
           requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus());
         }}
       >
-        <Identity user={user} />
+        <Identity user={user} tier={entitlement?.tier} />
       </Button>
 
       <div
@@ -158,7 +175,7 @@ export function AccountMenu({ user, onNavigate }: { user: AuthUser; onNavigate?:
         className="fixed inset-auto m-0 max-h-[calc(100dvh-24px)] w-[min(17rem,calc(100vw-24px))] overflow-y-auto overscroll-contain rounded-control border-2 border-edge bg-surface p-0 font-ui text-base leading-[1.45] text-ink shadow-card"
       >
         <div className="flex items-center gap-3 border-b-2 border-edge px-[0.9rem] py-4">
-          <Identity user={user} />
+          <Identity user={user} tier={entitlement?.tier} />
         </div>
         <div className="py-[0.3rem]">
           {user.role === 'ADMIN' && (

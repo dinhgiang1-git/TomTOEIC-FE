@@ -3,10 +3,12 @@
 import { usePreferences } from './preferences-provider';
 import { useProgress } from './progress-provider';
 import { ProgressBar } from './ui/progress-bar';
+import { CheckCheck } from 'lucide-react';
 
 export function BookTopicProgress({ slug, wordCount, percent: apiPercent, remote }: { slug: string; wordCount: number; percent?: number; remote?: boolean }) {
   const { progress } = useProgress();
-  const { ui } = usePreferences();
+  const { ui, preferences } = usePreferences();
+  const en = preferences.language === 'en';
   const lesson = progress.lessons[slug]?.value;
   let percent = 0;
   if (lesson?.knownWords) {
@@ -18,12 +20,15 @@ export function BookTopicProgress({ slug, wordCount, percent: apiPercent, remote
     percent = Math.max(0, Math.min(99, Math.round((100 * steps) / (wordCount * 2))));
   }
 
-  if (remote && apiPercent === undefined) return <span className="mt-auto text-sm text-ink-muted" role="status">…</span>;
+  if (remote && apiPercent === undefined) return <span className="mt-auto grid min-h-12 content-end gap-2 text-caption text-ink-muted" role="status">{en ? 'Syncing progress…' : 'Đang đồng bộ tiến độ…'}</span>;
   percent = Math.max(0, Math.min(100, apiPercent ?? percent));
   return (
-    <span className="mt-auto grid grid-cols-[minmax(0,1fr)_3ch] items-center gap-[0.65rem] text-right text-caption tabular-nums">
+    <span className="mt-auto grid min-h-12 content-end gap-2 text-caption tabular-nums">
+      <span className="flex items-center justify-between gap-2">
+        <span className={percent === 100 ? 'inline-flex items-center gap-1.5 font-semibold text-link' : 'text-ink-muted'}>{percent === 100 && <CheckCheck size={15} aria-hidden="true" />}{percent === 100 ? en ? 'Completed' : 'Đã hoàn thành' : en ? 'Known words' : 'Đã thuộc'}</span>
+        <strong className={percent === 100 ? 'text-link' : 'text-ink'}>{percent}%</strong>
+      </span>
       <ProgressBar max={100} value={percent} aria-label={ui('topicProgress')} />
-      <span aria-hidden="true">{percent}%</span>
     </span>
   );
 }

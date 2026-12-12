@@ -1,16 +1,20 @@
 'use client';
 
+import { StableContent } from './ui/stable-content';
+
 import { RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { loadLearningSummary, type LearningDomain, type LearningSummary } from '../lib/analytics-api';
 import { cx } from '../lib/ui-variants';
 import { usePreferences } from './preferences-provider';
+import { StatsSkeleton } from './ui/loading-skeleton';
 import { Button } from './ui/button';
 import { SegmentedControl, segmentButtonClass } from './ui/segmented-control';
 
 const domainNames: Record<LearningDomain, [string, string]> = {
   VOCABULARY: ['Từ vựng', 'Vocabulary'], GRAMMAR: ['Ngữ pháp', 'Grammar'], LISTENING: ['Luyện nghe', 'Listening'],
   DIAGNOSTIC: ['Kiểm tra đầu vào', 'Diagnostic'], EXAM: ['Thi thử', 'Mock tests'],
+  SPEAKING: ['Luyện nói', 'Speaking'], WRITING: ['Luyện viết', 'Writing'],
 };
 const skillNames: Record<string, [string, string]> = {
   vocab_choice: ['Trắc nghiệm từ vựng', 'Vocabulary quiz'], vocab_typing: ['Gõ từ', 'Vocabulary typing'],
@@ -50,8 +54,8 @@ export function LearningSummaryPanel({ userId, className }: { userId: string; cl
     <SegmentedControl count={3} activeIndex={[7, 30, 90].indexOf(days)} role="group" aria-label={t('Khoảng thống kê', 'Summary period')} className="mb-5 mt-4 w-full sm:w-auto">
       {[7, 30, 90].map(value => <button key={value} type="button" aria-pressed={days === value} onClick={() => setDays(value)} className={cx(segmentButtonClass, 'min-h-11 px-4 py-2 text-ui', days === value && 'text-action-ink')}>{value} {t('ngày', 'days')}</button>)}
     </SegmentedControl>
-    <div className="min-h-[24rem]">
-      {!data ? <div className="grid min-h-[24rem] content-center justify-items-center gap-3 text-center" role={current?.error ? 'alert' : 'status'}>
+    <StableContent key={userId} pending={!data && !current?.error} className="min-h-[24rem]">
+      {!data && !current?.error ? <StatsSkeleton label={t('Đang tải nhịp học…', 'Loading learning activity…')} /> : !data ? <div className="grid min-h-[24rem] content-center justify-items-center gap-3 text-center" role={current?.error ? 'alert' : 'status'}>
         <p className="m-0 text-ui text-ink-muted">{current?.error ? t('Chưa tải được thống kê. Việc học và tài khoản vẫn hoạt động bình thường.', 'Statistics could not load. Learning and your account are still available.') : t('Đang tải nhịp học…', 'Loading learning activity…')}</p>
         {current?.error && <Button size="sm" onClick={() => setRevision(value => value + 1)}>{t('Thử lại', 'Try again')}</Button>}
       </div> : <>
@@ -66,17 +70,17 @@ export function LearningSummaryPanel({ userId, className }: { userId: string; cl
         <div className="overflow-x-auto"><table className="w-full border-collapse text-left text-ui">
           <caption className="sr-only">{t('Độ chính xác theo nội dung học', 'Accuracy by learning area')}</caption>
           <thead className="text-caption text-ink-muted"><tr><th scope="col" className="pb-2 pr-3 font-normal">{t('Nội dung', 'Area')}</th><th scope="col" className="pb-2 pr-3 text-right font-normal">{t('Lượt chấm', 'Graded')}</th><th scope="col" className="pb-2 text-right font-normal">{t('Chính xác', 'Accuracy')}</th></tr></thead>
-          <tbody>{data.domains.map(item => <tr key={item.domain} className="border-t border-line/60"><th scope="row" className="py-3 pr-3 font-normal">{domainNames[item.domain][en ? 1 : 0]}</th><td className="py-3 pr-3 text-right tabular-nums">{number(item.gradedCount)}</td><td className="py-3 text-right tabular-nums">{percent(item.accuracyPercent)}</td></tr>)}</tbody>
+          <tbody>{data.domains.map(item => <tr key={item.domain} className="border-t border-line/60"><th scope="row" className="py-3 pr-3 font-normal">{domainNames[item.domain]?.[en ? 1 : 0] ?? item.domain}</th><td className="py-3 pr-3 text-right tabular-nums">{number(item.gradedCount)}</td><td className="py-3 text-right tabular-nums">{percent(item.accuracyPercent)}</td></tr>)}</tbody>
         </table></div>
         <h3 className="mb-3 mt-6 text-learning font-semibold">{t('Nên luyện thêm', 'Worth practising')}</h3>
-        {data.weakSkills.length ? <ul className="m-0 grid list-none gap-3 p-0">{data.weakSkills.map(item => <li key={`${item.domain}:${item.skillTag}`} className="flex items-start justify-between gap-3 border-l-2 border-warning pl-3"><span className="min-w-0 text-ui [overflow-wrap:anywhere]">{skillNames[item.skillTag]?.[en ? 1 : 0] ?? item.skillTag}<span className="block text-caption text-ink-muted">{number(item.correctCount)} / {number(item.gradedCount)} {t('lượt đúng', 'correct attempts')}</span></span><span className="text-ui tabular-nums">{percent(item.accuracyPercent)}</span></li>)}</ul> : <p className="m-0 text-ui text-ink-muted">{t('Chưa có gợi ý cần luyện thêm trong khoảng này.', 'No practice suggestions for this period yet.')}</p>}
-        <p className="mb-0 mt-3 text-caption text-ink-muted">{t(`Gợi ý theo chế độ luyện, từ ${data.minimumSkillAttempts} lượt chấm trở lên; chưa đánh giá theo Part TOEIC.`, `Suggestions cover practice modes with at least ${data.minimumSkillAttempts} graded attempts, not TOEIC Part assessments.`)}</p>
+        {data.weakSkills.length ? <ul className="m-0 grid list-none gap-3 p-0">{data.weakSkills.map(item => <li key={`${item.domain}:${item.skillTag}`} className="flex items-start justify-between gap-3 border-l-2 border-warning pl-3"><span className="min-w-0 text-ui [overflow-wrap:anywhere]">{skillNames[item.skillTag]?.[en ? 1 : 0] ?? item.skillTag.replaceAll('_', ' ')}<span className="block text-caption text-ink-muted">{number(item.correctCount)} / {number(item.gradedCount)} {t('lượt đúng', 'correct attempts')}</span></span><span className="text-ui tabular-nums">{percent(item.accuracyPercent)}</span></li>)}</ul> : <p className="m-0 text-ui text-ink-muted">{t('Chưa có gợi ý cần luyện thêm trong khoảng này.', 'No practice suggestions for this period yet.')}</p>}
+        <p className="mb-0 mt-3 text-caption text-ink-muted">{t(`Gợi ý tổng hợp các nhóm kỹ năng và chế độ luyện có từ ${data.minimumSkillAttempts} lượt chấm trở lên (gồm từ vựng, ngữ pháp, nghe, nói, viết và bài thi thử).`, `Suggestions cover skills and practice modes with at least ${data.minimumSkillAttempts} graded attempts across vocabulary, grammar, listening, speaking, writing, and mock tests.`)}</p>
         <footer className="mt-5 grid gap-2 border-t border-line pt-4 text-caption text-ink-muted">
           <p className="m-0">{date(data.fromDate)} – {date(data.toDate)} · {t('theo giờ Việt Nam', 'Vietnam time')}</p>
           <p className="m-0">{t('Độ chính xác tính cả lượt làm lại; tự đánh dấu đã thuộc và lượt chưa chấm được không tính là đúng hay sai.', 'Accuracy includes repeat attempts. Self-marked learning and ungraded attempts are neither correct nor incorrect.')}</p>
           <p className="m-0">{t('Thời gian là ước lượng ở tab đang hiển thị, trước khi gửi chấm bài. Hoạt động chưa có bộ đếm không được suy thành phút học.', 'Time estimates cover visible-tab practice before submission. Untimed activities are not converted into study minutes.')}</p>
         </footer>
       </>}
-    </div>
+    </StableContent>
   </section>;
 }

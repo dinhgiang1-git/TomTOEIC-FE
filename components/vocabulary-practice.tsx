@@ -1,6 +1,17 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useStudyCombo } from './study/use-study-combo';
+import { ChoiceUnavailable } from './study/choice-unavailable';
+import { ComboPill } from './study/combo-pill';
+import { RoundCelebration } from './study/round-celebration';
+import { AnswerSuccessBurst } from './study/answer-success-burst';
+import { AnswerOption } from './study/answer-option';
+import { useAnswerFeedback } from './study/use-answer-feedback';
+import { ignoreStudyShortcut,isStudyTextInput,isStudyControl } from '../lib/study-keyboard';
+import { StableContent } from './ui/stable-content';
+
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { buildDistractorRound } from '../lib/distractor-engine';
 import type { Word } from '../lib/content';
 import { cx } from '../lib/ui-variants';
 import { fillPrompt, normalizeAnswer } from '../lib/vocabulary';
@@ -21,7 +32,6 @@ type Mode = (typeof modes)[number]['id'];
 
 export function VocabularyPractice({ words }: { words: Word[] }) {
   const [mode, setMode] = useState<Mode>('flash');
-  const uniqueMeanings = new Set(words.map(word => normalizeAnswer(word.meaning)));
   const deck = mode === 'fill' ? words.filter(word => fillPrompt(word) !== null) : words;
 
   return (
@@ -37,70 +47,71 @@ export function VocabularyPractice({ words }: { words: Word[] }) {
         modes={modes.map(item => ({
           id: item.id,
           label: item.label,
-          disabled: (item.id === 'choice' && uniqueMeanings.size < 2) || (item.id === 'fill' && !words.some(fillPrompt)),
+          disabled: (item.id === 'fill' && !words.some(fillPrompt)),
         }))}
       />
-      <PracticeRound key={mode} mode={mode} deck={deck} />
+      <StableContent><PracticeRound key={mode} mode={mode} deck={deck} onSwitchToTyping={()=>setMode('typing')} /></StableContent>
     </Card>
   );
 }
 
-function PracticeRound({ mode, deck }: { mode: Mode; deck: Word[] }) {
+export function PracticeRound({ mode, deck, onSwitchToTyping }: { mode: Mode; deck: Word[]; onSwitchToTyping:()=>void }) {
   const { preferences } = usePreferences();
+  const combo=useStudyCombo(),feedback=useAnswerFeedback();
+  const answerLock=useRef(false);
   const [index, setIndex] = useState(0);
+  const [seed, setSeed] = useState('notebook');
+  useEffect(() => setSeed(`${Date.now()}:${Math.random()}`), []);
+  const questions = useMemo(() => buildDistractorRound(deck, { seed }, 'choice'), [deck, seed]);
+  const question = questions[index];
+  const choicesUnavailable = mode === 'choice' && question?.fallback;
   const [revealed, setRevealed] = useState(false);
   const [input, setInput] = useState('');
   const [correct, setCorrect] = useState<boolean | null>(null);
-  const [score, setScore] = useState(0);
+  const [score,setScore]=useState(0);
+  const [answered,setAnswered]=useState<Record<number,boolean>>({});
   const word = deck[index];
 
   function next() {
+    feedback.stop();answerLock.current=false;
     setIndex(index + 1);
     setRevealed(false);
     setInput('');
     setCorrect(null);
   }
 
-  function check(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!word || !input.trim() || correct !== null) return;
-    const expected = mode === 'choice' ? word.meaning : word.term;
-    const right = normalizeAnswer(input) === normalizeAnswer(expected);
-    if (right) setScore(score + 1);
-    setCorrect(right);
+  function checkValue(value:string) {
+    if(!word||!value.trim()||correct!==null||answerLock.current||choicesUnavailable)return;
+    answerLock.current=true;setInput(value);
+    const chosen=question?.options.find(option=>option.text===value);
+    const expected=mode==='choice'?word.meaning:word.term;
+    const raw=mode==='choice'?chosen?.word.meaning??value:value;
+    const right=normalizeAnswer(raw)===normalizeAnswer(expected);
+    setAnswered(current=>({...current,[index]:right}));
+    if(right)setScore(count=>count+1);
+    const state=combo.record(right,String(index));feedback.play(right,state.streak);setCorrect(right);
   }
+  function check(event:FormEvent<HTMLFormElement>){event.preventDefault();checkValue(input);}
+  function restart(){combo.reset();feedback.stop();answerLock.current=false;setSeed(`${Date.now()}:${Math.random()}`);setIndex(0);setScore(0);setAnswered({});setInput('');setCorrect(null);setRevealed(false);}
+  useEffect(()=>{
+    const listener=(event:KeyboardEvent)=>{if(!word||ignoreStudyShortcut(event)||isStudyTextInput(event.target)||event.repeat)return;
+      if(mode==='choice'&&correct===null&&/^[1-4]$/.test(event.key)){const o=question.options[Number(event.key)-1];if(o){event.preventDefault();checkValue(o.text);}}
+      else if(correct!==null&&!isStudyControl(event.target)&&(event.key==='Enter'||event.code==='Space')){event.preventDefault();next();}
+    };window.addEventListener('keydown',listener);return()=>window.removeEventListener('keydown',listener);
+  });
 
-  if (!word) {
-    return (
-      <div className="rounded-control border border-edge bg-surface-muted p-[0.8rem]">
-        <p className="m-0" role="status">
-          {mode === 'flash' ? `Đã xem ${deck.length} thẻ.` : `Đúng ${score}/${deck.length} câu.`}
-        </p>
-        <Button
-          variant="primary"
-          className="mt-2"
-          onClick={() => {
-            setIndex(0);
-            setScore(0);
-          }}
-        >
-          Luyện lại
-        </Button>
-      </div>
-    );
-  }
+  if (!word) return <RoundCelebration total={deck.length} answered={mode==='flash'?index:Object.keys(answered).length} correct={mode==='flash'?undefined:score} completed={mode==='flash'?index===deck.length:Object.keys(answered).length===deck.length} kind={mode==='flash'?'view':'graded'} bestStreak={combo.bestStreak} title={mode==='flash'?`Đã xem ${deck.length} thẻ`:undefined} actions={<Button variant="primary" onClick={restart}>Luyện lại</Button>}/>;
 
-  const meanings = new Map(deck.map(item => [normalizeAnswer(item.meaning), item.meaning]));
-  meanings.delete(normalizeAnswer(word.meaning));
-  const options = [...meanings.values()].slice(0, 3);
-  options.splice((index + 1) % (options.length + 1), 0, word.meaning);
+  const options = question.options.map(option => option.text);
 
   return (
-    <div className="grid min-w-0 gap-[0.8rem]">
+    <div className={cx("relative isolate overflow-hidden grid min-w-0 gap-[0.8rem]",correct===true?"study-answer-win":correct===false?"study-answer-miss":"")}>
+      {correct===true&&<AnswerSuccessBurst key={index} streak={combo.streak}/>}
+      <div className="flex justify-end"><ComboPill combo={combo} en={preferences.language==='en'}/></div>
       <p className="m-0 text-ink-muted">
         {index + 1}/{deck.length} từ
       </p>
-      {mode === 'flash' ? (
+      {choicesUnavailable ? <ChoiceUnavailable en={preferences.language==='en'} hasNext={index<deck.length-1} onSkip={next} onSwitch={onSwitchToTyping}/> : mode === 'flash' ? (
         <>
           <button
             type="button"
@@ -138,27 +149,13 @@ function PracticeRound({ mode, deck }: { mode: Mode; deck: Word[] }) {
           </div>
         </>
       ) : (
-        <form className="grid min-w-0 gap-[0.8rem]" onSubmit={check} key={index}>
+        <form className="study-question-enter grid min-w-0 gap-[0.8rem]" onSubmit={check} key={index}>
           {mode === 'choice' ? (
             <fieldset className="m-0 grid min-w-0 gap-[0.6rem] border-0 p-0" disabled={correct !== null}>
               <legend className="mb-[0.8rem] p-0">
                 “<span lang="en">{word.term}</span>” có nghĩa là gì?
               </legend>
-              {options.map(option => (
-                <label
-                  className="flex min-h-12 cursor-pointer items-center gap-[0.73rem] rounded-control border border-edge px-[0.82rem] py-[0.57rem] hover:bg-surface-muted has-[input:checked]:bg-surface-muted"
-                  key={option}
-                >
-                  <input
-                    type="radio"
-                    name="meaning"
-                    checked={input === option}
-                    onChange={() => setInput(option)}
-                    className="m-0 h-[1.05rem] w-[1.05rem] flex-none appearance-auto accent-[var(--app-action)]"
-                  />
-                  {option}
-                </label>
-              ))}
+              {options.map((option,i)=><AnswerOption key={option} index={i} label={option} lang="vi" state={correct===null?undefined:i===question.correctIndex?input===option?'correct':'missed':input===option?'incorrect':undefined} disabled={correct!==null} correctLabel="Đúng" incorrectLabel="Chưa đúng" onSelect={()=>checkValue(option)}/>)}
             </fieldset>
           ) : (
             <Field label={mode === 'fill' ? 'Điền từ còn thiếu' : 'Gõ từ tiếng Anh'}>
@@ -177,23 +174,8 @@ function PracticeRound({ mode, deck }: { mode: Mode; deck: Word[] }) {
               />
             </Field>
           )}
-          {correct === null ? (
-            <Button type="submit" variant="primary" disabled={!input.trim()} className="justify-self-start">
-              Kiểm tra
-            </Button>
-          ) : (
-            <>
-              <p
-                role="status"
-                className={cx('m-0 inline-flex items-center gap-[0.29rem] text-ui font-bold', correct ? 'text-success' : 'text-danger')}
-              >
-                {correct ? 'Chính xác.' : `Đáp án: ${mode === 'choice' ? word.meaning : word.term}.`}
-              </p>
-              <Button variant="primary" onClick={next} className="justify-self-start">
-                {index + 1 === deck.length ? 'Xem kết quả' : 'Câu tiếp'}
-              </Button>
-            </>
-          )}
+          <div className="h-14 overflow-y-auto" role="status">{correct!==null&&<p className={cx('study-feedback-panel m-0 text-ui font-bold',correct?'text-success':'text-danger')}>{correct?'Chính xác.':`Đáp án: ${mode==='choice'?word.meaning:word.term}.`}</p>}</div>
+          <div className="min-h-11">{correct===null?<Button type="submit" variant="primary" disabled={!input.trim()} className="justify-self-start">Kiểm tra</Button>:<Button variant="primary" onClick={next} className="justify-self-start">{index+1===deck.length?'Xem kết quả':'Câu tiếp'}</Button>}</div>
         </form>
       )}
     </div>
