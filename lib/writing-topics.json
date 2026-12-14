@@ -1,0 +1,74 @@
+[
+  {
+    "key": "career",
+    "vi": "Tuyển dụng",
+    "en": "Recruitment",
+    "sourceUrl": "https://learnenglish.britishcouncil.org/free-resources/writing/b1/email-invite-someone-job-interview"
+  },
+  {
+    "key": "office",
+    "vi": "Công sở",
+    "en": "Office life",
+    "sourceUrl": "https://learnenglish.britishcouncil.org/free-resources/writing/b2/email-request-time"
+  },
+  {
+    "key": "travel",
+    "vi": "Du lịch",
+    "en": "Travel",
+    "sourceUrl": "https://learnenglish.britishcouncil.org/free-resources/writing/b1/email-giving-holiday-advice"
+  },
+  {
+    "key": "housing",
+    "vi": "Nhà ở",
+    "en": "Housing",
+    "sourceUrl": "https://learnenglish.britishcouncil.org/free-resources/writing/b1/email-explain-accommodation-problem"
+  },
+  {
+    "key": "food",
+    "vi": "Ẩm thực",
+    "en": "Food service",
+    "sourceUrl": "https://learnenglish.britishcouncil.org/free-resources/writing/b1/restaurant-review"
+  },
+  {
+    "key": "training",
+    "vi": "Học tập",
+    "en": "Education",
+    "sourceUrl": "https://learnenglish.britishcouncil.org/free-resources/writing/b2/email-your-professor"
+  },
+  {
+    "key": "service",
+    "vi": "Chăm sóc khách hàng",
+    "en": "Customer care",
+    "sourceUrl": "https://learnenglish.britishcouncil.org/free-resources/writing/c1/response-complaint"
+  },
+  {
+    "key": "tech",
+    "vi": "Công nghệ",
+    "en": "Technology",
+    "sourceUrl": "https://learnenglish.britishcouncil.org/free-resources/writing/b2/giving-instructions-email"
+  },
+  {
+    "key": "logistics",
+    "vi": "Vận chuyển",
+    "en": "Logistics",
+    "sourceUrl": "https://learnenglish.britishcouncil.org/free-resources/writing/c1/email-explaining-incident"
+  },
+  {
+    "key": "community",
+    "vi": "Cộng đồng",
+    "en": "Community",
+    "sourceUrl": "https://learnenglish.britishcouncil.org/free-resources/writing/c1/email-request"
+  },
+  {
+    "key": "events",
+    "vi": "Sự kiện",
+    "en": "Events",
+    "sourceUrl": "https://learnenglish.britishcouncil.org/free-resources/writing/b1/report-student-meeting"
+  },
+  {
+    "key": "global",
+    "vi": "Làm việc quốc tế",
+    "en": "International work",
+    "sourceUrl": "https://learnenglish.britishcouncil.org/free-resources/writing/b2/report-working-abroad"
+  }
+]

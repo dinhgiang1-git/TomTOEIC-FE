@@ -335,7 +335,7 @@ export function UpgradePlans() {
         {plansLoading && plans.length === 0 ? (
           <ListSkeleton kind="plans" count={3} />
         ) : plansError ? (
-          <Card padding="lg" className="grid min-h-48 content-center justify-items-center gap-3 text-center">
+          <Card padding="md" className="grid min-h-48 content-center justify-items-center gap-3 text-center">
             <p role="alert" className="m-0 text-danger">{plansError}</p>
             <Button onClick={() => setVersion(v => v + 1)}>{t('Thử lại', 'Try again')}</Button>
           </Card>
@@ -352,7 +352,7 @@ export function UpgradePlans() {
                 <div key={plan.code} className="notebook-card-hit min-w-0">
                   <article
                     className={cx(
-                      'notebook-card flex h-full flex-col rounded-card border-2 border-edge bg-surface p-5 shadow-card sm:p-6',
+                      'notebook-card flex h-full flex-col rounded-card border-2 border-edge bg-surface p-4 shadow-card sm:p-5',
                       highlighted && 'border-link',
                     )}
                   >

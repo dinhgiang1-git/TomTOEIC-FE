@@ -15,12 +15,12 @@ function Avatar({ user }: { user: AuthUser }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const url = user.avatarUrl && user.avatarUrl !== failedUrl ? user.avatarUrl : '/brand/tom-toeic-avatar-stylized.webp';
   return (
-    <span className="grid h-[42px] w-[42px] flex-none place-items-center overflow-hidden rounded-full border-[1.5px] border-ink bg-[#dce7ee]">
+    <span className="grid h-[34px] w-[34px] flex-none place-items-center overflow-hidden rounded-full border-[1.5px] border-ink bg-[#dce7ee]">
       <Image
         src={url}
         alt=""
-        width={42}
-        height={42}
+        width={34}
+        height={34}
         unoptimized
         referrerPolicy="no-referrer"
         className="block h-full w-full object-cover"
@@ -48,12 +48,12 @@ function Identity({ user, tier }: { user: AuthUser; tier?: BillingTier }) {
       <Avatar user={user} />
       <span className="flex min-w-0 flex-1 flex-col leading-[1.3]">
         <span className="flex min-w-0 items-center gap-1.5">
-          <strong className="min-w-0 truncate text-base font-bold" title={user.displayName}>
+          <strong className="min-w-0 truncate text-[0.84375rem] font-bold" title={user.displayName}>
             {user.displayName}
           </strong>
           <TierPill tier={tier} />
         </span>
-        <small className="mt-0.5 block overflow-hidden text-ellipsis whitespace-nowrap text-caption font-normal text-ink-muted" title={user.email}>
+        <small className="mt-0.5 block overflow-hidden text-ellipsis whitespace-nowrap text-[0.71875rem] font-normal text-ink-muted" title={user.email}>
           {user.email}
         </small>
       </span>
@@ -136,7 +136,7 @@ export function AccountMenu({ user, onNavigate }: { user: AuthUser; onNavigate?:
   }
 
   const menuItemClass =
-    'flex w-full min-h-[2.9rem] items-center gap-[0.8rem] border-0 bg-transparent px-[0.9rem] py-[0.65rem] text-left font-inherit text-ink-muted no-underline hover:bg-surface-muted hover:text-ink focus-visible:bg-surface-muted focus-visible:text-ink focus-visible:-outline-offset-4';
+    'flex w-full account-menu-item min-h-[var(--ctrl-h-md)] items-center gap-2 border-0 bg-transparent px-3 py-1.5 text-left font-inherit text-ink-muted no-underline hover:bg-surface-muted hover:text-ink focus-visible:bg-surface-muted focus-visible:text-ink focus-visible:-outline-offset-4';
 
   return (
     <div className="w-full flex-none">
@@ -148,7 +148,7 @@ export function AccountMenu({ user, onNavigate }: { user: AuthUser; onNavigate?:
         aria-expanded={open}
         aria-label={`${text.menu}: ${user.displayName}`}
         onClick={updatePosition}
-        className="min-h-[4.1rem] w-full justify-start gap-3 px-3 py-[0.65rem] text-left"
+        className="account-trigger min-h-[var(--account-h)] w-full justify-start gap-2.5 px-2.5 py-1.5 text-left"
         onKeyDown={event => {
           if (event.key !== 'ArrowDown') return;
           event.preventDefault();
@@ -172,20 +172,20 @@ export function AccountMenu({ user, onNavigate }: { user: AuthUser; onNavigate?:
           setOpen(event.newState === 'open');
           if (event.newState === 'open') updatePosition();
         }}
-        className="fixed inset-auto m-0 max-h-[calc(100dvh-24px)] w-[min(17rem,calc(100vw-24px))] overflow-y-auto overscroll-contain rounded-control border-2 border-edge bg-surface p-0 font-ui text-base leading-[1.45] text-ink shadow-card"
+        className="fixed inset-auto m-0 max-h-[calc(100dvh-24px)] w-[min(17rem,calc(100vw-24px))] overflow-y-auto overscroll-contain rounded-control border-2 border-edge bg-surface p-0 font-ui text-ui leading-[1.45] text-ink shadow-card"
       >
-        <div className="flex items-center gap-3 border-b-2 border-edge px-[0.9rem] py-4">
+        <div className="flex items-center gap-2.5 border-b border-line px-3 py-3">
           <Identity user={user} tier={entitlement?.tier} />
         </div>
         <div className="py-[0.3rem]">
           {user.role === 'ADMIN' && (
             <Link role="menuitem" href="/admin/" onClick={navigate} className={menuItemClass}>
-              <LayoutDashboard size={20} aria-hidden="true" className="flex-none" />
+              <LayoutDashboard size={16} aria-hidden="true" className="flex-none" />
               Dashboard
             </Link>
           )}
           <Link role="menuitem" href="/tai-khoan/" onClick={navigate} className={menuItemClass}>
-            <UserRound size={20} aria-hidden="true" className="flex-none" />
+            <UserRound size={16} aria-hidden="true" className="flex-none" />
             {t.account}
           </Link>
         </div>
@@ -196,11 +196,11 @@ export function AccountMenu({ user, onNavigate }: { user: AuthUser; onNavigate?:
           onClick={logout}
           className={`${menuItemClass} border-t-2 border-edge disabled:cursor-wait disabled:opacity-60`}
         >
-          <LogOut size={20} aria-hidden="true" className="flex-none" />
+          <LogOut size={16} aria-hidden="true" className="flex-none" />
           {sending ? text.working : text.logout}
         </button>
         {error && (
-          <p className="m-0 px-[0.9rem] py-[0.65rem] text-caption text-danger" role="alert">
+          <p className="m-0 px-3 py-1.5 text-caption text-danger" role="alert">
             {error}
           </p>
         )}

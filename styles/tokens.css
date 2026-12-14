@@ -82,22 +82,25 @@
   --app-font-reading: 'Lora', Georgia, serif;
 
   /* Text roles scale independently from layout dimensions. */
-  --app-text-caption: 0.875rem;
-  --app-text-ui: 1rem;
-  --app-text-body: 1.0625rem;
-  --app-text-learning: 1.125rem;
-  --app-text-prompt: 1.375rem;
-  --app-text-section: 1.375rem;
-  --app-text-page: 1.75rem;
-  --app-text-word: 2.25rem;
+  --app-text-micro: 0.75rem;
+  --app-text-caption: 0.8125rem;
+  --app-text-ui: 0.9375rem;
+  --app-text-body: 0.96875rem;
+  --app-text-learning: 1.0625rem;
+  --app-text-prompt: 1.25rem;
+  --app-text-section: 1.25rem;
+  --app-text-page: 1.5rem;
+  --app-text-word: 2rem;
 
   --app-radius-control: 6px;
   --app-radius-card: 0.85rem;
   --app-radius-modal: 0.55rem;
 
-  --app-page-width: 76rem;
-  --app-reading-width: 49rem;
-  --app-sidebar-width: 16rem;
+  --app-page-width: 74rem;
+  --app-compact-width: 64rem;
+  --app-wide-width: 88rem;
+  --app-reading-width: 48rem;
+  --app-sidebar-width: 14.75rem;
   --app-main-inset: clamp(1rem, 2vw, 1.5rem);
 
   --modal-width-compact: 26rem;
@@ -189,12 +192,24 @@
 
 @media (min-width: 48rem) {
   :root {
-    --app-text-caption: 0.9375rem;
-    --app-text-ui: 1.0625rem;
-    --app-text-learning: 1.25rem;
-    --app-text-prompt: 1.625rem;
-    --app-text-section: 1.625rem;
-    --app-text-page: 2.25rem;
-    --app-text-word: 3rem;
+    --app-text-caption: 0.8125rem;
+    --app-text-ui: 0.875rem;
+    --app-text-body: 0.9375rem;
+    --app-text-learning: 1.125rem;
+    --app-text-prompt: 1.375rem;
+    --app-text-section: 1.375rem;
+    --app-text-page: 1.875rem;
+    --app-text-word: 2.75rem;
   }
+}
+
+:root {
+ --ctrl-h-xs:1.875rem; --ctrl-h-sm:2.125rem; --ctrl-h-md:2.375rem; --ctrl-h-lg:2.75rem;
+ --ctrl-h-launcher:2.25rem; --segment-h-sm:2.25rem; --segment-h-md:2.375rem;
+ --nav-h:2.25rem; --subnav-h:2rem; --account-h:3.25rem;
+ --app-shadow-control:1.5px 1.5px 0 var(--nh-shadow-color);
+ --app-shadow-secondary:1px 1.5px 0 color-mix(in srgb,var(--nh-shadow-color) 45%,transparent);
+}
+@media(pointer:coarse) {
+ :root { --ctrl-h-xs:2.75rem; --ctrl-h-sm:2.75rem; --ctrl-h-md:2.75rem; --ctrl-h-lg:3rem; --ctrl-h-launcher:2.75rem; --segment-h-sm:3.25rem; --segment-h-md:3.25rem; --nav-h:2.75rem; --subnav-h:2.75rem; }
 }

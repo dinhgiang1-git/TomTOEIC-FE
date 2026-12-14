@@ -11,6 +11,9 @@ export type YouTubeControl = {
   seek(ms: number): void;
   time(): number;
   rate(value: number): void;
+  volume(value: number): void;
+  volumeLevel(): number;
+  mute(value: boolean): void;
 };
 type Props = {
   youtubeId: string;
@@ -22,13 +25,14 @@ type Props = {
   onAvailabilityChange(ready: boolean): void;
   onTime(positionMs: number, durationMs: number): void;
   onPause(positionMs: number): void;
+  onStateChange?(playing: boolean): void;
   ref?: Ref<YouTubeControl>;
 };
-export function YouTubePlayer({ youtubeId, title, en, range, loop, onReady, onAvailabilityChange, onTime, onPause, ref }: Props) {
+export function YouTubePlayer({ youtubeId, title, en, range, loop, onReady, onAvailabilityChange, onTime, onPause, onStateChange, ref }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const player = useRef<YouTubeInstance | null>(null);
-  const latest = useRef({ range, loop, onReady, onAvailabilityChange, onTime, onPause });
-  useEffect(() => { latest.current = { range, loop, onReady, onAvailabilityChange, onTime, onPause }; }, [range, loop, onReady, onAvailabilityChange, onTime, onPause]);
+  const latest = useRef({ range, loop, onReady, onAvailabilityChange, onTime, onPause, onStateChange });
+  useEffect(() => { latest.current = { range, loop, onReady, onAvailabilityChange, onTime, onPause, onStateChange }; }, [range, loop, onReady, onAvailabilityChange, onTime, onPause, onStateChange]);
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<'loading' | 'ready' | 'blocked' | 'error'>('loading');
   useImperativeHandle(ref, () => ({
@@ -37,6 +41,9 @@ export function YouTubePlayer({ youtubeId, title, en, range, loop, onReady, onAv
     seek: ms => player.current?.seekTo(Math.max(0, ms) / 1000, true),
     time: () => Math.round((player.current?.getCurrentTime() ?? 0) * 1000),
     rate: value => player.current?.setPlaybackRate(value),
+    volume: value => player.current?.setVolume(Math.max(0,Math.min(100,value))),
+    volumeLevel: () => player.current?.getVolume() ?? 100,
+    mute: value => value ? player.current?.mute() : player.current?.unMute(),
   }), []);
   useEffect(() => {
     let alive = true;
@@ -64,7 +71,17 @@ export function YouTubePlayer({ youtubeId, title, en, range, loop, onReady, onAv
       instance = new api.Player(target, {
         host: 'https://www.youtube-nocookie.com',
         videoId: youtubeId, width: '100%', height: '100%',
-        playerVars: { origin: window.location.origin, playsinline: 1, autoplay: 0, controls: 1, rel: 0 },
+        playerVars: {
+          origin: window.location.origin,
+          playsinline: 1,
+          autoplay: 0,
+          controls: 0,
+          fs: 0,
+          rel: 0,
+          cc_load_policy: 0,
+          iv_load_policy: 3,
+          disablekb: 1,
+        },
         events: {
           onReady: event => {
             if (!alive) return;
@@ -73,12 +90,20 @@ export function YouTubePlayer({ youtubeId, title, en, range, loop, onReady, onAv
             const frame = event.target.getIframe();
             frame.title = title;
             frame.referrerPolicy = 'strict-origin-when-cross-origin';
+            try {
+              event.target.unloadModule?.('captions');
+              event.target.unloadModule?.('cc');
+              event.target.setOption?.('captions', 'track', {});
+            } catch {
+              // Ignore if captions module is not loaded yet.
+            }
             setStatus('ready');
             latest.current.onAvailabilityChange(true);
             latest.current.onReady(event.target.getAvailablePlaybackRates());
             timer = setInterval(() => {
               if (!alive || !player.current) return;
               const p = player.current;
+              if (p.getPlayerState() !== 1) return;
               const time = Math.round(p.getCurrentTime() * 1000);
               const duration = Math.round(p.getDuration() * 1000);
               latest.current.onTime(time, duration);
@@ -87,13 +112,31 @@ export function YouTubePlayer({ youtubeId, title, en, range, loop, onReady, onAv
                 if (latest.current.loop) { p.seekTo(segment.startMs / 1000, true); }
                 else p.pauseVideo();
               }
-            }, 200);
+            }, 60);
+          },
+          onApiChange: event => {
+            if (!alive) return;
+            try {
+              event.target.unloadModule?.('captions');
+              event.target.unloadModule?.('cc');
+              event.target.setOption?.('captions', 'track', {});
+            } catch {
+              // Ignore if captions module is already unloaded.
+            }
           },
           onError: failed,
           onAutoplayBlocked: () => { if (alive) setStatus('blocked'); },
           onStateChange: event => {
             if (!alive) return;
+            latest.current.onStateChange?.(event.data === 1);
             if (event.data === 1 && player.current) {
+              try {
+                player.current.unloadModule?.('captions');
+                player.current.unloadModule?.('cc');
+                player.current.setOption?.('captions', 'track', {});
+              } catch {
+                // Ignore if captions module is already unloaded.
+              }
               setStatus('ready');
               latest.current.onAvailabilityChange(true);
             }

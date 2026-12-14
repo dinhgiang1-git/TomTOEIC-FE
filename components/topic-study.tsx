@@ -48,7 +48,7 @@ const modes = [
 ] as const;
 type Mode = (typeof modes)[number][0];
 const flashTabClass =
-  cx(segmentButtonClass, 'min-h-[calc(2.75rem-4px)] whitespace-nowrap px-2.5 py-[0.3rem] text-ui');
+  cx(segmentButtonClass, 'whitespace-nowrap');
 
 type TopicStudyProps = { topic: Topic; cover: string; bookHref: string; level: string; distractorPool?: DistractorWord[]; distractorPoolLoading?:boolean };
 export function TopicStudy(props: TopicStudyProps) {
@@ -323,7 +323,7 @@ export function TopicStudyPlayer({ topic, distractorPool = [], distractorPoolLoa
     <div className="vocab-study-toolbar flex min-h-[2.25rem] flex-wrap items-center justify-between gap-1.5">
       {mode==='match'&&<ComboPill combo={combo} en={en}/>}
       {mode === 'flash' && (
-        <SegmentedControl
+        <SegmentedControl size="sm"
           activeIndex={example ? 1 : 0}
           count={2}
           role="group"
@@ -451,7 +451,7 @@ export function TopicStudyPlayer({ topic, distractorPool = [], distractorPoolLoa
   const choiceFeedback = result === null ? null : studyFeedbackCopy(result,combo,order.length-position-1,en);
 
   return (
-    <section className="@container min-w-0" aria-label={label('Lượt học', 'Study round')}>
+    <section data-dict-ignore={(mode==='flash'&&!revealed)||(['choice','fill','typing','match'].includes(mode)&&result===null)?'':undefined} className="@container min-w-0" aria-label={label('Lượt học', 'Study round')}>
       {pointsError && <div role="alert" className="mb-3 flex flex-wrap items-center gap-3 rounded-control border border-warning bg-warning/10 p-3 text-ui"><span>{vocabularySaveErrorMessage(learning.saveError, en)}</span><Button size="sm" disabled={checking} onClick={() => pendingCheck.current && void syncCheck(pendingCheck.current)}>{label('Thử lưu lại', 'Retry saving')}</Button></div>}
       {checking && <p role="status" className="sr-only">{label('Đang lưu kết quả…', 'Saving answer…')}</p>}
       {autoplayError && <p role="alert" className="text-danger">{label('Không phát được âm thanh. Đã dừng tự động; hãy thử lại hoặc tắt nghe trong cài đặt tự động.', 'Audio could not be played. Auto play stopped; try again or turn off audio in the auto-play settings.')}</p>}

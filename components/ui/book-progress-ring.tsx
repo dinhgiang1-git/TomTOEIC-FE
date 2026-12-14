@@ -6,6 +6,7 @@ export function BookProgressRing({progress}:{progress?:BookProgressDisplay}) {
   return <span className="book-progress-indicator" data-state={state} data-tier={state}>
     <span className="book-progress-ring" aria-hidden="true">
       <svg width="44" height="44" viewBox="0 0 44 44" focusable="false">
+        <circle className="book-progress-shadow" cx={state==='complete'?23.2:22} cy="23.5" r="18"/>
         <circle className="book-progress-disc" cx="22" cy="22" r="18"/>
         <circle className="book-progress-track" cx="22" cy="22" r="18" fill="none" strokeWidth={state==='idle'||state==='loading'?1.5:2}/>
         <circle className="book-progress-arc" cx="22" cy="22" r="18" fill="none" strokeWidth={state==='complete'?2:3.75} strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference*(1-(view?.arcPercent??0)/100)} transform="rotate(-90 22 22)"/>

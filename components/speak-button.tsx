@@ -124,6 +124,7 @@ export function SpeakButton({
   dialect = 'en-US',
   slow = false,
   rate,
+  voice: voiceOverride,
   label,
   shortcut = false,
   shortcutKey,
@@ -142,6 +143,7 @@ export function SpeakButton({
   dialect?: 'en-US' | 'en-GB';
   slow?: boolean;
   rate?: number;
+  voice?: VoicePreference;
   label?: string;
   iconOnly?: boolean;
   size?: 'sm' | 'md';
@@ -157,6 +159,7 @@ export function SpeakButton({
   const player = useRef<HTMLAudioElement | null>(null);
   const [error, setError] = useState<'speechUnsupported' | 'speechFailed' | null>(null);
   const { preferences, ui } = usePreferences();
+  const voice=voiceOverride??preferences.voice;
 
   useEffect(() => {
     if (!shortcut) return;
@@ -207,7 +210,7 @@ export function SpeakButton({
       }
       reading.current = null;
     };
-  }, [text, dialect, slow, rate, audio, kind, speakerId]);
+  }, [text, dialect, slow, rate, voice, audio, kind, speakerId]);
 
   function speak(restart = false) {
     if (!restart && (activeSpeaker === speakerId || pendingSpeaker === speakerId)) { stopPronunciation(); return; }
@@ -219,7 +222,7 @@ export function SpeakButton({
       if (activeSpeaker === speakerId) setActiveSpeaker(null);
     }
     function fallback() {
-      const utterance = speakUtterance(text, preferences.voice, {
+      const utterance = speakUtterance(text, voice, {
         dialect, slow, rate,
         onStart: () => { if (reading.current === utterance) { pendingSpeaker = null; setActiveSpeaker(speakerId); } },
         onEnd: () => { if (reading.current === utterance) { reading.current = null; finish(); } },
@@ -235,7 +238,7 @@ export function SpeakButton({
       if (!utterance) setError('speechUnsupported');
     }
     const tracks = audio?.filter(track => track.kind === kind && /^https?:\/\//.test(track.url)) ?? [];
-    const track = tracks.find(track => track.gender.toLowerCase() === preferences.voice) ?? tracks.find(track => track.gender === 'UNKNOWN') ?? tracks[0];
+    const track = tracks.find(track => track.gender.toLowerCase() === voice) ?? tracks.find(track => track.gender === 'UNKNOWN') ?? tracks[0];
     if (!track) { fallback(); return; }
     const nextPlayer = new Audio(track.url);
     player.current = nextPlayer;

@@ -12,7 +12,7 @@ export function BrandLink({ compact = false }: { compact?: boolean }) {
       href="/"
       aria-label={`TomTOEIC, ${t.home}`}
       className={cx(
-        'inline-flex w-fit items-center gap-[0.53rem] whitespace-nowrap rounded-[0.35rem] font-ui font-bold leading-none tracking-[-0.035em] text-ink no-underline',
+        'brand-link inline-flex w-fit items-center gap-[0.53rem] whitespace-nowrap rounded-[0.35rem] font-ui font-bold leading-none tracking-[-0.035em] text-ink no-underline',
         compact ? 'text-2xl' : 'text-[1.72rem] max-[540px]:text-[1.45rem]',
       )}
     >

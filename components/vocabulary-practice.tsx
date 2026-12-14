@@ -105,7 +105,7 @@ export function PracticeRound({ mode, deck, onSwitchToTyping }: { mode: Mode; de
   const options = question.options.map(option => option.text);
 
   return (
-    <div className={cx("relative isolate overflow-hidden grid min-w-0 gap-[0.8rem]",correct===true?"study-answer-win":correct===false?"study-answer-miss":"")}>
+    <div data-dict-ignore={(mode==='flash'?!revealed:correct===null)?'':undefined} className={cx("relative isolate overflow-hidden grid min-w-0 gap-[0.8rem]",correct===true?"study-answer-win":correct===false?"study-answer-miss":"")}>
       {correct===true&&<AnswerSuccessBurst key={index} streak={combo.streak}/>}
       <div className="flex justify-end"><ComboPill combo={combo} en={preferences.language==='en'}/></div>
       <p className="m-0 text-ink-muted">

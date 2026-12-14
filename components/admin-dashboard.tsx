@@ -216,7 +216,7 @@ function AdminWorkspace({ displayName }: { displayName: string }) {
   const tabs = ['overview', 'questions', 'exams', 'writing', 'grammar'] as const;
   return (
     <>
-      <SegmentedControl
+      <SegmentedControl size="sm" layout="auto"
         count={tabs.length}
         activeIndex={tabs.indexOf(tab)}
         role="group"
@@ -229,7 +229,7 @@ function AdminWorkspace({ displayName }: { displayName: string }) {
             type="button"
             aria-pressed={tab === value}
             onClick={() => setTab(value)}
-            className={cx(segmentButtonClass, 'min-h-11 px-3 py-3 text-ui sm:px-4', tab === value && 'text-action-ink')}
+            className={cx(segmentButtonClass, tab === value && 'text-action-ink')}
           >
             {value === 'overview'
               ? en ? 'Accounts' : 'Tài khoản'

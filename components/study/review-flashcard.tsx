@@ -7,7 +7,7 @@ export function ReviewFlashcard({ word, revealed, onFlip, disabled, ref }: {
   word: Word; revealed: boolean; onFlip: () => void; disabled: boolean; ref?: Ref<HTMLButtonElement>;
 }) {
   const face = 'absolute inset-0 backface-hidden overflow-y-auto px-5 py-6 sm:px-8';
-  return <button ref={ref} type="button" data-review-flashcard aria-pressed={revealed} aria-keyshortcuts="Space" disabled={disabled} onClick={onFlip}
+  return <button ref={ref} type="button" data-dict-ignore={!revealed?'':undefined} data-review-flashcard aria-pressed={revealed} aria-keyshortcuts="Space" disabled={disabled} onClick={onFlip}
     className="perspective-card relative block h-[25rem] w-full rounded-card border-0 bg-transparent p-0 text-center font-inherit text-ink outline-link sm:h-[26rem] disabled:cursor-wait">
     <span className={cx('preserve-3d relative block h-full w-full', revealed ? 'rotate-x-180' : 'rotate-x-0')}>
       <span aria-hidden={revealed} className={cx(face, 'rotate-x-0 bg-[color-mix(in_srgb,var(--app-surface-muted)_82%,var(--app-surface))] dark:bg-[color-mix(in_srgb,var(--app-surface-muted)_85%,var(--app-paper))]')}>

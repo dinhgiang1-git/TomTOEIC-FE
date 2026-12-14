@@ -1,13 +1,12 @@
 'use client';
 
 import { useEffect } from 'react';
-import { summarizeShelfProgress, computeVocabularyBookProgress, bookProgressPresentation, type BookProgressDisplay } from '../lib/book-progress';
+import { computeVocabularyBookProgress, bookProgressPresentation, type BookProgressDisplay } from '../lib/book-progress';
 import { vocabularyProgressChangedEvent } from '../lib/vocabulary-progress-events';
 import { useProgress } from './progress-provider';
 import { usePreferences } from './preferences-provider';
 import { bookRoute, type ApiCollection, type ApiBook, type BookProgress } from '../lib/vocabulary-api';
 import { StudyBookGrid } from './study-book-grid';
-import { SeriesProgressPill } from './ui/series-progress-pill';
 import { UiText } from './ui-text';
 import { useApiResource } from './use-api-resource';
 import { ShelfSkeleton } from './ui/loading-skeleton';
@@ -46,17 +45,20 @@ export function VocabularyShelf({ heading: Heading = 'h3' }: { heading?: 'h2' | 
   return <>{data.map(collection => {
     const name = collection.code.toUpperCase();
     const displays=collection.books.map(bookProgress);
-    const series=summarizeShelfProgress(displays.filter((_,index)=>collection.books[index].wordCount>0));
     const id = `bo-${collection.code.toLowerCase()}`;
     return <section className="@container scroll-mt-[calc(var(--topbar-height)+0.75rem)] [&+&]:mt-[clamp(1.4rem,2.5vw,2rem)]" key={collection.id} id={id} aria-labelledby={`${id}-title`}>
-      <Heading className={shelfHeadingClass} id={`${id}-title`}><span className={shelfPillClass}><UiText id="series" values={{ name }} /></span><span className="shelf-dash" aria-hidden="true"/><SeriesProgressPill value={series} label={series?ui('seriesProgress',{known:series.knownCount,total:series.totalCount}):''} detail={series&&series.completedTopicCount>0?ui('shelfTopicDetail',{done:series.completedTopicCount,total:series.topicCount}):undefined}/></Heading>
-      <StudyBookGrid books={collection.books.map((book,index) => ({
-        href: `/tu-vung/${bookRoute(book.slug)}/`,
-        progress: displays[index],
-        level: { slug: book.level.toLowerCase() === 'c1' ? 'c1-c2' : book.level.toLowerCase().replace('–', '-'), label: book.level },
-        title: <UiText id="vocabularyBook" values={{ name: `${name} ${book.level}` }} />,
-        summary: displays[index]?.started&&!displays[index]?.loading?<><strong className={displays[index]?.completed?'text-success':''}>{ui(displays[index]?.completed?'bookCompleteSummary':'bookKnownSummary',{known:displays[index]?.knownCount??0,total:book.wordCount})}</strong><span className="book-summary-extra">{' · '}{(displays[index]?.completedTopicCount??0)>0?`${displays[index]?.completedTopicCount}/`:''}<UiText id="topicCount" values={{count:book.topicCount}}/></span></>:<><UiText id={book.topicCount === 1 ? 'topicCountOne' : 'topicCount'} values={{ count: book.topicCount }} />{' · '}<UiText id={book.wordCount === 1 ? 'wordCountOne' : 'wordCount'} values={{ count: book.wordCount }} /></>,
-      }))} />
+      <Heading className={shelfHeadingClass} id={`${id}-title`}><span className={shelfPillClass}><UiText id="series" values={{ name }} /></span><span className="shelf-dash" aria-hidden="true"/></Heading>
+      <StudyBookGrid books={collection.books.map((book,index) => {
+        const levelSlug = book.level.trim().toLowerCase().replace(/^c1(?:[–-]c2)?$/, 'c1-c2').replace('–', '-');
+        const levelLabel = levelSlug === 'c1-c2' ? 'C1–C2' : book.level;
+        return {
+          href: `/tu-vung/${bookRoute(book.slug)}/`,
+          progress: displays[index],
+          level: { slug: levelSlug, label: levelLabel },
+          title: <UiText id="vocabularyBook" values={{ name: `${name} ${levelLabel}` }} />,
+          summary: displays[index]?.started&&!displays[index]?.loading?<><strong className={displays[index]?.completed?'text-success':''}>{ui(displays[index]?.completed?'bookCompleteSummary':'bookKnownSummary',{known:displays[index]?.knownCount??0,total:book.wordCount})}</strong><span className="book-summary-extra">{' · '}{(displays[index]?.completedTopicCount??0)>0?`${displays[index]?.completedTopicCount}/`:''}<UiText id="topicCount" values={{count:book.topicCount}}/></span></>:<><UiText id={book.topicCount === 1 ? 'topicCountOne' : 'topicCount'} values={{ count: book.topicCount }} />{' · '}<UiText id={book.wordCount === 1 ? 'wordCountOne' : 'wordCount'} values={{ count: book.wordCount }} /></>,
+        };
+      })} />
     </section>;
   })}</>;
 }

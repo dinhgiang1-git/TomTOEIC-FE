@@ -1,7 +1,10 @@
 export const grammarProgressKeyV1 = 'tomtoeic/grammar-progress/v1';
 export const grammarProgressKeyV2 = 'tomtoeic/grammar-progress/v2';
 export const grammarProgressEvent = 'tomtoeic:grammar-progress';
+export type GrammarPracticeMode='mix'|'mcq'|'tiles'|'error_spot'|'cloze'|'vi_en'|'en_vi';
+const grammarModes:GrammarPracticeMode[]=['mix','mcq','tiles','error_spot','cloze','vi_en','en_vi'];
 export type PatternProgressRecord = {
+  completedModes?:GrammarPracticeMode[];quickCheckDone?:boolean;
   ruleRead: boolean; viewedExamples: number[]; totalExamples: number;
   practiceBestRatio: number; hasPractice: boolean; mastered: boolean;
   cachedPercent: number; updatedAt: number;
@@ -11,7 +14,8 @@ export type PatternProgressRecord = {
   masterySource?: 'practice' | 'study_only' | 'manual';
 };
 export type LessonProgressMap = Record<number, PatternProgressRecord>;
-export type GrammarProgressV2 = { version: 2; lessons: Record<string, LessonProgressMap> };
+export type GrammarBossRecord={version:string;correct:number;total:number;passed:true;updatedAt:number};
+export type GrammarProgressV2 = { version: 2; lessons: Record<string, LessonProgressMap>;boss?:Record<string,GrammarBossRecord> };
 export type PracticeProgress = { answered: number; correct: number; total: number; graded: number };
 export type PatternProgressPatch = Partial<Omit<PatternProgressRecord, 'cachedPercent' | 'updatedAt'>>;
 export const emptyGrammarProgress = (): GrammarProgressV2 => ({ version: 2, lessons: {} });
@@ -75,6 +79,8 @@ function normalize(input: unknown): PatternProgressRecord {
   const r = object(input) ? input : {};
   const total = integer(r.totalExamples) ? r.totalExamples as number : 0;
   const record: PatternProgressRecord = {
+    ...(Array.isArray(r.completedModes)?{completedModes:[...new Set(r.completedModes.filter((m):m is GrammarPracticeMode=>grammarModes.includes(m as GrammarPracticeMode)))].sort()}:{}),
+    ...(r.quickCheckDone===true?{quickCheckDone:true}:{}),
     ruleRead: r.ruleRead === true,
     viewedExamples: [...new Set((Array.isArray(r.viewedExamples) ? r.viewedExamples : []).filter(i => integer(i) && i < total))].sort((a,b) => a-b),
     totalExamples: total, practiceBestRatio: ratio(r.practiceBestRatio), hasPractice: r.hasPractice === true,
@@ -107,6 +113,7 @@ function parseV2(input: unknown): GrammarProgressV2 | undefined {
     for (const [index, r] of Object.entries(source)) if (/^(0|[1-9]\d*)$/.test(index) && integer(Number(index)) && object(r)) lesson[Number(index)] = normalize(r);
     Object.defineProperty(result.lessons,id,{value:lesson,enumerable:true,writable:true,configurable:true});
   }
+  if(object(input.boss)){result.boss={};for(const [id,r] of Object.entries(input.boss))if(object(r)&&typeof r.version==='string'&&r.version&&integer(r.correct)&&integer(r.total)&&Number(r.total)>0&&Number(r.correct)<=Number(r.total)&&Number(r.correct)/Number(r.total)>=.8&&r.passed===true)Object.defineProperty(result.boss,id,{value:{version:r.version,correct:r.correct,total:r.total,passed:true,updatedAt:typeof r.updatedAt==='number'?r.updatedAt:0},enumerable:true});}
   return result;
 }
 export function readGrammarProgressV2(): GrammarProgressV2 {
@@ -141,6 +148,8 @@ export function updatePatternProgress(storageId: string, index: number, patch: P
     viewedExamples:[...viewed,...(patch.viewedExamples ?? [])],
     practiceBestRatio:Math.max(old.practiceBestRatio, ratio(patch.practiceBestRatio)),
     practicePassed:old.practicePassed || patch.practicePassed === true,
+    ...((old.completedModes||patch.completedModes)?{completedModes:[...(old.completedModes??[]),...(patch.completedModes??[])]}:{}),
+    quickCheckDone:old.quickCheckDone||patch.quickCheckDone===true,
   });
   if (patch.mastered !== undefined) {
     next.masterySuppressed = !patch.mastered;
@@ -168,4 +177,11 @@ export function updatePatternProgress(storageId: string, index: number, patch: P
   } catch { return { ok:false, progress }; }
   window.dispatchEvent(new Event(grammarProgressEvent));
   return { ok:true, progress:updated, record:next };
+}
+
+/** A browser record of a complete server-graded boss attempt, independent of pattern mastery. */
+export function recordLessonBoss(storageId:string,result:{version:string;complete:boolean;passed:boolean;correct:number;total:number}){
+ const progress=readGrammarProgressV2();if(typeof window==='undefined'||!storageId||typeof result.version!=='string'||!result.version||result.complete!==true||result.passed!==true||!integer(result.correct)||!integer(result.total)||!result.total||result.correct>result.total||result.correct/result.total<.8)return false;
+ const next={...progress,boss:{...progress.boss,[storageId]:{version:result.version,correct:result.correct,total:result.total,passed:true as const,updatedAt:Date.now()}}};
+ try{window.localStorage.setItem(grammarProgressKeyV2,JSON.stringify(next));}catch{return false;}window.dispatchEvent(new Event(grammarProgressEvent));return true;
 }

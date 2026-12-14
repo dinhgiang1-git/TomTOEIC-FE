@@ -91,7 +91,7 @@ export function BookTopicGrid({ items, bookHref }: { items: Card[]; bookHref: st
                   <Link
                     href={href ?? `${bookHref}${route}/`}
                     onClick={() => rememberLastTopic(bookHref, route)}
-                    className={`no-underline after:absolute after:inset-0 after:rounded-[0.85rem] after:content-[''] group-hover:text-link focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:outline-focus focus-visible:after:outline-offset-[3px] ${
+                    className={`no-underline after:absolute after:inset-0 after:rounded-[0.85rem] after:content-[''] notebook-card-heading focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:outline-focus focus-visible:after:outline-offset-[3px] ${
                       isLastViewed ? 'text-link' : ''
                     }`}
                   >

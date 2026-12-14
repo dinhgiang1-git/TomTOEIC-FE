@@ -17,8 +17,8 @@ const byName=(tree,name)=>nodes(tree).filter(n=>n.type?.name===name);
 const text=tree=>typeof tree==='string'||typeof tree==='number'?String(tree):Array.isArray(tree)?tree.map(text).join(''):React.isValidElement(tree)?text(tree.props.children):'';
 
 
-function grammarCards(saved={}) {
- const h=harness(),search=new URLSearchParams('book=a1'),stubs={};let progress=saved;
+function grammarCards(saved={},options={}) {
+ const h=harness(),search=new URLSearchParams(options.query??'book=a1'),stubs={};let progress=saved;
  const stub=name=>stubs[name]??(stubs[name]={[name]:{[name]:function(){return null;}}[name]});
  const lessons=[{id:'one',slug:'lesson-one',position:1,titleVi:'Bài một',titleEn:'Lesson one',patternCount:4},{id:'two',slug:'lesson-two',position:2,titleVi:'Bài hai',patternCount:2},{id:'empty',slug:'empty',position:3,titleVi:'Bài trống',patternCount:0}];
  const api=load('../components/grammar-book.tsx',name=>{
@@ -30,11 +30,11 @@ function grammarCards(saved={}) {
   if(name.endsWith('grammar-progress'))return {...load('../lib/grammar-progress.ts'),readGrammarProgressV2:()=>progress.version===2?progress:load('../lib/grammar-progress.ts').migrateGrammarProgressV1(progress)};
   if(name.endsWith('grammar-lesson'))return {...stub('GrammarLessonView'),readGrammarProgress:()=>progress};
   if(name.endsWith('grammar-api'))return {grammarBookPath:book=>'/books/'+book,grammarLessonPath:(book,lesson)=>'/books/'+book+'/lessons/'+lesson,grammarProgressId:(book,id)=>book+':'+id,toGrammarPattern:()=>({}),loadGrammarLearning(){}};
-  if(name.endsWith('use-grammar-resource'))return {useGrammarResource:path=>({data:path==='/books'?[{slug:'a1',title:'A1',patternCount:6},{slug:'a2',title:'A2',patternCount:6}]:path?.endsWith('/lessons')?lessons:path?.endsWith('/patterns')?[{slug:'p1'}]:undefined})};
+  if(name.endsWith('use-grammar-resource'))return {useGrammarResource:path=>({data:path==='/books'?[{slug:'a1',title:'A1',patternCount:6},{slug:'a2',title:'A2',patternCount:6},{slug:'c1',title:'C1–C2',patternCount:6}]:path?.endsWith('/lessons')?lessons:path?.endsWith('/patterns')?[{slug:'p1'}]:undefined})};
   if(name.endsWith('ui-variants'))return {cx:(...values)=>values.filter(Boolean).join(' ')};
   const last=name.split('/').at(-1),nameCase=last.split('-').map(s=>s[0].toUpperCase()+s.slice(1)).join('');return stub(nameCase);
  },{window:h.window});
- let tree;const render=()=>tree=h.render(()=>api.GrammarBook({level:{slug:'a1',label:'A1'}}));render();render();
+ let tree;const render=()=>tree=h.render(()=>api.GrammarBook({level:options.level??{slug:'a1',label:'A1'}}));render();render();
  return {render,tree:()=>tree,setSaved(value){progress=value;},navigate(lesson,book='a1'){search.set('book',book);if(lesson)search.set('lesson',lesson);else search.delete('lesson');render();render();},event(type){h.window.dispatch(type);render();},h};
 }
 
@@ -61,3 +61,11 @@ test('storage and page return refresh cards without manufacturing progress just 
 });
 
  test('partial rule and examples roll up on cards without claiming mastery',()=>{const v=grammarCards({version:2,lessons:{'a1:one':{0:{ruleRead:true,totalExamples:6,viewedExamples:[0,1,2],hasPractice:true,practiceBestRatio:0,mastered:false}}}});assert.equal(byName(v.tree(),'ProgressBar')[1].props.value,9);assert.equal(byName(v.tree(),'ProgressBar')[0].props.value,6);assert.match(text(v.tree()),/9%/);});
+
+test('C1-C2 direct route defaults to API c1 and keeps the actual book progress namespace',()=>{
+ const level={slug:'c1-c2',label:'C1–C2'};
+ const v=grammarCards({'c1:one':[0,1],'c1-c2:one':[0,1,2,3],'a2:one':[0]}, {level,query:''});
+ assert.equal(byName(v.tree(),'ProgressBar')[1].props.value,50);
+ const links=nodes(v.tree()).filter(n=>n.props.href?.includes('lesson=lesson-one'));assert.ok(links.some(n=>n.props.href.startsWith('/ngu-phap/c1-c2/?book=c1&')));
+ const explicit=grammarCards({'c1:one':[0,1],'a2:one':[0]}, {level,query:'book=a2'});assert.equal(byName(explicit.tree(),'ProgressBar')[1].props.value,25);v.h.dispose();explicit.h.dispose();
+});

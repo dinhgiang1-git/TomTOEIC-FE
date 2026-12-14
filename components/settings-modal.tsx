@@ -8,6 +8,7 @@ import { usePreferences } from './preferences-provider';
 import { useTheme } from './theme-provider';
 import { Button } from './ui/button';
 import { Dialog } from './ui/dialog';
+import { DropdownSelect } from './ui/dropdown-select';
 import { EmptyState } from './ui/empty-state';
 
 const SettingsModalContext = createContext<(() => void) | null>(null);
@@ -168,6 +169,22 @@ function SettingsContent() {
         </button>
       </fieldset>
 
+      <fieldset className="my-4 border-0 p-0">
+        <legend className="mb-2 p-0 text-[1.05rem] font-bold">TomDict</legend>
+        <div className="grid gap-2 text-sm">
+          <span>{preferences.language === 'en' ? 'Text-selection lookup' : 'Tra từ khi bôi đen'}</span>
+          <DropdownSelect
+            ariaLabel={preferences.language === 'en' ? 'Text-selection lookup' : 'Tra từ khi bôi đen'}
+            value={preferences.selectionLookup}
+            onChange={next => savePreferences({ selectionLookup: next as 'pill' | 'instant' | 'off' })}
+            options={[
+              { value: 'pill', label: preferences.language === 'en' ? 'Show action pill (default)' : 'Hiện nút Tra từ (mặc định)' },
+              { value: 'instant', label: preferences.language === 'en' ? 'Instant lookup' : 'Tra ngay' },
+              { value: 'off', label: preferences.language === 'en' ? 'Off' : 'Tắt' },
+            ]}
+          />
+        </div>
+      </fieldset>
       <p className="m-0 border-t border-[#d6d6c8] pt-[0.7rem] text-center text-caption text-[#536e82]" role="status">
         {storageError || themeStorageError ? t.storageError : t.saved}
       </p>
@@ -192,7 +209,7 @@ export function SettingsModalProvider({ children }: { children: ReactNode }) {
         closeLabel={t.closeSettings}
         ariaLabelledBy="settings-modal-title"
         ariaDescribedBy="settings-modal-description"
-        className="px-[1.2rem] pt-5 pb-4 text-ui leading-[1.45] max-[480px]:border-[3px] max-[480px]:px-4 max-[480px]:py-[1.2rem]"
+        className="px-[1.2rem] pt-5 pb-4 text-ui leading-[1.45] max-[480px]:px-4 max-[480px]:py-[1.2rem]"
       >
         <SettingsContent />
       </Dialog>

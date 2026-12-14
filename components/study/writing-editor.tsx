@@ -55,7 +55,7 @@ export function WritingEditor({ value, onChange, disabled, maxLength, en, status
         )}
       </div>
     </div>
-    <textarea id={id} lang="en" value={value} onChange={event => onChange(event.target.value)} disabled={disabled} maxLength={maxLength}
+    <textarea data-learning-input id={id} lang="en" value={value} onChange={event => onChange(event.target.value)} disabled={disabled} maxLength={maxLength}
       aria-describedby={id + '-count ' + id + '-status'} spellCheck
       className="h-[24rem] w-full resize-y rounded-control border border-edge bg-surface px-4 py-4 font-reading text-learning leading-relaxed text-ink outline-link placeholder:text-ink-muted/70 disabled:cursor-default sm:px-5"
       placeholder={en ? 'Write your response in English…' : 'Viết câu trả lời bằng tiếng Anh…'} />

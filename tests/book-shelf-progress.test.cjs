@@ -58,13 +58,13 @@ test('return and change events coalesce into one refresh; hidden tabs wait until
 });
 test('the ring is noninteractive and includes one accessible description, with loading distinct from a real zero',()=>{
  const {renderToStaticMarkup}=require('react-dom/server'),{BookProgressRing}=load('../components/ui/book-progress-ring.tsx',name=>name.endsWith('book-progress')?core:require(name));
- const render=p=>renderToStaticMarkup(React.createElement(BookProgressRing,{progress:p}));const html=render({...core.formatBookProgress(3,910),detailLabel:'3 of 910 known'});assert.match(html,/width="44" height="44"/);assert.match(html,/>3</);assert.doesNotMatch(html,/stroke-dasharray="3 3"/);assert.match(html,/aria-hidden="true"/);assert.doesNotMatch(html,/<button|role="status"|tabindex=/);assert.equal((html.match(/class="sr-only"/g)||[]).length,1);
+ const render=p=>renderToStaticMarkup(React.createElement(BookProgressRing,{progress:p}));const html=render({...core.formatBookProgress(3,910),detailLabel:'3 of 910 known'});assert.match(html,/width="44" height="44"/);assert.match(html,/>3</);assert.doesNotMatch(html,/stroke-dasharray="3 3"/);assert.match(html,/aria-hidden="true"/);assert.match(html,/<circle class="book-progress-shadow" cx="22" cy="23.5" r="18"/);assert.doesNotMatch(html,/<button|role="status"|tabindex=/);assert.equal((html.match(/class="sr-only"/g)||[]).length,1);
  const pending=render({percent:0,loading:true});assert.match(pending,/data-state="loading"/);assert.doesNotMatch(pending.replace(/style="[^"]*"/g,''),/0%|class="sr-only"/);assert.match(render(undefined),/data-state="hidden"/);assert.match(render(core.formatBookProgress(910,910)),/book-progress-check/);
 });
 test('the actual shared grid retains one link per book and both responsive indicator shapes without nested controls',()=>{
  const {renderToStaticMarkup}=require('react-dom/server'),ring=load('../components/ui/book-progress-ring.tsx',name=>name.endsWith('book-progress')?core:require(name));
  const ui=load('../lib/ui-variants.ts');const api=load('../components/study-book-grid.tsx',name=>{if(name==='next/link')return{default:({children,...props})=>React.createElement('a',props,children)};if(name==='next/image')return{default:({unoptimized,...props})=>React.createElement('img',props)};if(name.endsWith('return-highlight'))return{ReturnHighlight:({as,scope,children,...props})=>React.createElement(as??'div',props,children)};if(name.endsWith('book-progress'))return core;if(name.endsWith('book-progress-ring'))return ring;if(name.endsWith('ui-variants'))return ui;return require(name);});
- const html=renderToStaticMarkup(React.createElement(api.StudyBookGrid,{books:books.map(b=>({href:'/tu-vung/'+b.slug,level:{slug:'a1',label:'A1'},title:'IELTS B2 vocabulary',summary:'17 topics · 1562 words',progress:{...core.formatBookProgress(7,1562),detailLabel:'Progress less than one percent'}}))}));assert.equal((html.match(/<a /g)||[]).length,10);assert.equal((html.match(/book-shelf-item/g)||[]).length,10);assert.doesNotMatch(html,/<button|role="status"/);assert.match(html,/book-progress-small/);assert.match(html,/book-progress-ring/);assert.match(html,/17 topics/);
+ const html=renderToStaticMarkup(React.createElement(api.StudyBookGrid,{books:books.map(b=>({href:'/tu-vung/'+b.slug,level:{slug:'a1',label:'A1'},title:'IELTS B2 vocabulary',summary:'17 topics · 1562 words',progress:{...core.formatBookProgress(7,1562),detailLabel:'Progress less than one percent'}}))}));assert.equal((html.match(/<a /g)||[]).length,10);assert.equal((html.match(/book-shelf-item/g)||[]).length,10);assert.doesNotMatch(html,/<button|role="status"/);assert.match(html,/book-progress-small/);assert.match(html,/book-progress-ring/);assert.match(html,/17 topics/);for(const cls of ['book-card-cover','book-cover-mascot','book-card-title'])assert.match(html,new RegExp(cls));assert.doesNotMatch(html,/group-focus-visible:|rounded-t-\[calc/);
 });
 
 
@@ -96,9 +96,19 @@ test('empty vocabulary books stay unknown and idle labels are truthful in both s
  const v=shelf();await v.publicReady();v.privateCalls()[0].resolve(rows());await settle();v.render();assert.match(v.allBooks()[0].progress.detailLabel,/0%/);assert.doesNotMatch(v.allBooks()[0].progress.detailLabel,/<1%/);v.h.dispose();
 });
 
-test('series props hide incomplete data and retain real completed-topic totals without another request',async()=>{
- const v=shelf();await v.publicReady();assert.ok(byName(v.tree(),'SeriesProgressPill').every(n=>!n.props.value));
+test('vocabulary headings omit series totals while preserving separators and per-book progress',async()=>{
+ const v=shelf();await v.publicReady();assert.equal(byName(v.tree(),'SeriesProgressPill').length,0);
  const data=rows(7);data[0].completedTopicCount=1;v.privateCalls()[0].resolve(data);await settle();v.render();
- const pills=byName(v.tree(),'SeriesProgressPill');assert.equal(pills[0].props.value.knownCount,35);assert.equal(pills[0].props.value.totalCount,7810);assert.equal(pills[0].props.detail,'1/85 chủ đề');assert.equal(v.privateCalls().length,1);v.h.dispose();
- const partial=shelf();await partial.publicReady();partial.privateCalls()[0].resolve(rows(7).slice(1));await settle();partial.render();const missing=byName(partial.tree(),'SeriesProgressPill');assert.equal(missing[0].props.value,undefined);assert.equal(missing[1].props.value.knownCount,35);partial.h.dispose();
+ assert.equal(byName(v.tree(),'SeriesProgressPill').length,0);
+ assert.equal(nodes(v.tree()).filter(n=>n.props.className==='shelf-dash').length,2);
+ assert.equal(v.allBooks().length,10);assert.equal(v.allBooks()[0].progress.knownCount,7);assert.equal(v.allBooks()[0].progress.completedTopicCount,1);assert.equal(v.privateCalls().length,1);v.h.dispose();
+});
+
+test('signature hover guards all shared pointer effects and keeps reduced-motion feedback static',()=>{
+ const css=fs.readFileSync(path.join(__dirname,'../styles/effects.css'),'utf8'),postcss=require('postcss'),root=postcss.parse(css);
+ root.walkRules(rule=>{if(!rule.selector.includes(':hover')||!/(notebook-card|book-shelf-item)/.test(rule.selector.replace(/:not\(\.notebook-card\)/g,'')))return;let parent=rule.parent,media=[];while(parent){if(parent.type==='atrule'&&parent.name==='media')media.push(parent.params);parent=parent.parent;}assert.ok(media.some(m=>m.includes('prefers-reduced-motion'))||media.some(m=>m.includes('hover:hover')&&m.includes('pointer:fine')),rule.selector);});
+ assert.doesNotMatch(css,/\.notebook-card-mark::(?:before|after)/);assert.doesNotMatch(css,/\.sketch-surface:focus-within/);
+ root.walkRules(rule=>{if(rule.selector.endsWith('.book-progress-ring'))assert.ok(!rule.nodes.some(n=>n.prop==='box-shadow'),rule.selector);});
+ const reduced=[];root.walkAtRules('media',r=>{if(r.params.includes('prefers-reduced-motion'))reduced.push(r.toString());});
+ assert.ok(reduced.some(r=>r.includes('.book-cover-mascot')&&r.includes('transform:none !important')));assert.ok(reduced.some(r=>r.includes('.book-card-cover::after')&&r.includes('animation:none !important')));
 });

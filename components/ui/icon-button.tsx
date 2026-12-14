@@ -4,14 +4,11 @@ import { buttonBaseClass, buttonVariants, cx, type ButtonVariant } from '../../l
 export type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label'> & {
   'aria-label': string;
   variant?: ButtonVariant;
-  size?: 'sm' | 'md';
+  size?: 'xs' | 'sm' | 'md';
   ref?: Ref<HTMLButtonElement>;
 };
 
-const iconSizes = {
-  sm: 'min-h-10 w-10 p-0',
-  md: 'min-h-11 w-11 p-0',
-} as const;
+const iconSizes = { xs:'ui-icon-button ctrl-size-xs', sm:'ui-icon-button ctrl-size-sm', md:'ui-icon-button ctrl-size-md' } as const;
 
 export function IconButton({
   variant = 'secondary',

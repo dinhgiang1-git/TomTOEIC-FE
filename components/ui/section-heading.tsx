@@ -25,19 +25,19 @@ export function SectionHeading({
       <div className={cx('flex items-center gap-3.5', className)}>
         <Tag
           id={id}
-          className="m-0 scroll-mt-[calc(var(--topbar-height)+0.75rem)] font-heading text-[clamp(1.3rem,2.3vw,1.65rem)] leading-[1.2]"
+          className="m-0 scroll-mt-[calc(var(--topbar-height)+0.75rem)] font-heading text-section leading-[1.35]"
         >
           {children}
         </Tag>
-        <span aria-hidden="true" className="flex-1 border-t-2 border-edge" />
+        <span aria-hidden="true" className="flex-1 border-t border-edge/25" />
         {action}
       </div>
     );
   }
 
   return (
-    <div className={cx('mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2', className)}>
-      <Tag id={id} className="m-0 font-heading text-[clamp(1.45rem,2.4vw,1.75rem)] leading-[1.2]">
+    <div className={cx('mb-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2', className)}>
+      <Tag id={id} className="m-0 font-heading text-section leading-[1.35]">
         {children}
       </Tag>
       {action}

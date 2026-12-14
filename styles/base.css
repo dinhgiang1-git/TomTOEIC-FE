@@ -38,9 +38,9 @@
     color: inherit;
   }
 
-  :where(a, button, input, summary):focus-visible {
-    outline: 3px solid var(--app-focus);
-    outline-offset: 3px;
+  :where(a, button, input, textarea, select, summary):focus-visible {
+    outline: 2px solid var(--app-focus);
+    outline-offset: 2px;
   }
 
   main:focus,
@@ -58,7 +58,7 @@
 
   h2 {
     margin: 0;
-    font: 400 clamp(1.45rem, 2.4vw, 1.75rem)/1.3 var(--app-font-heading);
+    font: 400 var(--app-text-section)/1.35 var(--app-font-heading);
   }
 }
 

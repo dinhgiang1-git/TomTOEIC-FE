@@ -25,7 +25,7 @@ type Session = ReturnType<typeof createWritingSession>;
 export function WritingPractice() {
   const id = useSearchParams().get('attempt'); const { user, ready } = useProgress(); const { preferences } = usePreferences(); const en = preferences.language === 'en'; const login = useAuthModal();
   usePageTitle(en ? 'Writing practice' : 'Luyện viết');
-  return <PageContainer className="grid max-w-[72rem] gap-4 py-4"><Link href="/luyen-viet/" className="text-ui text-link underline underline-offset-4">{en ? 'Back to writing' : 'Về danh sách bài viết'}</Link>
+  return <PageContainer className="grid gap-4 py-4"><Link href="/luyen-viet/" className="text-ui text-link underline underline-offset-4">{en ? 'Back to writing' : 'Về danh sách bài viết'}</Link>
     {!ready ? <WritingRoomSkeleton label={en ? 'Loading account…' : 'Đang tải tài khoản…'} /> : !user ? <Card><p>{en ? 'Sign in to open your writing.' : 'Đăng nhập để mở bài viết của bạn.'}</p><Button onClick={login}>{en ? 'Sign in' : 'Đăng nhập'}</Button></Card> : !id ? <Card><p>{en ? 'Choose a writing task to begin.' : 'Chọn một bài viết để bắt đầu.'}</p></Card> : <WritingLoader key={user.id + ':' + id} id={id} en={en} />}
   </PageContainer>;
 }
@@ -94,7 +94,7 @@ function WritingRoom({ session, en, reload }: { session: Session; en: boolean; r
             {restartError && <p role="alert" className="m-0 text-caption text-danger">{t('Chưa tạo được lượt viết mới. Hãy thử lại.', 'Could not start a new attempt. Please try again.')}</p>}
             <div className="flex flex-wrap gap-2">
               <Button variant="primary" disabled={restarting} busy={restarting} onClick={() => void startFreshAttempt()}><RotateCcw size={16} aria-hidden="true" />{restarting ? t('Đang tạo lượt mới…', 'Starting new attempt…') : t('Bắt đầu lượt viết mới', 'Start new attempt')}</Button>
-              <Link href="/luyen-viet/" className="inline-flex min-h-11 items-center px-2 text-ui text-link underline underline-offset-4">{t('Về danh sách bài viết', 'Back to writing')}</Link>
+              <Link href="/luyen-viet/" className="inline-flex min-h-[var(--ctrl-h-md)] items-center px-2 text-ui text-link underline underline-offset-4">{t('Về danh sách bài viết', 'Back to writing')}</Link>
             </div>
           </div>
         ) : <>
@@ -153,7 +153,7 @@ function WritingResultCard({ result, en, restarting, onRestart }: { result: Writ
     {result.feedbackVi && (
       <div className="rounded-control border border-line bg-surface p-4">
         <h3 className="mb-1.5 mt-0 text-ui font-bold">{t('Nhận xét tổng quan', 'Overall feedback')}</h3>
-        <p lang="vi" className="m-0 whitespace-pre-wrap text-ui leading-relaxed text-ink">{result.feedbackVi}</p>
+        <p lang="vi" className="m-0 whitespace-pre-wrap text-base leading-relaxed text-ink">{result.feedbackVi}</p>
       </div>
     )}
     <div className="grid gap-4 sm:grid-cols-2">
@@ -173,12 +173,12 @@ function WritingResultCard({ result, en, restarting, onRestart }: { result: Writ
     {result.improvedSample && (
       <div className="rounded-control border-2 border-edge bg-surface p-4">
         <h3 className="mb-1.5 mt-0 flex items-center gap-1.5 text-ui font-bold text-link"><Sparkles size={16} aria-hidden="true" />{t('Bài mẫu nâng cấp', 'Improved sample')}</h3>
-        <p lang="en" className="m-0 whitespace-pre-wrap font-reading text-ui leading-relaxed text-ink">{result.improvedSample}</p>
+        <p lang="en" className="m-0 whitespace-pre-wrap font-reading text-learning leading-relaxed text-ink">{result.improvedSample}</p>
       </div>
     )}
     <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
       <Button variant="primary" disabled={restarting} busy={restarting} onClick={onRestart}><RotateCcw size={16} aria-hidden="true" />{restarting ? t('Đang mở lượt mới…', 'Starting new attempt…') : t('Viết lại đề này', 'Try this prompt again')}</Button>
-      <Link href="/luyen-viet/" className="inline-flex min-h-11 items-center text-ui text-link underline underline-offset-4">{t('Về danh sách bài viết', 'Back to your writing')}</Link>
+      <Link href="/luyen-viet/" className="inline-flex min-h-[var(--ctrl-h-md)] items-center text-ui text-link underline underline-offset-4">{t('Về danh sách bài viết', 'Back to your writing')}</Link>
     </div>
   </section>;
 }

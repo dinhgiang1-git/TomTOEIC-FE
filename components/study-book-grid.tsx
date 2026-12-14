@@ -26,24 +26,23 @@ export function StudyBookGrid({ books, variant }: { books: Book[]; variant?: 'gr
         const presentation=bookProgressPresentation(progress);
         const levelClass = levelBookVars[level.slug as LevelCode] ?? levelBookVars.a1;
         return (
-          <li key={href} className="book-shelf-item notebook-card-hit group">
+          <li key={href} className="book-shelf-item notebook-card-hit">
             <Link
               href={href}
               data-return-card={href}
               data-level={level.slug}
               className={cx(
-                'return-highlight-card notebook-card sketch-surface grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] overflow-hidden rounded-[0.75rem] border-2 border-edge bg-surface shadow-card no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-link dark:border-edge/85',
+                'return-highlight-card notebook-card sketch-surface grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] overflow-hidden rounded-[0.75rem] border-2 border-edge bg-surface shadow-card no-underline dark:border-edge/85',
                 levelClass,
               )}
             >
               <span
                 aria-hidden="true"
                 className={cx(
-                  'book-grid-paper grid min-h-[7.2rem] grid-cols-[minmax(0,1fr)_minmax(2.55rem,0.8fr)] items-center gap-[0.18rem] rounded-t-[calc(0.75rem-2px)] border-b-2 border-edge py-[0.72rem] pr-[0.58rem] pl-[0.85rem] transition-[background-color] duration-[var(--app-card-hover-duration)] ease-[var(--nh-motion-ease)] motion-reduce:transition-none dark:border-edge/85 max-[365px]:gap-0 max-[365px]:py-[0.56rem] max-[365px]:pr-[0.4rem] max-[365px]:pl-[0.55rem]',
+                  'book-card-cover book-grid-paper grid min-h-[7.2rem] grid-cols-[minmax(0,1fr)_minmax(2.55rem,0.8fr)] items-center gap-[0.18rem] border-b-2 border-edge py-[0.72rem] pr-[0.58rem] pl-[0.85rem] dark:border-edge/85 max-[365px]:gap-0 max-[365px]:py-[0.56rem] max-[365px]:pr-[0.4rem] max-[365px]:pl-[0.55rem]',
                   isGrammar
                     ? '[--cover-background:#213349] [--cover-lightening:12%] [--book-grid-line:rgb(235_240_255/0.12)] bg-[var(--cover-background)] text-[#e7edf7]'
                     : '[--cover-background:var(--cover-paper)] [--cover-lightening:22%] [--book-grid-line:color-mix(in_srgb,var(--cover-ink)_11%,transparent)] bg-[var(--cover-background)] text-[var(--cover-ink)]',
-                  'group-hover:bg-[color-mix(in_srgb,var(--cover-background),white_var(--cover-lightening))] group-focus-visible:bg-[color-mix(in_srgb,var(--cover-background),white_var(--cover-lightening))]',
                 )}
               >
                 <span className="grid gap-[0.4rem]">
@@ -66,13 +65,13 @@ export function StudyBookGrid({ books, variant }: { books: Book[]; variant?: 'gr
                   width={240}
                   height={240}
                   unoptimized
-                  className="h-auto w-[min(100%,5.5rem)] justify-self-end"
+                  className="book-cover-mascot h-auto w-[min(100%,5.5rem)] justify-self-end"
                 />
               </span>
-              <span className="book-card-footer book-grid-paper [--book-grid-line:color-mix(in_srgb,var(--app-ink)_5%,transparent)] rounded-b-[calc(0.75rem-2px)] px-3 pt-[0.55rem] pb-[0.65rem] leading-[1.35]">
+              <span className="book-card-footer book-grid-paper [--book-grid-line:color-mix(in_srgb,var(--app-ink)_5%,transparent)] px-3 pt-[0.55rem] pb-[0.65rem] leading-[1.35]">
                 <span className="book-seam-progress" data-tier={presentation?.tier??'hidden'} aria-hidden="true"><span style={{width:`${presentation?.stripPercent??0}%`}}/></span>
                 <span className="book-card-copy">
-                  <strong className="truncate text-[1.05rem] transition-colors duration-[var(--app-card-hover-duration)] ease-[var(--nh-motion-ease)] motion-reduce:transition-none group-hover:text-link group-focus-visible:text-link">
+                  <strong className="book-card-title truncate text-[0.9375rem]">
                     <span className="notebook-card-mark">{title}</span>
                   </strong>
                   <small className="truncate text-caption text-ink-muted">{summary}</small>

@@ -51,8 +51,8 @@ export function LearningSummaryPanel({ userId, className }: { userId: string; cl
       <div><h2 id="learning-summary-title" className="m-0 text-section font-bold">{t('Nhịp học của bạn', 'Your learning activity')}</h2><p className="mb-0 mt-1 text-ui text-ink-muted">{t('Nhìn lại các lượt luyện đã được ghi nhận trên tài khoản.', 'Review the practice recorded on your account.')}</p></div>
       <Button size="sm" variant="ghost" disabled={busy} onClick={() => setRevision(value => value + 1)}><RefreshCw size={16} aria-hidden="true" className={busy ? 'animate-spin motion-reduce:animate-none' : undefined} />{t('Làm mới', 'Refresh')}</Button>
     </header>
-    <SegmentedControl count={3} activeIndex={[7, 30, 90].indexOf(days)} role="group" aria-label={t('Khoảng thống kê', 'Summary period')} className="mb-5 mt-4 w-full sm:w-auto">
-      {[7, 30, 90].map(value => <button key={value} type="button" aria-pressed={days === value} onClick={() => setDays(value)} className={cx(segmentButtonClass, 'min-h-11 px-4 py-2 text-ui', days === value && 'text-action-ink')}>{value} {t('ngày', 'days')}</button>)}
+    <SegmentedControl size="sm" count={3} activeIndex={[7, 30, 90].indexOf(days)} role="group" aria-label={t('Khoảng thống kê', 'Summary period')} className="mb-5 mt-4 w-full sm:w-auto">
+      {[7, 30, 90].map(value => <button key={value} type="button" aria-pressed={days === value} onClick={() => setDays(value)} className={cx(segmentButtonClass, days === value && 'text-action-ink')}>{value} {t('ngày', 'days')}</button>)}
     </SegmentedControl>
     <StableContent key={userId} pending={!data && !current?.error} className="min-h-[24rem]">
       {!data && !current?.error ? <StatsSkeleton label={t('Đang tải nhịp học…', 'Loading learning activity…')} /> : !data ? <div className="grid min-h-[24rem] content-center justify-items-center gap-3 text-center" role={current?.error ? 'alert' : 'status'}>

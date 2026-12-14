@@ -2,7 +2,7 @@ import { assessmentRequest } from './assessment-api';
 import type { SessionAnswer, SessionMutation } from './answer-session';
 
 export type ExamType = 'MINI_TEST' | 'FULL_TEST' | 'PART_DRILL';
-export type ExamSummary = { id: string; slug: string; title: string; testType: ExamType; durationMinutes: number; isPremium: boolean; locked: boolean; contentVersion: string; questionCount: number; parts: number[]; bestEstimatedTotal: number | null };
+export type ExamSummary = { id: string; slug: string; title: string; testType: ExamType; durationMinutes: number; isPremium: boolean; locked: boolean; contentVersion: string; questionCount: number; parts: number[]; bestEstimatedTotal: number | null; attemptCount?: number; latestAttempt?: { id: string; status: 'IN_PROGRESS' | 'EXPIRED' | 'SUBMITTED'; contentVersion: string; contentChanged: boolean; startedAt: string; expiresAt: string } | null };
 export type ExamQuestion = { id: string; questionNumber: number; skillTag: string; prompt: string; options: { key: string; text: string }[] };
 export type ExamGroup = { id: string; part: number; position: number; instructions?: string | null; passage?: string | null; audioUrl?: string | null; imageUrl?: string | null; questions: ExamQuestion[] };
 export type ExamReviewGroup = Omit<ExamGroup, 'questions'> & { transcript?: string | null; questions: (ExamQuestion & { correctKey: string; explanationVi: string })[] };

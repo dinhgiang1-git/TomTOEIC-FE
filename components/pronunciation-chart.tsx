@@ -1,7 +1,8 @@
 'use client';
 
 import { useId, useRef, useState } from 'react';
-import { AudioLines, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { TomPhoneticsIcon } from './ui/tom-icons';
 import { pronunciationGroups, groupSounds, type PronunciationSound } from '../lib/pronunciation';
 import { usePreferences } from './preferences-provider';
 import { ReturnHighlight } from './return-highlight';
@@ -25,7 +26,7 @@ export function PronunciationChart() {
   function closeDetail() { stopPronunciation(); setSelected(null); }
   return <PageContainer className="@container grid gap-6 py-5">
     <header className="grid gap-2 rounded-card border-2 border-edge bg-surface p-5 shadow-card sm:p-7">
-      <h1 className="m-0 flex items-center gap-3 text-page font-bold"><AudioLines aria-hidden="true" />{label('Bảng phát âm IPA', 'IPA pronunciation chart')}</h1>
+      <h1 className="m-0 flex items-center gap-3 text-page font-bold"><TomPhoneticsIcon size={28} aria-hidden="true" />{label('Bảng phát âm IPA', 'IPA pronunciation chart')}</h1>
       <p className="m-0 max-w-[65ch] text-learning text-ink-muted">{label('44 âm tiếng Anh theo bảng Anh–Anh. Chọn một âm để xem cách phát âm, hoặc bấm loa để nghe từ ví dụ.', '44 sounds in the British English chart. Select a sound for guidance, or play its example word.')}</p>
     </header>
     <div className="flex flex-wrap gap-2" role="tablist" aria-label={label('Nhóm âm', 'Sound groups')}>

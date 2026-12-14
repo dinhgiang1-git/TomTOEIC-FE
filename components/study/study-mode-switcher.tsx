@@ -47,11 +47,11 @@ export function StudyModeSwitcher<T extends string>({
   }
 
   return (
-    <section className={cx("my-6", className)} aria-label={ariaLabel}>
-      {title && <h2 className="m-0 mb-2.5 text-[1.15rem] font-bold">{title}</h2>}
+    <section className={cx("my-3.5", className)} aria-label={ariaLabel}>
+      {title && <h2 className="m-0 mb-2.5 text-[1rem] font-bold">{title}</h2>}
       <div
         className={cx(
-          'grid grid-cols-2 gap-[0.65rem]',
+          'grid grid-cols-2 gap-2',
           '@[42rem]:grid-cols-3 @[64rem]:grid-cols-6',
         )}
       >
@@ -59,13 +59,13 @@ export function StudyModeSwitcher<T extends string>({
           <Button
             key={id}
             variant="secondary"
-            size="sm"
+            size="md"
             pressed={activeMode === id}
             disabled={disabled}
             onClick={() => onSelect(id)}
-            className={cx('justify-start p-[0.85rem]', activeMode !== id && 'study-mode-muted')}
+            className={cx('justify-start', activeMode !== id && 'study-mode-muted')}
           >
-            {Icon && <Icon size={20} aria-hidden="true" />}
+            {Icon && <Icon size={16} aria-hidden="true" />}
             <span>{label}</span>
           </Button>
         ))}

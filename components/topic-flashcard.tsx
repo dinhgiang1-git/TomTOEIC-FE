@@ -24,6 +24,7 @@ export function TopicFlashcard({ word, cover, example, revealed, onFlip, part, f
   return (
     <button
       type="button"
+      data-dict-ignore={!revealed?'':undefined}
       data-study-flashcard
       aria-keyshortcuts="Space Enter"
       className="perspective-card flex w-full flex-1 flex-col border-0 bg-transparent p-0 font-inherit text-inherit focus:outline-none focus-visible:outline-none"

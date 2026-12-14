@@ -1,16 +1,16 @@
 'use client';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { countPlayableTranslations, type PracticeProgress } from '../lib/grammar-progress';
+import { countPlayableTranslations, type PracticeProgress, type GrammarPracticeMode } from '../lib/grammar-progress';
 import { loadGrammarMcq, checkGrammarMcq, type GrammarMcq, type GrammarMcqResult } from '../lib/grammar-mcq-api';
 import { shuffledWithSeed } from '../lib/distractor-engine';
 import { ApiError } from '../lib/vocabulary-api';
-import { GrammarPatternPractice } from './grammar-pattern-practice';
+import { loadGrammarCloze,loadGrammarErrors,type GrammarCloze,type GrammarErrorSpot } from '../lib/grammar-studio-api';
+import { GrammarMixedRound,type GrammarRoundItem } from './grammar-mixed-round';
 import type { GrammarLearningContent } from '../lib/grammar-learning';
 import { usePreferences } from './preferences-provider';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { AnswerOption } from './study/answer-option';
-import { StableContent } from './ui/stable-content';
 import { useStudyCombo } from './study/use-study-combo';
 import { ComboPill } from './study/combo-pill';
 import { AnswerSuccessBurst } from './study/answer-success-burst';
@@ -25,45 +25,39 @@ import { ignoreStudyShortcut,isStudyTextInput,isStudyControl } from '../lib/stud
 import { PencilLine, Lightbulb } from 'lucide-react';
 import { useAnswerFeedback } from './study/use-answer-feedback';
 
-export function GrammarPracticeModes({ patternId, active=true, contentReady=true, emptyState, onPracticeAvailability, onPracticeProgress, ...props }: {
+export function GrammarPracticeModes({ patternId, active=true, contentReady=true, emptyState, onPracticeAvailability, onPracticeProgress,onModeCompleted,completedModes, ...props }: {
   patternId?: string; active?: boolean; contentReady?: boolean; emptyState?: ReactNode;
   onPracticeAvailability?: (available: boolean | undefined) => void;
-  onPracticeProgress?: (value: PracticeProgress) => void; content: GrammarLearningContent;
+  onPracticeProgress?: (value: PracticeProgress) => void; onModeCompleted?:(mode:GrammarPracticeMode)=>void;completedModes?:GrammarPracticeMode[]; content: GrammarLearningContent;
 } & PatternMasteryProps) {
-  const { preferences } = usePreferences();
-  const en = preferences.language === 'en';
-  const [questions, setQuestions] = useState<GrammarMcq[]>([]);
-  const [mode, setMode] = useState<'translation'|'mcq'>('translation');
-  const [status, setStatus] = useState<'loading'|'loaded'|'error'>('loading');
-  const [retry, setRetry] = useState(0);
-  const translationCount = countPlayableTranslations(props.content);
-  const availability = useRef(onPracticeAvailability); availability.current = onPracticeAvailability;
-  useEffect(() => {
-    setQuestions([]); setStatus('loading'); setMode('translation');
-    if (!contentReady) return;
-    availability.current?.(translationCount > 0 ? true : undefined);
-    if (!patternId) { setStatus('loaded'); availability.current?.(translationCount > 0); return; }
-    const controller = new AbortController();
-    void loadGrammarMcq(patternId, controller.signal).then(data => {
-      if (controller.signal.aborted) return;
-      setQuestions(data); setStatus('loaded');
-      availability.current?.(translationCount > 0 || data.length > 0);
-    }).catch(() => { if (!controller.signal.aborted) setStatus('error'); });
-    return () => controller.abort();
-  }, [patternId, retry, translationCount, contentReady]);
-  const retryButton = <Button size="sm" onClick={() => setRetry(x => x + 1)}>{en ? 'Reload practice' : 'Tải lại bài luyện tập'}</Button>;
-  if (!translationCount && !questions.length) {
-    if (status === 'loaded' && contentReady) return <>{emptyState ?? <Card padding="lg"><h2 className="m-0 text-section font-bold">{en ? 'Practice for this pattern is being added' : 'Bài luyện tập cho mẫu này đang được bổ sung'}</h2><p className="mb-0 text-ink-muted">{en ? 'Complete the rule and examples to master this pattern.' : 'Bạn chỉ cần hoàn thành phần Quy tắc và Ví dụ là đã nắm trọn mẫu này.'}</p></Card>}</>;
-    return <Card padding="lg"><p className="m-0 text-ink-muted" role={status === 'error' ? 'alert' : 'status'}>{status === 'error' ? en ? 'Could not load practice. Please retry.' : 'Chưa tải được bài luyện tập. Bạn thử lại nhé.' : en ? 'Loading practice…' : 'Đang tải bài luyện tập…'}</p>{status === 'error' && <div className="mt-3">{retryButton}</div>}</Card>;
-  }
-  const showMcq = questions.length > 0 && (mode === 'mcq' || !translationCount);
+  const { preferences } = usePreferences();const en=preferences.language==='en';
+  const [questions,setQuestions]=useState<GrammarMcq[]>([]),[cloze,setCloze]=useState<GrammarCloze[]>([]),[errors,setErrors]=useState<GrammarErrorSpot[]>([]);
+  const [status,setStatus]=useState<'loading'|'loaded'|'error'>('loading'),[retry,setRetry]=useState(0);
+  const translationCount=countPlayableTranslations(props.content),reverse=props.content.exercisesByDirection?props.content.exercisesByDirection['vi-en']??[]:props.content.exercises;
+  const availability=useRef(onPracticeAvailability);availability.current=onPracticeAvailability;
+  useEffect(()=>{
+    if(!contentReady)return;let last:boolean|undefined|symbol=Symbol();const emit=(value:boolean|undefined)=>{if(last!==value){last=value;availability.current?.(value);}};const positive=translationCount>0||reverse.length>0;emit(positive?true:undefined);
+    if(!patternId){setQuestions([]);setCloze([]);setErrors([]);setStatus('loaded');emit(positive);return;}
+    const controller=new AbortController();setStatus('loading');
+    void Promise.allSettled([loadGrammarMcq(patternId,controller.signal),loadGrammarCloze(patternId,controller.signal),loadGrammarErrors(patternId,controller.signal)]).then(([mcq,c,e])=>{
+      if(controller.signal.aborted)return;const qs=mcq.status==='fulfilled'?mcq.value:[],cs=c.status==='fulfilled'?c.value:[],es=e.status==='fulfilled'?e.value:[];
+      setQuestions(qs);setCloze(cs);setErrors(es);const loaded=[mcq,c,e].every(r=>r.status==='fulfilled');setStatus(loaded?'loaded':'error');emit(positive||qs.length>0||cs.length>0||es.length>0?true:loaded?false:undefined);
+    });return()=>controller.abort();
+  },[patternId,retry,translationCount,reverse.length,contentReady]);
+  const allMcq:GrammarRoundItem[]=questions.map(q=>({id:'mcq:'+q.id,kind:'mcq',question:q}));
+  const allCloze:GrammarRoundItem[]=cloze.map(q=>({id:'cloze:'+q.id,kind:'cloze',question:q}));
+  const allErrors:GrammarRoundItem[]=errors.map(q=>({id:'error:'+q.id,kind:'error_spot',question:q}));
+  const tiles:GrammarRoundItem[]=reverse.map((q,i)=>({id:'tiles:'+(q.exerciseId??i),kind:'tiles',question:q}));
+  const production:GrammarRoundItem[]=reverse.map((q,i)=>({id:'vi_en:'+(q.exerciseId??i),kind:'vi_en',question:q}));
+  const comprehension:GrammarRoundItem[]=(props.content.exercisesByDirection?.['en-vi']??props.content.exercises).map((q,i)=>({id:'en_vi:'+(q.exerciseId??i),kind:'en_vi',question:q}));
+  const mix=[...allMcq.slice(0,2),...tiles.slice(0,2),...[...allErrors,...allCloze].slice(0,2),...(production.length?production:comprehension).slice(0,2)];
+  const retryButton=<Button size="sm" onClick={()=>setRetry(x=>x+1)}>{en?'Reload practice':'Tải lại bài luyện tập'}</Button>;
+  const title=en?'Smart Mix':'Lộ trình tự động';
+  const report=(value:PracticeProgress)=>{onPracticeProgress?.(value);if(value.total>0&&value.answered===value.total&&value.graded===value.total&&value.correct/value.total>=.8)onModeCompleted?.('mix');};
+  if(!mix.length){if(status==='loaded'&&contentReady)return <>{emptyState??<Card padding="lg"><p className="m-0">{en?'Practice is being added.':'Bài luyện tập đang được bổ sung.'}</p></Card>}</>;return <Card padding="lg"><p role={status==='error'?'alert':'status'}>{status==='error'?(en?'Could not load practice. Retry.':'Chưa tải được bài luyện tập. Thử lại nhé.'):(en?'Loading practice…':'Đang tải bài luyện tập…')}</p>{status==='error'&&retryButton}</Card>;}
   return <div className="grid gap-3">
-    {patternId && <div className="flex min-h-10 flex-wrap items-center gap-2" role="group" aria-label={en ? 'Practice type' : 'Cách luyện tập'}>
-      {translationCount > 0 && <Button size="sm" aria-pressed={!showMcq} variant={!showMcq ? 'primary' : 'secondary'} onClick={() => setMode('translation')}>{en ? 'Translation' : 'Dịch câu'}</Button>}
-      {questions.length > 0 && <Button size="sm" aria-pressed={showMcq} variant={showMcq ? 'primary' : 'secondary'} onClick={() => setMode('mcq')}>{en ? 'Multiple choice' : 'Trắc nghiệm'}</Button>}
-      {status === 'error' && retryButton}
-    </div>}
-    <StableContent>{showMcq ? <ReviewedGrammarRound key={`${patternId}:${retry}`} questions={questions} active={active} onPracticeProgress={onPracticeProgress} learned={props.learned} onLearned={props.onLearned} onMastered={props.onMastered} hasNextPattern={props.hasNextPattern} onReload={() => setRetry(x => x + 1)} /> : <GrammarPatternPractice {...props} active={active} onPracticeProgress={onPracticeProgress} />}</StableContent>
+    {status==='error'&&<div className="flex flex-wrap items-center gap-2 text-caption text-ink-muted"><span>{en?'Some activities could not load. Your automatic path uses the available questions.':'Một số dạng bài chưa tải được. Lộ trình tự động sử dụng các câu hiện có.'}</span>{retryButton}</div>}
+    <GrammarMixedRound key={`${patternId}:mix`} items={mix} active={active} onPracticeProgress={report} title={title}/>
   </div>;
 }
 export function ReviewedGrammarRound({ questions, active=true, onReload, onPracticeProgress, ...mastery }: { active?:boolean; questions: GrammarMcq[]; onReload: () => void; onPracticeProgress?:(value:PracticeProgress)=>void } & PatternMasteryProps) {

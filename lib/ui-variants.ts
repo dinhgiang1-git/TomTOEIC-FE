@@ -6,12 +6,12 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dark
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
 
 export const buttonBaseClass =
-  'press-effect sketch-surface inline-flex items-center justify-center gap-2 rounded-control border-2 border-edge font-semibold leading-[1.3] text-center no-underline shadow-card disabled:cursor-default disabled:bg-surface-muted disabled:text-ink-muted disabled:opacity-75 disabled:shadow-none';
+  'ui-button press-effect sketch-surface inline-flex items-center justify-center rounded-control border-edge font-semibold leading-[1.35] text-center no-underline disabled:cursor-default disabled:bg-surface-muted disabled:text-ink-muted disabled:opacity-75 disabled:shadow-none';
 
 export const buttonVariants: Record<ButtonVariant, string> = {
   primary: 'bg-action text-action-ink',
   secondary:
-    'bg-surface text-ink hover:not-disabled:bg-accent hover:not-disabled:text-accent-ink aria-pressed:bg-action aria-pressed:text-action-ink',
+    'ui-button-secondary bg-surface text-ink hover:not-disabled:bg-accent hover:not-disabled:text-accent-ink aria-pressed:bg-action aria-pressed:text-action-ink',
   ghost:
     'border-transparent bg-transparent text-ink-muted shadow-none hover:not-disabled:bg-surface-muted hover:not-disabled:text-ink',
   danger: 'bg-danger text-danger-ink',
@@ -19,26 +19,26 @@ export const buttonVariants: Record<ButtonVariant, string> = {
 };
 
 export const buttonSizes: Record<ButtonSize, string> = {
-  xs: 'min-h-[2.75rem] gap-1.5 px-2.5 py-[0.3rem] text-ui',
-  sm: 'min-h-[2.75rem] px-3 py-[0.45rem] text-ui',
-  md: 'min-h-[2.75rem] px-[0.95rem] py-[0.55rem] text-ui',
-  lg: 'min-h-[3.35rem] px-4 py-[0.7rem] text-ui',
+ xs:'ctrl-size-xs', sm:'ctrl-size-sm', md:'ctrl-size-md', lg:'ctrl-size-lg',
 };
 
 export type CardTone = 'surface' | 'muted' | 'tint';
-export type CardPadding = 'none' | 'sm' | 'md' | 'lg';
+export type CardPadding = 'none' | 'sm' | 'md' | 'lg' | 'xl';
+export type CardElevation = 'flat' | 'default' | 'signature';
+export const cardElevations:Record<CardElevation,string>={flat:'ui-card-flat',default:'ui-card-default',signature:'ui-card-signature'};
 
 export const cardTones: Record<CardTone, string> = {
-  surface: 'bg-surface text-ink border-edge',
-  muted: 'bg-surface-muted text-ink border-edge',
-  tint: 'bg-accent/35 text-ink border-edge',
+  surface: 'bg-surface text-ink',
+  muted: 'bg-surface-muted text-ink',
+  tint: 'bg-accent/35 text-ink',
 };
 
 export const cardPaddings: Record<CardPadding, string> = {
   none: 'p-0',
   sm: 'p-3',
   md: 'p-4',
-  lg: 'p-[clamp(1.15rem,3vw,1.85rem)]',
+  lg: 'p-[clamp(1rem,2vw,1.35rem)]',
+  xl: 'p-[clamp(1.25rem,2.5vw,1.75rem)]',
 };
 
 export type BadgeTone = 'neutral' | 'accent' | 'success' | 'danger' | 'outline';
@@ -53,8 +53,8 @@ export const badgeTones: Record<BadgeTone, string> = {
 };
 
 export const badgeSizes: Record<BadgeSize, string> = {
-  sm: 'px-1.5 py-0 text-caption',
-  md: 'px-2 py-0.5 text-caption',
+  sm: 'min-h-[1.375rem] px-1.5 py-0 text-[0.71875rem] leading-[1.35]',
+  md: 'min-h-[1.625rem] px-2.5 py-0 text-[0.78125rem] leading-[1.35]',
 };
 
 export type DialogSize = 'xs' | 'compact' | 'settings';
@@ -68,9 +68,9 @@ export const dialogSizes: Record<DialogSize, string> = {
 
 export const dialogTones: Record<DialogTone, string> = {
   surface:
-    'border-[3px] border-edge rounded-modal bg-surface text-ink shadow-modal backdrop:bg-[rgb(20_43_61/.69)]',
+    'border-2 border-edge rounded-modal bg-surface text-ink shadow-modal backdrop:bg-[rgb(20_43_61/.69)]',
   paper:
-    'border-4 border-[#19354a] rounded-[7px] bg-[#fcf8e9] text-[#19354a] shadow-[3px_4px_0_#19354a] [color-scheme:light] backdrop:bg-[rgb(20_43_61/.69)]',
+    'border-2 border-[#19354a] rounded-[7px] bg-[#fcf8e9] text-[#19354a] shadow-[3px_4px_0_#19354a] [color-scheme:light] backdrop:bg-[rgb(20_43_61/.69)]',
 };
 
 export type LevelCode = 'a1' | 'a2' | 'b1' | 'b2' | 'c1-c2';

@@ -1,6 +1,24 @@
 'use client';
 
-import { AudioLines, BookMarked, BookOpen, BookOpenText, Briefcase, ChevronDown, ClipboardList, Compass, Crown, Headphones, Layers, LogIn, Menu, Mic, NotebookPen, PenLine, RotateCcw, Settings, Trophy, X } from 'lucide-react';
+import { ChevronDown, LogIn, Menu, X } from 'lucide-react';
+import {
+  TomExamIcon,
+  TomGrammarIcon,
+  TomHomeIcon,
+  TomLeaderboardIcon,
+  TomListeningIcon,
+  TomNotebookIcon,
+  TomPhoneticsIcon,
+  TomReviewIcon,
+  TomRoadmapIcon,
+  TomSetsIcon,
+  TomSettingsIcon,
+  TomSpeakingIcon,
+  TomUpgradeIcon,
+  TomVocabIcon,
+  TomWorkIcon,
+  TomWritingIcon,
+} from './ui/tom-icons';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -12,24 +30,24 @@ import { usePreferences } from './preferences-provider';
 import { useProgress } from './progress-provider';
 import { useSettingsModal } from './settings-modal';
 import { useDueReviewCount } from './study/use-due-review-count';
-import { SupportChat } from './support-chat';
+import { FloatingUtilityDock } from './dictionary/floating-utility-dock';
 import { Button } from './ui/button';
 import { IconButton } from './ui/icon-button';
 
 const navItems = [
-  { href: '/', label: 'Trang chủ', icon: Compass },
-  { href: '/lo-trinh/', label: 'Lộ trình học', icon: BookOpen },
-  { href: '/so-tay-tu-vung/', label: 'Sổ tay từ vựng', icon: NotebookPen },
-  { href: '/ngu-phap/', label: 'Ngữ pháp', icon: BookOpenText },
-  { href: '/luyen-nghe/', label: 'Shadowing & Dictation', icon: Headphones },
-  { href: '/on-tap/', label: 'Ôn tập', icon: RotateCcw },
-  { href: '/thi-thu/', label: 'Thi thử', icon: ClipboardList },
-  { href: '/luyen-viet/', label: 'Luyện viết', icon: PenLine },
-  { href: '/luyen-noi/', label: 'Luyện nói', icon: Mic },
-  { href: '/tomwork/', label: 'TomWork', icon: Briefcase },
-  { href: '/bang-xep-hang/', label: 'Bảng xếp hạng', icon: Trophy },
-  { href: '/nang-cap/', label: 'Nâng cấp', icon: Crown },
-  { href: '/cai-dat/', label: 'Cài đặt', icon: Settings },
+  { href: '/', label: 'Trang chủ', icon: TomHomeIcon },
+  { href: '/lo-trinh/', label: 'Lộ trình học', icon: TomRoadmapIcon },
+  { href: '/so-tay-tu-vung/', label: 'Sổ tay từ vựng', icon: TomVocabIcon },
+  { href: '/ngu-phap/', label: 'Ngữ pháp', icon: TomGrammarIcon },
+  { href: '/luyen-nghe/', label: 'Shadowing & Dictation', icon: TomListeningIcon },
+  { href: '/on-tap/', label: 'Ôn tập', icon: TomReviewIcon },
+  { href: '/thi-thu/', label: 'Thi thử', icon: TomExamIcon },
+  { href: '/luyen-viet/', label: 'Luyện viết', icon: TomWritingIcon },
+  { href: '/luyen-noi/', label: 'Luyện nói', icon: TomSpeakingIcon },
+  { href: '/tomwork/', label: 'TomWork', icon: TomWorkIcon },
+  { href: '/bang-xep-hang/', label: 'Bảng xếp hạng', icon: TomLeaderboardIcon },
+  { href: '/nang-cap/', label: 'Nâng cấp', icon: TomUpgradeIcon },
+  { href: '/cai-dat/', label: 'Cài đặt', icon: TomSettingsIcon },
 ];
 
 export function AppShell({ children, footer }: { children: ReactNode; footer: ReactNode }) {
@@ -88,15 +106,15 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
   }
 
   const subNavLinkClass =
-    'flex min-h-9 items-center gap-2.5 rounded-control border-2 border-transparent px-[0.65rem] py-[0.36rem] text-ui no-underline hover:border-line hover:bg-surface-muted aria-[current]:border-edge aria-[current]:bg-action aria-[current]:font-bold aria-[current]:text-action-ink aria-[current]:shadow-card';
+    'tom-nav-item shell-subnav flex min-h-[var(--subnav-h)] items-center gap-2 rounded-control border-[1.5px] border-transparent px-2.5 py-1 text-[0.84375rem] leading-[1.35] no-underline transition-colors duration-150 hover:border-line hover:bg-surface-muted aria-[current]:border-edge aria-[current]:bg-action aria-[current]:font-bold aria-[current]:text-action-ink aria-[current]:shadow-card';
 
   const navLinkClass =
-    'flex min-h-11 items-center gap-3 rounded-control border-2 border-transparent px-[0.65rem] py-[0.48rem] no-underline hover:border-line hover:bg-surface-muted aria-[current]:border-edge aria-[current]:bg-action aria-[current]:font-bold aria-[current]:text-action-ink aria-[current]:shadow-card';
+    'tom-nav-item shell-nav-item flex min-h-[var(--nav-h)] items-center gap-2.5 rounded-control border-[1.5px] border-transparent px-2.5 py-1 text-ui leading-[1.35] no-underline transition-colors duration-150 hover:border-line hover:bg-surface-muted aria-[current]:border-edge aria-[current]:bg-action aria-[current]:font-bold aria-[current]:text-action-ink aria-[current]:shadow-card';
 
   function nav(inDrawer = false) {
     const closeMenu = inDrawer ? () => drawer.current?.close() : undefined;
     return (
-      <nav className="flex flex-1 flex-col gap-[0.45rem] px-[0.7rem] py-[0.8rem]" aria-label={ui('mainNav')}>
+      <nav className="shell-nav flex flex-1 flex-col gap-1 px-2.5 py-2" aria-label={ui('mainNav')}>
         {navItems.map(({ href, label, icon: Icon }) =>
           href === '/cai-dat/' ? (
             <button
@@ -109,7 +127,7 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
                 showSettings();
               }}
             >
-              <Icon size={20} aria-hidden="true" className="flex-none" />
+              <Icon size={18} aria-hidden="true" className="flex-none" />
               <span>{t.settings}</span>
             </button>
           ) : href === '/so-tay-tu-vung/' ? (
@@ -124,8 +142,8 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
                   (pathname.startsWith('/so-tay-tu-vung') || pathname.startsWith('/tu-vung')) && !notebookOpen && 'border-edge bg-action font-bold text-action-ink shadow-card',
                 )}
               >
-                <span className="flex min-w-0 items-center gap-3">
-                  <Icon size={20} aria-hidden="true" className="flex-none" />
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <Icon size={18} aria-hidden="true" className="flex-none" />
                   <span className="truncate">{navLabels[href] ?? label}</span>
                 </span>
                 <ChevronDown
@@ -148,7 +166,7 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
                 <div className="overflow-hidden">
                   <div
                     className={cx(
-                      'ml-4 grid gap-1 border-l-2 border-line pl-2.5 pb-0.5 transition-transform duration-280 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+                      'ml-3 grid gap-0.5 border-l border-line pl-2 pb-0.5 transition-transform duration-280 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
                       notebookOpen ? 'translate-y-0' : '-translate-y-1.5',
                     )}
                   >
@@ -159,7 +177,7 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
                       aria-current={isActive('/so-tay-tu-vung/bo-tu/') ? 'page' : undefined}
                       onClick={closeMenu}
                     >
-                      <Layers size={17} aria-hidden="true" className="flex-none" />
+                      <TomSetsIcon size={15.5} aria-hidden="true" className="flex-none" />
                       <span>{t.wordSets}</span>
                     </Link>
                     <Link
@@ -169,11 +187,11 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
                       aria-current={isActive('/so-tay-tu-vung/') ? 'page' : undefined}
                       onClick={closeMenu}
                     >
-                      <BookMarked size={17} aria-hidden="true" className="flex-none" />
+                      <TomNotebookIcon size={15.5} aria-hidden="true" className="flex-none" />
                       <span>{t.personalNotebook}</span>
                     </Link>
                     <Link href="/so-tay-tu-vung/bang-phat-am/" tabIndex={notebookOpen ? undefined : -1} className={subNavLinkClass} aria-current={isActive('/so-tay-tu-vung/bang-phat-am/') ? 'page' : undefined} onClick={closeMenu}>
-                      <AudioLines size={17} aria-hidden="true" className="flex-none" />
+                      <TomPhoneticsIcon size={15.5} aria-hidden="true" className="flex-none" />
                       <span>{preferences.language === 'en' ? 'Pronunciation chart' : 'Bảng phát âm'}</span>
                     </Link>
                   </div>
@@ -184,13 +202,13 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
             <Link
               key={href}
               href={href}
-              className={href === '/nang-cap/' ? 'nav-upgrade flex min-h-11 items-center gap-3 rounded-control border-2 px-[0.65rem] py-[0.48rem] no-underline' : navLinkClass}
+              className={href === '/nang-cap/' ? 'tom-nav-item shell-nav-item nav-upgrade flex min-h-[var(--nav-h)] items-center gap-2.5 rounded-control border-[1.5px] px-2.5 py-1 text-ui leading-[1.35] no-underline' : navLinkClass}
               aria-current={isActive(href) ? (pathname.startsWith('/bai-hoc/') ? 'location' : 'page') : undefined}
               onClick={closeMenu}
             >
-              <Icon size={20} aria-hidden="true" className="flex-none" />
+              <Icon size={18} aria-hidden="true" className="flex-none" />
               <span className={href === '/nang-cap/' ? 'nav-upgrade-label' : undefined}>{navLabels[href] ?? label}</span>
-              {href === '/on-tap/' && dueReviews !== undefined && dueReviews > 0 && <span className="ml-auto min-w-6 rounded-control bg-accent px-1.5 py-0.5 text-center text-caption font-semibold text-accent-ink" aria-label={preferences.language === 'en' ? `${dueReviews} words due` : `${dueReviews} từ đến hạn`}>{dueReviews > 99 ? '99+' : dueReviews}</span>}
+              {href === '/on-tap/' && dueReviews !== undefined && dueReviews > 0 && <span className="ml-auto min-h-5 min-w-[22px] rounded-full bg-accent px-1.5 py-0 text-center text-[0.71875rem] leading-5 font-semibold text-accent-ink" aria-label={preferences.language === 'en' ? `${dueReviews} words due` : `${dueReviews} từ đến hạn`}>{dueReviews > 99 ? '99+' : dueReviews}</span>}
             </Link>
           ),
         )}
@@ -199,7 +217,7 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
         ) : (
           <Button
             variant="dark"
-            className="min-h-12 w-full flex-none"
+            size="lg" className="w-full flex-none"
             onClick={() => {
               closeMenu?.();
               showLogin();
@@ -231,8 +249,8 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
         <BrandLink />
       </header>
       <div className="flex min-h-[calc(100dvh-var(--topbar-height))]">
-        <aside className="sticky top-0 flex h-dvh w-64 flex-none flex-col self-start overflow-y-auto border-r-2 border-edge bg-surface max-md:hidden">
-          <div className="px-[clamp(0.75rem,2vw,1.5rem)] py-[0.55rem]">
+        <aside className="sticky top-0 flex h-dvh w-[var(--app-sidebar-width)] flex-none flex-col self-start overflow-y-auto border-r border-edge/60 bg-surface max-md:hidden">
+          <div className="shell-brand flex min-h-[52px] items-center px-3.5 py-2">
             <BrandLink />
           </div>
           {nav()}
@@ -272,7 +290,7 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
           {(pathname === '/' || pathname.startsWith('/tai-khoan') || pathname.startsWith('/so-tay-tu-vung') || pathname.startsWith('/ngu-phap') || pathname.startsWith('/luyen-nghe') || pathname.startsWith('/lo-trinh') || pathname.startsWith('/kiem-tra-dau-vao') || pathname.startsWith('/thi-thu') || pathname.startsWith('/luyen-viet') || pathname.startsWith('/luyen-noi') || pathname.startsWith('/tomwork') || pathname.startsWith('/on-tap') || pathname.startsWith('/bang-xep-hang') || pathname.startsWith('/nang-cap') || pathname === '/tu-vung' || pathname.startsWith('/tu-vung/')) && footer}
         </main>
       </div>
-      <SupportChat key={user?.id ?? 'guest'} userId={user?.id} />
+      <FloatingUtilityDock key={user?.id ?? 'guest'} userId={user?.id} />
     </>
   );
 }

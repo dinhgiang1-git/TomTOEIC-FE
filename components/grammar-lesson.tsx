@@ -7,6 +7,7 @@ import { computeLessonProgress, computePatternProgress, grammarProgressEvent, re
 import { ProgressRing } from './ui/progress-ring';
 import { ReturnHighlight } from './return-highlight';
 import { rememberReturnedCard } from '../lib/return-highlight';
+import { GrammarBossQuiz } from './grammar-boss-quiz';
 import { GrammarPatternStudy } from './grammar-pattern-study';
 import { StableContent } from './ui/stable-content';
 import type { GrammarLessonPreview } from '../lib/grammar-catalog';
@@ -21,6 +22,7 @@ import { Card } from './ui/card';
 import { ProgressBar } from './ui/progress-bar';
 
 export function GrammarLessonView({
+  lessonId,
   levelSlug,
   lesson,
   lessonNumber,
@@ -33,6 +35,7 @@ export function GrammarLessonView({
   bookHref,
   patternNumber: requestedPatternNumber,
 }: {
+  lessonId?:string;
   levelSlug: string;
   progressId?: string;
   bookSlug?: string;
@@ -49,6 +52,7 @@ export function GrammarLessonView({
   const en = preferences.language === 'en';
   const label = (vi: string, english: string) => (en ? english : vi);
 
+  const [bossOpen,setBossOpen]=useState(false);
   const storageId = progressId ?? lesson.slug;
   const [learnedIndices,setLearnedIndices]=useState<number[]>([]);
   const [patternProgress,setPatternProgress]=useState<LessonProgressMap>({});
@@ -142,7 +146,7 @@ export function GrammarLessonView({
   const progressNotice=progressError&&<p role="alert" className="text-ui text-danger">{label('Chưa lưu được tiến độ trên trình duyệt. Bạn thử đánh dấu lại nhé.','Could not save progress in this browser. Please try marking it again.')}</p>;
   if (activeIndex !== null) return <>
   {progressNotice}
-  <StableContent><GrammarPatternStudy
+  <StableContent><div hidden={bossOpen} inert={bossOpen}><GrammarPatternStudy active={!bossOpen} onBoss={lessonId?()=>setBossOpen(true):undefined}
     lessonSlug={lesson.slug} lessonTitle={lesson.title} lessonNumber={lessonNumber}
     bookTitle={bookTitle ?? label(`Ngữ pháp ${levelSlug.toUpperCase()}`, `${levelSlug.toUpperCase()} grammar`)}
     bookHref={bookHref ?? `/ngu-phap/${levelSlug}/`}
@@ -151,13 +155,15 @@ export function GrammarLessonView({
     onToggleLearned={() => toggleLearned(activeIndex)} onMarkLearned={()=>saveLearned(activeIndex,true)}
     lastLearnedIndex={lastLearnedIndex} masteryEpoch={masteryEpoch}
     nextLessonHref={nextLesson?`/ngu-phap/${levelSlug}/?book=${encodeURIComponent(bookSlug??levelSlug)}&lesson=${encodeURIComponent(nextLesson.slug)}&pattern=1`:undefined}
-  />
+  /></div>{bossOpen&&lessonId&&<GrammarBossQuiz key={lessonId} lessonId={lessonId} storageId={storageId} patterns={patterns} onClose={()=>setBossOpen(false)} onReview={i=>{setBossOpen(false);setActiveIndex(i);}}/>}
   </StableContent>
   {lessonNavigation}
   </>;
 
+  if(bossOpen&&lessonId)return <GrammarBossQuiz key={lessonId} lessonId={lessonId} storageId={storageId} patterns={patterns} onClose={()=>setBossOpen(false)} onReview={i=>{setBossOpen(false);setActiveIndex(i);}}/>;
   return (
     <>
+      {lessonId&&<Button className="mb-4" onClick={()=>setBossOpen(true)}>★ {label('Tổng ôn trộn mẫu','Lesson Boss Quiz')}</Button>}
       {progressNotice}
       <Card padding="lg" className="mb-5 grid gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

@@ -5,11 +5,13 @@ import type { Word } from '../lib/content';
 import { formatPartOfSpeech, normalizeAnswer, readSharedWords, sharedMaxWords, sharedPrefix, shareWords, type NotebookWord } from '../lib/vocabulary';
 import { SpeakButton } from './speak-button';
 import { Button } from './ui/button';
+import { DropdownSelect } from './ui/dropdown-select';
 import { Card } from './ui/card';
 import { ListSkeleton } from './ui/loading-skeleton';
 import { Field } from './ui/field';
 import { SectionHeading } from './ui/section-heading';
 import { VocabularyPractice } from './vocabulary-practice';
+import { DictionaryLookupSummary } from './dictionary/dictionary-lookup-summary';
 import { RemoteNotebook } from './remote-notebook';
 import { useProgress } from './progress-provider';
 import { usePreferences } from './preferences-provider';
@@ -38,15 +40,15 @@ function readWords(): NotebookWord[] {
 }
 
 const fieldControlClass =
-  'min-h-11 w-full rounded-control border-2 border-edge bg-surface px-[0.65rem] py-[0.45rem]';
+  'ui-input ctrl-field-md';
 
 export function VocabularyNotebook({ sample }: { sample: Word[] }) {
   const { user, ready } = useProgress();
   const { preferences } = usePreferences();
   const login = useAuthModal();
   if (!ready) return <ListSkeleton kind="rows" count={4} label={preferences.language === 'en' ? 'Loading notebook…' : 'Đang tải sổ tay…'} />;
-  if (user) return <RemoteNotebook key={user.id} />;
-  return <><p className="text-ink-muted">{preferences.language === 'en' ? 'Guest notebook is saved on this device. Sign in to use your account notebook.' : 'Sổ tay khách lưu trên thiết bị này. Đăng nhập để dùng sổ tay tài khoản.'} <Button size="sm" onClick={login}>{preferences.language === 'en' ? 'Sign in' : 'Đăng nhập'}</Button></p><LocalVocabularyNotebook sample={sample} /></>;
+  if (user) return <><DictionaryLookupSummary/><RemoteNotebook key={user.id} /></>;
+  return <><DictionaryLookupSummary/><p className="text-ink-muted">{preferences.language === 'en' ? 'Guest notebook is saved on this device. Sign in to use your account notebook.' : 'Sổ tay khách lưu trên thiết bị này. Đăng nhập để dùng sổ tay tài khoản.'} <Button size="sm" onClick={login}>{preferences.language === 'en' ? 'Sign in' : 'Đăng nhập'}</Button></p><LocalVocabularyNotebook sample={sample} /></>;
 }
 
 function LocalVocabularyNotebook({ sample }: { sample: Word[] }) {
@@ -356,19 +358,18 @@ function LocalVocabularyNotebook({ sample }: { sample: Word[] }) {
                         />
                       </Field>
                       <Field label="Lọc theo thư mục">
-                        <select
+                        <DropdownSelect
                           value={folder}
-                          onChange={event => {
-                            setFolder(event.target.value);
+                          ariaLabel="Lọc theo thư mục"
+                          onChange={next => {
+                            setFolder(next);
                             setShareLink('');
                           }}
-                          className={fieldControlClass}
-                        >
-                          <option value="">Tất cả thư mục</option>
-                          {folders.map(name => (
-                            <option key={name}>{name}</option>
-                          ))}
-                        </select>
+                          options={[
+                            { value: '', label: 'Tất cả thư mục' },
+                            ...folders.map(name => ({ value: name, label: name })),
+                          ]}
+                        />
                       </Field>
                     </div>
                     {visible.length > 0 ? (

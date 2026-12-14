@@ -2,14 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import { computeShelfGrammarBookProgress, grammarProgressEvent, readGrammarProgressV2, type GrammarProgressV2 } from '../lib/grammar-progress';
-import { summarizeShelfProgress, bookProgressPresentation, type BookProgressDisplay } from '../lib/book-progress';
+import { bookProgressPresentation, type BookProgressDisplay } from '../lib/book-progress';
 import { usePreferences } from './preferences-provider';
 import type { GrammarBookDto } from '../lib/grammar-api';
 import { useGrammarResource } from './use-grammar-resource';
 import { ListSkeleton } from './ui/loading-skeleton';
 import { ApiFeedback } from './api-feedback';
 import { StudyBookGrid } from './study-book-grid';
-import { SeriesProgressPill } from './ui/series-progress-pill';
 import { UiText } from './ui-text';
 
 export function GrammarShelf({ heading: Heading = 'h3' }: { heading?: 'h2' | 'h3' }) {
@@ -33,7 +32,6 @@ export function GrammarShelf({ heading: Heading = 'h3' }: { heading?: 'h2' | 'h3
     return {...display,detailLabel:`${ui('bookProgressGrammar',{mastered:value.masteredCount,total:book.patternCount,percent:value.completed?'100%':value.started&&value.rawPercent>0&&value.rawPercent<1?'<1%':view.label})} · ${ui('bookLocalProgress')}`};
   }
   const displays=resource.data?.map(bookProgress);
-  const series=summarizeShelfProgress(displays?.filter((_,index)=>resource.data![index].patternCount>0)??[]);
   return (
     <section
       className="@container scroll-mt-[calc(var(--topbar-height)+0.75rem)] [&+&]:mt-[clamp(1.4rem,2.5vw,2rem)]"
@@ -47,16 +45,20 @@ export function GrammarShelf({ heading: Heading = 'h3' }: { heading?: 'h2' | 'h3
         <span className="rounded-[0.45rem] border border-[color-mix(in_srgb,var(--app-link)_27%,transparent)] bg-[color-mix(in_srgb,var(--app-action)_13%,var(--app-surface))] px-[0.6rem] py-1">
           <UiText id="grammarSeries" />
         </span>
-        <span className="shelf-dash" aria-hidden="true"/><SeriesProgressPill value={series} label={series?ui('bookMasteredSummary',{known:series.knownCount,total:series.totalCount}):''}/>
+        <span className="shelf-dash" aria-hidden="true"/>
       </Heading>
       {!resource.data ? <ApiFeedback error={resource.error} retry={resource.retry} loading={<ListSkeleton kind="books" count={2} />} /> : resource.data.length ? <StudyBookGrid
-        books={resource.data.map((book,index) => ({
-          href: `/ngu-phap/${book.level.toLowerCase().replace(/c1[–-]c2|^c1$/, 'c1-c2')}/?book=${encodeURIComponent(book.slug)}`,
-          level: { slug: book.level.toLowerCase().replace(/c1[–-]c2|^c1$/, 'c1-c2'), label: book.level },
-          title: book.title,
-          progress: displays?.[index],
-          summary: displays?.[index]?.started?<strong className={displays[index]?.completed?'text-success':''}>{ui(displays[index]?.completed?'grammarCompleteSummary':'bookMasteredSummary',{known:displays[index]?.knownCount??0,total:book.patternCount})}</strong>:<UiText id="lessonCount" values={{ count: book.lessonCount }} />,
-        }))}
+        books={resource.data.map((book,index) => {
+          const levelSlug = book.level.trim().toLowerCase().replace(/^c1(?:[–-]c2)?$/, 'c1-c2').replace('–', '-');
+          const levelLabel = levelSlug === 'c1-c2' ? 'C1–C2' : book.level;
+          return {
+            href: `/ngu-phap/${levelSlug}/?book=${encodeURIComponent(book.slug)}`,
+            level: { slug: levelSlug, label: levelLabel },
+            title: book.title,
+            progress: displays?.[index],
+            summary: displays?.[index]?.started?<strong className={displays[index]?.completed?'text-success':''}>{ui(displays[index]?.completed?'grammarCompleteSummary':'bookMasteredSummary',{known:displays[index]?.knownCount??0,total:book.patternCount})}</strong>:<UiText id="lessonCount" values={{ count: book.lessonCount }} />,
+          };
+        })}
       /> : <p className="text-sm text-ink-muted"><UiText id="noLessons" /></p>}
     </section>
   );

@@ -44,6 +44,8 @@
   --text-lg--line-height: 1.6;
   --text-xl: 1.5rem;
   --text-xl--line-height: 1.35;
+  --text-micro: var(--app-text-micro);
+  --text-micro--line-height: 1.4;
   --text-caption: var(--app-text-caption);
   --text-caption--line-height: 1.5;
   --text-ui: var(--app-text-ui);
@@ -59,6 +61,7 @@
   --text-word: var(--app-text-word);
   --text-word--line-height: 1.2;
 
+  --shadow-control: var(--app-shadow-control);
   --shadow-card: var(--app-shadow-card);
   --shadow-modal: var(--app-shadow-modal);
 

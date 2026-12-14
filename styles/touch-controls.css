@@ -1,0 +1,7 @@
+/* Minimum editable text size wins custom font shorthands on all touch widths. */
+@media(pointer:coarse){
+ body :where(input:not([type=checkbox]):not([type=radio]),textarea,select){font-size:1rem!important}
+ body :is(input,textarea)[data-learning-input],body :is(input,textarea).text-learning{font-size:max(1rem,var(--app-text-learning))!important}
+ body :is(input,textarea).text-prompt{font-size:max(1rem,var(--app-text-prompt))!important}
+ .listening-studio .studio-timeline input{min-height:44px}
+}

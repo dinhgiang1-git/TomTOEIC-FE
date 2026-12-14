@@ -1,8 +1,9 @@
 export type Language = 'vi' | 'en';
 export type VoicePreference = 'male' | 'female';
 export type Appearance = 'neo' | 'sketch';
-export type Preferences = { language: Language; voice: VoicePreference; appearance: Appearance; soundEffects: boolean };
-export const defaultPreferences: Preferences = { language: 'vi', voice: 'male', appearance: 'neo', soundEffects: true };
+export type SelectionLookup = 'pill' | 'instant' | 'off';
+export type Preferences = { language: Language; voice: VoicePreference; appearance: Appearance; soundEffects: boolean; selectionLookup: SelectionLookup };
+export const defaultPreferences: Preferences = { language: 'vi', voice: 'male', appearance: 'neo', soundEffects: true, selectionLookup: 'pill' };
 export const languages: { value: Language; name: string; flag: string }[] = [
   { value: 'vi', name: 'Tiếng Việt', flag: 'VN' }, { value: 'en', name: 'English', flag: 'US' },
 ];
@@ -22,7 +23,7 @@ export const translations: Record<Language, Labels> = {
 export function parsePreferences(raw: string | null): Preferences {
   try {
     const value = JSON.parse(raw || '{}');
-    return { language: languages.some(item => item.value === value?.language) ? value.language : 'vi', voice: value?.voice === 'female' ? 'female' : 'male', appearance: value?.appearance === 'sketch' ? 'sketch' : 'neo', soundEffects: value?.soundEffects !== false };
+    return { language: languages.some(item => item.value === value?.language) ? value.language : 'vi', voice: value?.voice === 'female' ? 'female' : 'male', appearance: value?.appearance === 'sketch' ? 'sketch' : 'neo', soundEffects: value?.soundEffects !== false, selectionLookup: ['pill','instant','off'].includes(value?.selectionLookup) ? value.selectionLookup : 'pill' };
   } catch { return defaultPreferences; }
 }
 

@@ -26,9 +26,9 @@ function harness(){const slots=[],pending=[];let cursor=0;const events=new Map()
 function nodes(root){if(!root)return [];if(Array.isArray(root))return root.flatMap(nodes);if(!React.isValidElement(root))return [];return [root,...nodes(root.props.children)];}
 const byName=(tree,name)=>nodes(tree).filter(n=>n.type?.name===name);
 const text=tree=>typeof tree==='string'||typeof tree==='number'?String(tree):Array.isArray(tree)?tree.map(text).join(''):React.isValidElement(tree)?text(tree.props.children):'';
-function makeStudy({translation=false,grade,check,active=true}={}){
+function makeStudy({translation=false,grade,check,active=true,direction='en-vi'}={}){
  const h=harness(),sounds=[],calls=[],evidence=[];class ApiError extends Error{constructor(status){super('error');this.status=status;}}
- const stubs={};for(const name of ['Button','Card','AnswerOption','RoundCelebration','StableContent','ComboPill','AnswerSuccessBurst','ProgressBar','SpeakButton','GrammarSentenceFeedback','PatternMasteryAction','InkGrading'])stubs[name]={[name]:{[name]:function(){return null;}}[name]};
+ const stubs={};for(const name of ['Button','Card','AnswerOption','RoundCelebration','StableContent','ComboPill','AnswerSuccessBurst','ProgressBar','SpeakButton','GrammarSentenceFeedback','PatternExampleHighlight','PatternMasteryAction','InkGrading'])stubs[name]={[name]:{[name]:function(){return null;}}[name]};
  const combo=load('../components/study/use-study-combo.ts',name=>name==='react'?h.react:feedbackModel);
  const api=load(translation?'../components/grammar-pattern-practice.tsx':'../components/grammar-practice-modes.tsx',name=>{
   if(name==='react')return h.react;if(name==='react/jsx-runtime')return require(name);if(name==='lucide-react')return require(name);
@@ -42,6 +42,9 @@ function makeStudy({translation=false,grade,check,active=true}={}){
   if(name.endsWith('distractor-engine'))return {shuffledWithSeed:items=>items};
   if(name.endsWith('study-keyboard'))return {ignoreStudyShortcut:()=>false,isStudyTextInput:()=>false,isStudyControl:()=>false};
   if(name.endsWith('vocabulary-api'))return {ApiError};
+  if(name.endsWith('grammar-studio-api'))return {};
+  if(name.endsWith('grammar-sentence-builder'))return {GrammarSentenceBuilder(){return null;}};
+  if(name.endsWith('grammar-mixed-round'))return {GrammarMixedRound(){return null;}};
   if(name.endsWith('grammar-mcq-api'))return {checkGrammarMcq:async(q,option,signal)=>{calls.push({id:q.id,option,signal});return check?check(q,option,signal):{correct:option===1,correctIndex:1,explanations:['I am','She is','They are','Base be']};}};
   if(name.endsWith('grammar-api'))return {gradeGrammarTranslation:async(...args)=>{calls.push(args);return grade?grade(...args):{verdict:'correct'};}};
   if(name.endsWith('grammar-learning'))return {matchesGrammarAnswer:(draft,reference)=>draft===reference};
@@ -52,7 +55,7 @@ function makeStudy({translation=false,grade,check,active=true}={}){
  },{window:h.window,requestAnimationFrame:fn=>{fn();return 1;}});
  const content={title:'Test',examples:[],exercises:[{exerciseId:'e',english:'She is ready.',vietnamese:'Cô ấy sẵn sàng.'}]};
  const report=value=>evidence.push(value);
- const props=translation?{content,active,onPracticeProgress:report,learned:false,onLearned(){}}:{questions,active,onPracticeProgress:report,onReload(){},learned:false,onLearned(){}};
+ const props=translation?{content,direction,active,onPracticeProgress:report,learned:false,onLearned(){}}:{questions,active,onPracticeProgress:report,onReload(){},learned:false,onLearned(){}};
  let tree;const render=()=>tree=h.render(()=>translation?api.GrammarPatternPractice(props):api.ReviewedGrammarRound(props));render();render();
  return {h,render,tree:()=>tree,sounds,calls,evidence,ApiError,async answer(option){byName(tree,'AnswerOption')[option].props.onSelect();await new Promise(resolve=>setImmediate(resolve));render();},next(){const b=byName(tree,'Button').find(n=>text(n.props.children)==='Tiếp');assert.ok(b);b.props.onClick();render();}};
 }
@@ -127,3 +130,9 @@ test('MCQ reports partial and complete server-graded coverage while hidden pract
  test('failed MCQ grading never reports saved practice evidence',async()=>{const v=makeStudy({check:async()=>{throw Error('network');}});await v.answer(1);assert.equal(v.evidence.length,0);});
 
  test('translation reports objective partial effort but unavailable grading never advances progress',async()=>{for(const verdict of ['partial','unavailable']){const v=makeStudy({translation:true,grade:async()=>({verdict,source:verdict==='unavailable'?'unavailable':'ai'})});nodes(v.tree()).find(n=>n.type==='textarea').props.onChange({target:{value:'Test answer'}});v.render();nodes(v.tree()).find(n=>n.type==='form').props.onSubmit({preventDefault(){}});await new Promise(done=>setImmediate(done));v.render();if(verdict==='unavailable')assert.equal(v.evidence.length,0);else assert.deepEqual(plain(v.evidence.at(-1)),{answered:1,graded:1,correct:0,total:1});}});
+
+test('guided Vietnamese to English sends language en and keeps the English reference out of the unanswered prompt',async()=>{
+ const v=makeStudy({translation:true,direction:'vi-en'});assert.match(text(v.tree()),/Cô ấy sẵn sàng/);assert.doesNotMatch(text(v.tree()),/She is ready/);
+ const input=nodes(v.tree()).find(n=>n.type==='textarea');assert.equal(input.props.lang,'en');input.props.onChange({target:{value:'She is ready.'}});v.render();byName(v.tree(),'Button').find(n=>n.props.type==='submit').props.onClick?.();
+ nodes(v.tree()).find(n=>n.type==='form').props.onSubmit({preventDefault(){}});await new Promise(done=>setImmediate(done));v.render();assert.equal(v.calls[0][2],'en');v.h.dispose();
+});

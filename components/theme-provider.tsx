@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Card } from './ui/card';
+import { DropdownSelect } from './ui/dropdown-select';
 import { Field } from './ui/field';
 
 const themeKey = 'so-tay-anh-ngu/theme';
@@ -75,15 +76,16 @@ export function ThemeSettings() {
   return (
     <Card as="section" padding="lg" className="grid gap-[0.85rem]" aria-label="Tùy chọn giao diện">
       <Field label="Giao diện">
-        <select
+        <DropdownSelect
           value={settings.theme}
-          onChange={event => settings.saveTheme(parseTheme(event.target.value))}
-          className="min-h-11 w-full rounded-control border-2 border-edge bg-surface px-[0.65rem] py-[0.45rem]"
-        >
-          <option value="system">Theo hệ thống</option>
-          <option value="light">Sáng</option>
-          <option value="dark">Tối</option>
-        </select>
+          ariaLabel="Giao diện"
+          onChange={next => settings.saveTheme(parseTheme(next))}
+          options={[
+            { value: 'system', label: 'Theo hệ thống' },
+            { value: 'light', label: 'Sáng' },
+            { value: 'dark', label: 'Tối' },
+          ]}
+        />
       </Field>
       {settings.themeStorageError && (
         <p className="m-0 rounded-control border border-danger bg-danger/10 px-[0.85rem] py-[0.7rem] text-danger" role="status">

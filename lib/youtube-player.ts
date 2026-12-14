@@ -5,8 +5,14 @@ export type YouTubeInstance = {
   getCurrentTime(): number;
   getDuration(): number;
   getPlayerState(): number;
+  getVolume(): number;
+  setVolume(value: number): void;
+  mute(): void;
+  unMute(): void;
   setPlaybackRate(rate: number): void;
   getAvailablePlaybackRates(): number[];
+  unloadModule?(moduleName: string): void;
+  setOption?(moduleName: string, option: string, value: unknown): void;
   getIframe(): HTMLIFrameElement;
   destroy(): void;
 };
@@ -22,6 +28,7 @@ type YouTubeApi = {
       onReady(event: PlayerEvent): void;
       onError(event: { data: number }): void;
       onStateChange(event: { data: number }): void;
+      onApiChange?(event: PlayerEvent): void;
       onAutoplayBlocked(): void;
     };
   }) => YouTubeInstance;

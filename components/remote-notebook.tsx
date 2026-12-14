@@ -12,6 +12,7 @@ import { usePreferences } from './preferences-provider';
 import { SpeakButton } from './speak-button';
 import { VocabularyPractice } from './vocabulary-practice';
 import { Button } from './ui/button';
+import { DropdownSelect } from './ui/dropdown-select';
 import { Card } from './ui/card';
 import { EmptyState } from './ui/empty-state';
 
@@ -20,7 +21,7 @@ const fields = [
   ['ipa', 'Phiên âm IPA', 'IPA', 100, false], ['part', 'Từ loại', 'Part of speech', 70, false],
   ['example', 'Câu ví dụ', 'Example sentence', 500, false], ['translation', 'Bản dịch', 'Translation', 500, false],
 ] as const;
-const control = 'min-h-11 w-full rounded-control border border-edge bg-surface px-3 py-2';
+const control = 'ui-input ctrl-field-md';
 
 export function RemoteNotebook() {
   const { preferences } = usePreferences();
@@ -88,16 +89,25 @@ export function RemoteNotebook() {
   return <div className="grid gap-4">
     {error && <p className="text-danger" role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
-    <Card padding="lg">
+    <Card padding="md" elevation="flat">
       <form className="flex flex-wrap items-end gap-3" onSubmit={create}>
         <label className="grid flex-1 gap-2">{label('Tạo thư mục', 'Create folder')}<input name="title" required maxLength={250} disabled={busy} className={control} /></label>
         <Button type="submit" disabled={busy} variant="primary">{label('Tạo', 'Create')}</Button>
       </form>
     </Card>
     {!current ? <EmptyState title={label('Sổ tay đang trống', 'Your notebook is empty')} description={label('Tạo thư mục rồi thêm từ, hoặc sao chép từ trong sách vào sổ tay.', 'Create a folder and add words, or copy words from a book.')} /> : <>
-      <Card padding="lg" className="grid gap-4">
+      <Card padding="md" elevation="flat" className="grid gap-4">
         <div className="flex flex-wrap items-end gap-3">
-          <label className="grid min-w-0 flex-1 gap-2">{label('Thư mục', 'Folder')}<select value={current.id} disabled={busy} onChange={event => { setSelected(event.target.value); setError(''); setNotice(''); }} className={control}>{notebooks.data.map(item => <option key={item.id} value={item.id}>{item.title} ({item.wordCount})</option>)}</select></label>
+          <div className="grid min-w-0 flex-1 gap-2">
+            <span className="text-sm font-medium text-ink">{label('Thư mục', 'Folder')}</span>
+            <DropdownSelect
+              value={current.id}
+              disabled={busy}
+              ariaLabel={label('Thư mục', 'Folder')}
+              onChange={next => { setSelected(next); setError(''); setNotice(''); }}
+              options={notebooks.data.map(item => ({ value: item.id, label: `${item.title} (${item.wordCount})` }))}
+            />
+          </div>
           <Button disabled={busy || !words} variant="primary" onClick={() => { setEditor('new'); setRemove(null); }}>{label('Thêm từ', 'Add word')}</Button>
           <Button disabled={busy} onClick={() => setRemove('folder')}>{label('Xóa thư mục', 'Delete folder')}</Button>
         </div>
@@ -115,10 +125,10 @@ export function RemoteNotebook() {
         {filtered.length > 0 && <Button className="justify-self-start" onClick={() => setDeck(deck ? null : filtered)}>{deck ? label('Về sổ tay', 'Back to notebook') : label(`Luyện ${filtered.length} từ`, `Practise ${filtered.length} words`)}</Button>}
       </Card>
       <StableContent key={deck ? 'practice' : 'words'} pending={!deck && !words && !content.error}>
-      {deck ? <VocabularyPractice words={deck} /> : !words ? <ApiFeedback error={content.error} retry={() => setVersion(value => value + 1)} loading={<ListSkeleton kind="cards" count={4} />} /> : !filtered.length ? <p>{label('Chưa có từ phù hợp trong thư mục.', 'No matching words in this folder.')}</p> : <ul className="m-0 grid list-none gap-3 p-0">{filtered.map(word => <li key={word.id}><Card padding="lg" className="grid gap-3">
+      {deck ? <VocabularyPractice words={deck} /> : !words ? <ApiFeedback error={content.error} retry={() => setVersion(value => value + 1)} loading={<ListSkeleton kind="cards" count={4} />} /> : !filtered.length ? <p>{label('Chưa có từ phù hợp trong thư mục.', 'No matching words in this folder.')}</p> : <ul className="m-0 grid list-none gap-3 p-0">{filtered.map(word => <li key={word.id}><Card padding="md" className="grid gap-3">
         <div><strong lang="en" className="text-xl">{word.term}</strong><span className="ms-3 text-ink-muted">{word.ipa} {word.part}</span></div>
         <p className="m-0">{word.meaning}</p>{word.example && <p lang="en" className="m-0">{word.example}</p>}{word.translation && <p className="m-0 text-ink-muted">{word.translation}</p>}
-        <div className="flex flex-wrap gap-3"><SpeakButton text={word.term} audio={word.audio} /><Button disabled={busy} onClick={() => { setEditor(word); setRemove(null); }}>{label('Sửa từ', 'Edit word')}</Button><Button disabled={busy} onClick={() => setRemove(word.id!)}>{label('Xóa từ', 'Delete word')}</Button></div>
+        <div className="flex flex-wrap gap-3"><SpeakButton text={word.term} audio={word.audio} /><Button disabled={busy} onClick={() => { setEditor(word); setRemove(null); }}>{label('Sửa từ', 'Edit word')}</Button><Button size="xs" disabled={busy} onClick={() => setRemove(word.id!)}>{label('Xóa từ', 'Delete word')}</Button></div>
         {remove === word.id && <div className="flex flex-wrap items-center gap-3"><span>{label('Xóa từ này khỏi thư mục?', 'Remove this word from the folder?')}</span><Button disabled={busy} onClick={() => { void mutate(async () => { await vocabularyRequest(`/me/notebooks/${current.id}/words/${word.id}`, { private: true, method: 'DELETE' }); if (!active.current) return; setContent({ id: current.id, words: words.filter(item => item.id !== word.id) }); setRemove(null); if (editor !== 'new' && editor?.id === word.id) setEditor(null); refresh(label('Đã xóa từ.', 'Word deleted.')); }); }}>{label('Xác nhận xóa', 'Confirm deletion')}</Button><Button disabled={busy} onClick={() => setRemove(null)}>{label('Hủy', 'Cancel')}</Button></div>}
       </Card></li>)}</ul>}
 </StableContent>

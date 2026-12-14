@@ -94,11 +94,11 @@ export function Dialog({
               aria-label={closeLabel}
               onClick={onClose}
               className={cx(
-                'press-effect absolute top-2.5 right-2.5 grid h-10 w-10 place-items-center rounded border-0 bg-transparent p-0',
+                'press-effect absolute top-2.5 right-2.5 ui-dialog-close grid place-items-center rounded border-0 bg-transparent p-0',
                 closeButtonTone,
               )}
             >
-              <X size={23} aria-hidden="true" />
+              <X size={18} aria-hidden="true" />
             </button>
           )}
           {children}

@@ -9,12 +9,12 @@ export function HomeHero({ donationQr }: { donationQr: string | null }) {
   return (
     <header
       aria-labelledby="home-title"
-      className="grid grid-cols-[minmax(0,1.5fr)_minmax(18rem,1fr)] items-center gap-[clamp(0.45rem,3vw,2rem)] pt-[clamp(0.5rem,2vw,1.5rem)] pb-[0.2rem] max-[950px]:grid-cols-[minmax(0,1fr)] max-[950px]:gap-4"
+      className="grid grid-cols-[minmax(0,1.5fr)_minmax(18rem,1fr)] items-center gap-[clamp(0.45rem,3vw,2rem)] pt-[clamp(0.5rem,1.5vw,1rem)] pb-[0.2rem] max-[950px]:grid-cols-[minmax(0,1fr)] max-[950px]:gap-4"
     >
       <div>
         <h1
           id="home-title"
-          className="m-0 text-[clamp(1.65rem,2.8vw,2.75rem)] leading-[1.14] tracking-[-0.025em] max-[650px]:text-[clamp(1.5rem,4.75vw,2rem)]"
+          className="m-0 text-[clamp(1.65rem,2.5vw,2.35rem)] leading-[1.14] tracking-[-0.025em] max-[650px]:text-[clamp(1.5rem,4.75vw,2rem)]"
         >
           {ui('learnWith')} <span className="hero-highlight">{ui('tomAndJerry')}</span>
         </h1>
@@ -29,7 +29,7 @@ export function HomeHero({ donationQr }: { donationQr: string | null }) {
           aria-labelledby="home-donation-title"
           className="grid justify-items-center gap-[0.35rem] rounded-[0.85rem] bg-[color-mix(in_srgb,hsl(var(--accent))_42%,transparent)] px-[0.65rem] py-[0.8rem] text-center"
         >
-          <h2 id="home-donation-title" className="m-0 text-[1.05rem] font-bold">
+          <h2 id="home-donation-title" className="m-0 text-[0.9375rem] font-bold">
             {ui('donateTitle')}
           </h2>
           {donationQr && (

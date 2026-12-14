@@ -54,7 +54,7 @@ export function AnswerOption({
           {index + 1}
         </span>
       )}
-      <span lang={lang}>{label}</span>
+      <span lang={lang} className="text-learning leading-[1.55]">{label}</span>
     </Button>
   );
 }

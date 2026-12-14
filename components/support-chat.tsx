@@ -10,9 +10,11 @@ import { Button } from './ui/button';
 
 type ChatError = 'chatImageLimit' | 'chatImageError' | 'chatSendError';
 
-export function SupportChat({ userId }: { userId?: string }) {
+export function SupportChat({ userId, open: controlledOpen, onOpenChange, hidden = false }: { userId?: string; open?: boolean; onOpenChange?: (open: boolean) => void; hidden?: boolean }) {
   const { t, ui } = usePreferences();
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = !hidden && (controlledOpen ?? internalOpen);
+  function setOpen(value: boolean) { if (controlledOpen === undefined) setInternalOpen(value); onOpenChange?.(value); }
   const [expanded, setExpanded] = useState(false);
   const [draft, setDraft] = useState('');
   const [attachment, setAttachment] = useState<{ name: string; data: string } | null>(null);
@@ -181,17 +183,17 @@ export function SupportChat({ userId }: { userId?: string }) {
     'grid h-8 w-8 place-items-center rounded-[0.4rem] border-0 bg-transparent p-0 text-inherit hover:bg-[color-mix(in_srgb,currentColor_14%,transparent)]';
 
   return (
-    <div className="[--chat-right:max(0.85rem,env(safe-area-inset-right))] [--chat-bottom:max(0.85rem,env(safe-area-inset-bottom))] [--chat-header:#182942] fixed right-[var(--chat-right)] bottom-[var(--chat-bottom)] z-[5]">
+    <div hidden={hidden} data-dict-ignore className="support-chat-root [--chat-right:max(0.85rem,env(safe-area-inset-right))] [--chat-bottom:max(0.85rem,env(safe-area-inset-bottom))] [--chat-header:#182942] fixed right-[var(--chat-right)] bottom-[var(--chat-bottom)] z-[5]">
       <Button
         ref={launcher}
         variant="dark"
         aria-expanded={open}
         aria-controls={open ? 'support-chat-panel' : undefined}
         onClick={() => { if (open) close(); else { followLatest.current = true; setOpen(true); } }}
-        className="rounded-[0.65rem] border-0 px-[0.8rem] shadow-[0_3px_9px_rgb(15_25_43/0.18)]"
+        size="sm" className="utility-launcher rounded-[0.65rem] border-0 shadow-[0_3px_9px_rgb(15_25_43/0.18)]"
       >
-        <MessageCircle size={20} aria-hidden="true" />
-        {open ? ui('chatMinimize') : ui('chatOpen')}
+        <MessageCircle size={16} aria-hidden="true" />
+        <span className="utility-launcher-label">{open ? ui('chatMinimize') : ui('chatOpen')}</span>
       </Button>
       {open && (
         <section
@@ -281,7 +283,7 @@ export function SupportChat({ userId }: { userId?: string }) {
                 </button>
               </div>
             )}
-            <div className="grid grid-cols-[3rem_minmax(0,1fr)_3rem] gap-[0.45rem] [--composer-height:3rem]">
+            <div className="grid grid-cols-[var(--ctrl-h-md)_minmax(0,1fr)_var(--ctrl-h-md)] gap-[0.45rem] [--composer-height:var(--ctrl-h-md)]">
               <input
                 id="support-chat-file"
                 className="peer sr-only"
@@ -292,7 +294,7 @@ export function SupportChat({ userId }: { userId?: string }) {
                 onChange={attachImage}
               />
               <label
-                className="inline-flex h-12 w-full items-center justify-center rounded-[0.45rem] border border-edge bg-surface p-0 text-ink shadow-none hover:bg-accent hover:text-accent-ink peer-enabled:cursor-pointer peer-disabled:cursor-default peer-disabled:opacity-55 peer-focus-visible:outline-3 peer-focus-visible:outline-focus peer-focus-visible:outline-offset-2"
+                className="inline-flex min-h-[var(--ctrl-h-md)] w-full items-center justify-center rounded-[0.45rem] border border-edge bg-surface p-0 text-ink shadow-none hover:bg-accent hover:text-accent-ink peer-enabled:cursor-pointer peer-disabled:cursor-default peer-disabled:opacity-55 peer-focus-visible:outline-2 peer-focus-visible:outline-focus peer-focus-visible:outline-offset-2"
                 htmlFor="support-chat-file"
                 title={ui('chatAttach')}
               >
@@ -306,14 +308,14 @@ export function SupportChat({ userId }: { userId?: string }) {
                 disabled={!canSend || sending}
                 value={draft}
                 onChange={event => setDraft(event.target.value)}
-                className="h-12 w-full resize-none rounded-[0.45rem] border border-edge bg-paper px-[0.65rem] py-[calc((var(--composer-height)-1.25em-2px)/2)] font-inherit leading-[1.25] text-ink"
+                className="min-h-[var(--ctrl-h-md)] w-full resize-none rounded-[0.45rem] border border-edge bg-paper px-[0.65rem] py-[calc((var(--composer-height)-1.25em-2px)/2)] font-inherit leading-[1.25] text-ink"
               />
               <Button
                 type="submit"
                 variant="primary"
                 aria-label={sending ? ui('chatSending') : ui('chatSend')}
                 disabled={!canSend || sending || reading || (!draft.trim() && !attachment)}
-                className="h-12 min-h-0 w-full rounded-[0.45rem] border p-0 shadow-none hover:transform-none active:transform-none"
+                className="min-h-[var(--ctrl-h-md)] w-full rounded-[0.45rem] border p-0 shadow-none hover:transform-none active:transform-none"
               >
                 <Send size={18} aria-hidden="true" />
               </Button>

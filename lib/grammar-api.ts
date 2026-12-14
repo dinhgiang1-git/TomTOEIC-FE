@@ -37,7 +37,7 @@ function exampleAudio(item: GrammarExampleDto): WordAudio[] {
   ];
 }
 export function toGrammarPattern(item: GrammarPatternDto, book: string, lesson: string): GrammarPattern {
-  return { exampleCount:item.exampleCount, exerciseCount:item.exerciseCount, detailsLoaded:item.detailsLoaded, formula: item.structure, explanation: item.definition ?? '', example: item.firstExample?.exampleEn ?? '', translation: item.firstExample?.exampleVi ?? '', apiPath: grammarPatternPath(book, lesson, item.slug), apiId: item.id };
+  return { shortMeaning:item.shortMeaning, exampleCount:item.exampleCount, exerciseCount:item.exerciseCount, detailsLoaded:item.detailsLoaded, formula: item.structure, explanation: item.definition ?? '', example: item.firstExample?.exampleEn ?? '', translation: item.firstExample?.exampleVi ?? '', apiPath: grammarPatternPath(book, lesson, item.slug), apiId: item.id };
 }
 export async function loadGrammarLearning(path: string, signal?: AbortSignal): Promise<GrammarLearningContent> {
   const [pattern, examples, exercises] = await Promise.all([

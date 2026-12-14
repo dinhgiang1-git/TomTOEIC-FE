@@ -25,7 +25,7 @@ export function GrammarBook({ level }: { level: { slug: string; label: string } 
   const search = useSearchParams();
   const en = preferences.language === 'en';
   const label = (vi: string, english: string) => en ? english : vi;
-  const bookSlug = search.get('book') || level.slug;
+  const bookSlug = search.get('book') || (level.slug === 'c1-c2' ? 'c1' : level.slug);
   const books = useGrammarResource<GrammarBookDto[]>('/books');
   const book = books.data?.find(item => item.slug === bookSlug);
   const lessons = useGrammarResource<GrammarLessonDto[]>(book ? `${grammarBookPath(book.slug)}/lessons` : null);
@@ -121,7 +121,7 @@ export function GrammarBook({ level }: { level: { slug: string; label: string } 
     </header>}
     {!books.data ? <ApiFeedback error={books.error} retry={books.retry} loading={queryLesson ? <StudySkeleton grammar header={studying} /> : <CatalogSkeleton grammar header={false} />} /> : !book ? <EmptyState title={label('Chưa có sách ngữ pháp cho cấp độ này', 'No grammar book for this level yet')} /> : !lessons.data ? <ApiFeedback error={lessons.error} retry={lessons.retry} loading={queryLesson ? <StudySkeleton grammar header={studying} /> : <CatalogSkeleton grammar header={false} count={book.lessonCount} />} /> : queryLesson && !selected ? <EmptyState title={label('Không tìm thấy bài học trong sách này', 'Lesson not found in this book')} /> : selected ? (
       !patterns.data ? <ApiFeedback error={patterns.error} retry={patterns.retry} loading={<StudySkeleton grammar header={studying} />} /> : patternQuery && !(Number.isInteger(number) && number > 0 && number <= patterns.data.length) ? <EmptyState title={label('Không tìm thấy mẫu ngữ pháp', 'Grammar pattern not found')} /> : !patterns.data.length ? <EmptyState title={label('Bài học chưa có mẫu ngữ pháp', 'No patterns in this lesson yet')} /> : requestedContent.error ? <ApiFeedback error={requestedContent.error} retry={requestedContent.retry} /> : <GrammarLessonView
-        levelSlug={level.slug} lesson={preview(selected)} lessonNumber={selected.position}
+        lessonId={selected.id} levelSlug={level.slug} lesson={preview(selected)} lessonNumber={selected.position}
         progressId={grammarProgressId(bookSlug, selected.id)} bookSlug={bookSlug} patternNumber={number}
         bookTitle={book.title} bookHref={href()}
         patterns={patterns.data.map(item => toGrammarPattern(item, bookSlug, selected.slug))}
@@ -139,12 +139,12 @@ export function GrammarBook({ level }: { level: { slug: string; label: string } 
           <Link href={href(item.slug, item.patternCount > 0 ? 1 : undefined)}
             onClick={() => rememberLastTopic(lastViewedScope, item.id)}
             data-last-viewed={isLastViewed ? 'true' : undefined}
-            className={cx('notebook-card sketch-surface group grid h-full grid-cols-[2.5rem_minmax(0,1fr)] items-start gap-4 rounded-control border-2 p-4 text-ink no-underline transition-colors hover:border-link sm:p-5',
+            className={cx('notebook-card sketch-surface group grid h-full grid-cols-[2.5rem_minmax(0,1fr)] items-start gap-4 rounded-control border-2 p-4 text-ink no-underline sm:p-5',
               isLastViewed
                 ? 'border-action bg-[color-mix(in_srgb,var(--app-accent)_26%,var(--app-surface))] shadow-[3px_3px_0_var(--app-action)] ring-2 ring-action/25 dark:border-action dark:ring-action/35'
                 : 'border-edge bg-surface shadow-card dark:border-edge/85')}>
             <span className={cx('grid size-10 place-items-center rounded-control text-lg font-bold', isLastViewed ? 'bg-action text-action-ink' : 'bg-ink text-surface')}>{item.position}</span>
-            <div className="flex h-full min-w-0 flex-col gap-2"><h2 className={cx('m-0 text-[1.05rem] font-bold leading-snug group-hover:text-link', isLastViewed && 'text-link')}><span className="notebook-card-mark">{lessonTitle(item)}</span></h2>{item.topicVi && <p className="m-0 text-sm text-ink-muted">{item.topicVi}</p>}<p className="m-0 flex items-center gap-1.5 text-xs text-ink-muted"><BookOpen size={14} />{item.patternCount} {label('mẫu ngữ pháp', 'grammar patterns')}</p>
+            <div className="flex h-full min-w-0 flex-col gap-2"><h2 className={cx('m-0 text-[1.05rem] font-bold leading-snug notebook-card-heading', isLastViewed && 'text-link')}><span className="notebook-card-mark">{lessonTitle(item)}</span></h2>{item.topicVi && <p className="m-0 text-sm text-ink-muted">{item.topicVi}</p>}<p className="m-0 flex items-center gap-1.5 text-xs text-ink-muted"><BookOpen size={14} />{item.patternCount} {label('mẫu ngữ pháp', 'grammar patterns')}</p>{progress.boss?.[grammarProgressId(bookSlug,item.id)]?.passed&&<span className="text-xs font-semibold text-success">♛ {label('Đã vượt tổng ôn · trình duyệt này','Boss cleared · this browser')}</span>}
               <div className="mt-auto grid gap-2 pt-2">
                 <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
                   <span className={cx('inline-flex items-center gap-1', complete ? 'font-semibold text-success' : 'text-ink-muted')}>

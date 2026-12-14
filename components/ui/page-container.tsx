@@ -1,12 +1,13 @@
 import type { HTMLAttributes } from 'react';
 import { cx } from '../../lib/ui-variants';
 
-export type PageContainerVariant = 'page' | 'reading' | 'wide';
+export type PageContainerVariant = 'page' | 'compact' | 'reading' | 'wide';
 
 const containerVariants: Record<PageContainerVariant, string> = {
-  page: 'mx-auto max-w-page px-[clamp(0rem,3vw-1.25rem,1.75rem)]',
+  page: 'mx-auto max-w-page',
+  compact: 'mx-auto max-w-[var(--app-compact-width)]',
   reading: 'mx-auto max-w-reading',
-  wide: 'mx-auto max-w-[90rem]',
+  wide: 'mx-auto max-w-[var(--app-wide-width)]',
 };
 
 export type PageContainerProps = HTMLAttributes<HTMLElement> & {

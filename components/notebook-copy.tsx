@@ -10,6 +10,7 @@ import { useAuthModal } from './auth-modal';
 import { ApiFeedback } from './api-feedback';
 import { Dialog } from './ui/dialog';
 import { Button } from './ui/button';
+import { DropdownSelect } from './ui/dropdown-select';
 
 export function NotebookCopy({ word, onClose }: { word: Word; onClose: () => void }) {
   const { user } = useProgress();
@@ -41,7 +42,18 @@ export function NotebookCopy({ word, onClose }: { word: Word; onClose: () => voi
         finally { lock.current = false; setBusy(false); }
       }}>
         {notice ? <><p role="status">{notice}</p><Button onClick={onClose}>{en ? 'Done' : 'Xong'}</Button></> : <>
-          {folders.data.length > 0 && <label className="grid gap-2">{en ? 'Folder' : 'Thư mục'}<select className="rounded-control border border-edge bg-surface p-3" disabled={busy} value={selected || folders.data[0].id} onChange={event => setSelected(event.target.value)}>{folders.data.map(folder => <option key={folder.id} value={folder.id}>{folder.title}</option>)}</select></label>}
+          {folders.data.length > 0 && (
+            <div className="grid gap-2">
+              <span className="text-sm font-medium text-ink">{en ? 'Folder' : 'Thư mục'}</span>
+              <DropdownSelect
+                disabled={busy}
+                ariaLabel={en ? 'Folder' : 'Thư mục'}
+                value={selected || folders.data[0].id}
+                onChange={setSelected}
+                options={folders.data.map(folder => ({ value: folder.id, label: folder.title }))}
+              />
+            </div>
+          )}
           <label className="grid gap-2">{en ? 'Or create a new folder' : 'Hoặc tạo thư mục mới'}<input className="rounded-control border border-edge bg-surface p-3" disabled={busy} maxLength={250} required={!folders.data.length} value={title} onChange={event => setTitle(event.target.value)} /></label>
           {error && <p role="alert" className="text-danger">{error}</p>}
           <Button type="submit" variant="primary" disabled={busy}>{en ? 'Copy word' : 'Thêm từ'}</Button>

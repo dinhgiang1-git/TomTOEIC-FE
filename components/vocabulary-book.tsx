@@ -49,7 +49,8 @@ export function VocabularyBook({ route, unitSlug }: { route: string; unitSlug?: 
   if (!book.data || !units.data) return <PageContainer className="@container min-h-[70dvh] py-[clamp(0.8rem,3vw,2.25rem)]"><ApiFeedback error={book.error ?? units.error} retry={() => { book.retry(); units.retry(); }} loading={unit ? <StudySkeleton /> : <CatalogSkeleton count={book.data?.topicCount} />} /></PageContainer>;
   const selected = unit ? units.data.find(item => item.slug === unit) : undefined;
   if (unit && selected) return <ApiTopic key={selected.id} book={book.data} unit={selected} />;
-  const bookName = { name: `${book.data.collection.toUpperCase()} ${book.data.level}` };
+  const levelLabel = /^c1(?:[–-]c2)?$/i.test(book.data.level.trim()) ? 'C1–C2' : book.data.level;
+  const bookName = { name: `${book.data.collection.toUpperCase()} ${levelLabel}` };
   return <PageContainer as="section" data-page="catalog" className="@container py-[clamp(0.8rem,3vw,2.25rem)]" aria-labelledby="book-heading">
     <UiPageTitle id="vocabularyBook" values={bookName} />
     <header className="mb-6">
@@ -116,5 +117,6 @@ function ApiTopic({ book, unit }: { book: ApiBook; unit: ApiUnit }) {
   }, [book.slug, unit.id, unit.slug, unit.title, retry]);
   if (!state.topic) return <PageContainer className="@container max-w-[64rem] min-h-[70dvh] py-5"><ApiFeedback error={state.error} retry={() => setRetry(value => value + 1)} loading={<StudySkeleton />} /></PageContainer>;
   if (!state.topic.words.length) return <PageContainer className="py-6"><Link href={href} className="text-link underline">{en ? 'Back to book' : 'Về cuốn sách'}</Link><EmptyState className="mt-5" title={unit.title} description={en ? 'No words have been added to this topic yet.' : 'Chủ đề này chưa được nhập từ vựng.'} /></PageContainer>;
-  return <TopicStudy distractorPoolLoading={distractorPoolLoading} distractorPool={distractorPool} topic={state.topic} cover={unit.coverUrl || '/brand/tom-toeic-avatar-stylized.webp'} bookHref={href} level={`${book.collection.toUpperCase()} ${book.level}`} />;
+  const levelLabel = /^c1(?:[–-]c2)?$/i.test(book.level.trim()) ? 'C1–C2' : book.level;
+  return <TopicStudy distractorPoolLoading={distractorPoolLoading} distractorPool={distractorPool} topic={state.topic} cover={unit.coverUrl || '/brand/tom-toeic-avatar-stylized.webp'} bookHref={href} level={`${book.collection.toUpperCase()} ${levelLabel}`} />;
 }
