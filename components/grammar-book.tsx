@@ -1,6 +1,11 @@
 'use client';
 
-import { BookOpen, Check, ChevronRight, Star } from 'lucide-react';
+import { GrammarIcon } from './ui/page-icons';
+import {BookReview} from './grammar-book-review';
+import {useProgress} from './progress-provider';
+import {loadBossStatus,type BossStatus} from '../lib/grammar-studio-api';
+function fetchStatus(key:string,signal:AbortSignal){return loadBossStatus(JSON.parse(key)[0],signal)}
+import { BookOpen, Check, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -26,6 +31,11 @@ export function GrammarBook({ level }: { level: { slug: string; label: string } 
   const en = preferences.language === 'en';
   const label = (vi: string, english: string) => en ? english : vi;
   const bookSlug = search.get('book') || (level.slug === 'c1-c2' ? 'c1' : level.slug);
+  const {user,ready}=useProgress();
+  const owner=user?.id??'guest';
+  const [epoch,refresh]=useState(0);
+  const status=useGrammarResource<BossStatus>(ready&&user?JSON.stringify([bookSlug,owner,epoch]):null,fetchStatus,false);
+  const checked=()=>{if(user)refresh(x=>x+1)};
   const books = useGrammarResource<GrammarBookDto[]>('/books');
   const book = books.data?.find(item => item.slug === bookSlug);
   const lessons = useGrammarResource<GrammarLessonDto[]>(book ? `${grammarBookPath(book.slug)}/lessons` : null);
@@ -74,10 +84,18 @@ export function GrammarBook({ level }: { level: { slug: string; label: string } 
     };
   }, [selected?.id, bookSlug]);
   const bookProgress=computeBookProgress(progress,bookSlug,lessons.data??[]);
+  function stamp(id:string){
+   const local=ready&&!user?progress.boss?.[grammarProgressId(bookSlug,id)]:undefined;
+   const account=user?status.data?.lessons[id]:undefined;
+   const percent=local?Math.round(local.correct*100/local.total):account?.passed?account.bestPercent:undefined;
+   const weak=account?.weakPatternCount;
+   return [percent!=null?'♛ '+label('Đã vượt','Passed')+' · '+percent+'%':'',weak?label('Còn '+weak+' mẫu cần củng cố',weak+' weak patterns'):''].filter(Boolean).join(' · ');
+  }
   const learned=bookProgress.masteredCount;
   const bookPercentLabel=bookProgress.started&&bookProgress.rawPercent<1?'<1%':`${bookProgress.percent}%`;
-  const number = Number(search.get('pattern'));
-  const patternQuery = search.get('pattern');
+  const reviewPattern=search.get('reviewPattern');
+  const number = search.has('pattern')?Number(search.get('pattern')):reviewPattern&&patterns.data?patterns.data.findIndex(p=>p.id===reviewPattern)+1:0;
+  const patternQuery = search.get('pattern')||reviewPattern;
   const studying = Boolean(queryLesson && patternQuery);
   const requestedPattern = studying && patterns.data && Number.isInteger(number) && number > 0 ? patterns.data[number - 1] : undefined;
   const requestedContent = useGrammarResource<GrammarLearningContent>(book && selected && requestedPattern ? `${grammarLessonPath(book.slug, selected.slug)}/patterns/${encodeURIComponent(requestedPattern.slug)}` : null, loadGrammarLearning);
@@ -116,12 +134,12 @@ export function GrammarBook({ level }: { level: { slug: string; label: string } 
           </span>
         )}
       </nav>
-      <h1 className="m-0 flex items-start gap-3 text-[clamp(1.7rem,3.5vw,2.5rem)] font-bold leading-tight"><Star className="mt-1 size-9 shrink-0 fill-accent stroke-[1.5] text-link" aria-hidden="true" /><span>{selected ? lessonTitle(selected) : book?.title ?? label(`Ngữ pháp ${level.label}`, `${level.label} grammar`)}</span></h1>
+      <h1 className="m-0 flex items-start gap-3 text-[clamp(1.7rem,3.5vw,2.5rem)] font-bold leading-tight"><GrammarIcon /><span>{selected ? lessonTitle(selected) : book?.title ?? label(`Ngữ pháp ${level.label}`, `${level.label} grammar`)}</span></h1>
       <p className="mb-0 mt-3 min-h-5 text-sm text-ink-muted">{selected ? selected.topicVi : book?.description}</p>
     </header>}
     {!books.data ? <ApiFeedback error={books.error} retry={books.retry} loading={queryLesson ? <StudySkeleton grammar header={studying} /> : <CatalogSkeleton grammar header={false} />} /> : !book ? <EmptyState title={label('Chưa có sách ngữ pháp cho cấp độ này', 'No grammar book for this level yet')} /> : !lessons.data ? <ApiFeedback error={lessons.error} retry={lessons.retry} loading={queryLesson ? <StudySkeleton grammar header={studying} /> : <CatalogSkeleton grammar header={false} count={book.lessonCount} />} /> : queryLesson && !selected ? <EmptyState title={label('Không tìm thấy bài học trong sách này', 'Lesson not found in this book')} /> : selected ? (
       !patterns.data ? <ApiFeedback error={patterns.error} retry={patterns.retry} loading={<StudySkeleton grammar header={studying} />} /> : patternQuery && !(Number.isInteger(number) && number > 0 && number <= patterns.data.length) ? <EmptyState title={label('Không tìm thấy mẫu ngữ pháp', 'Grammar pattern not found')} /> : !patterns.data.length ? <EmptyState title={label('Bài học chưa có mẫu ngữ pháp', 'No patterns in this lesson yet')} /> : requestedContent.error ? <ApiFeedback error={requestedContent.error} retry={requestedContent.retry} /> : <GrammarLessonView
-        lessonId={selected.id} levelSlug={level.slug} lesson={preview(selected)} lessonNumber={selected.position}
+        key={owner+selected.id+ready} signed={Boolean(user)} bossLabel={stamp(selected.id)} onChecked={checked} lessonId={selected.id} levelSlug={level.slug} lesson={preview(selected)} lessonNumber={selected.position}
         progressId={grammarProgressId(bookSlug, selected.id)} bookSlug={bookSlug} patternNumber={number}
         bookTitle={book.title} bookHref={href()}
         patterns={patterns.data.map(item => toGrammarPattern(item, bookSlug, selected.slug))}
@@ -130,6 +148,8 @@ export function GrammarBook({ level }: { level: { slug: string; label: string } 
       />
     ) : !lessons.data.length ? <EmptyState title={label('Sách chưa có bài học', 'No lessons yet')} /> : <>
       <Card padding="lg" className="mb-5 grid gap-3"><div className="flex items-center justify-between gap-2"><h2 className="text-base font-bold">{label('Tiến độ cuốn sách', 'Book progress')}</h2><span className="text-sm text-ink-muted">{label('Đã nắm', 'Mastered')} {learned}/{bookProgress.totalPatterns} {label('mẫu', 'patterns')} · {bookPercentLabel}</span></div><ProgressBar value={bookProgress.percent} max={100} aria-label={label('Tiến độ cuốn sách', 'Book progress')} /><p className="m-0 text-xs text-ink-muted">{label('Tiến độ lưu trên trình duyệt này.', 'Progress is saved in this browser.')}</p></Card>
+      <BookReview key={bookSlug+owner+ready} signed={Boolean(user)} book={bookSlug} status={status.data} en={en} lessons={lessons.data} lessonHref={href} onChecked={checked}>
+      {status.error&&<button className="mb-3 text-link underline" onClick={status.retry}>{label('Tải lại trạng thái tổng ôn','Retry review status')}</button>}
       <ol className="m-0 grid list-none gap-4 p-0 @[42rem]:grid-cols-2">{lessons.data.map(item => {
         const isLastViewed = lastLessonId === item.id;
         const lessonProgress=computeLessonProgress(progress.lessons[grammarProgressId(bookSlug,item.id)],item.patternCount);
@@ -144,7 +164,7 @@ export function GrammarBook({ level }: { level: { slug: string; label: string } 
                 ? 'border-action bg-[color-mix(in_srgb,var(--app-accent)_26%,var(--app-surface))] shadow-[3px_3px_0_var(--app-action)] ring-2 ring-action/25 dark:border-action dark:ring-action/35'
                 : 'border-edge bg-surface shadow-card dark:border-edge/85')}>
             <span className={cx('grid size-10 place-items-center rounded-control text-lg font-bold', isLastViewed ? 'bg-action text-action-ink' : 'bg-ink text-surface')}>{item.position}</span>
-            <div className="flex h-full min-w-0 flex-col gap-2"><h2 className={cx('m-0 text-[1.05rem] font-bold leading-snug notebook-card-heading', isLastViewed && 'text-link')}><span className="notebook-card-mark">{lessonTitle(item)}</span></h2>{item.topicVi && <p className="m-0 text-sm text-ink-muted">{item.topicVi}</p>}<p className="m-0 flex items-center gap-1.5 text-xs text-ink-muted"><BookOpen size={14} />{item.patternCount} {label('mẫu ngữ pháp', 'grammar patterns')}</p>{progress.boss?.[grammarProgressId(bookSlug,item.id)]?.passed&&<span className="text-xs font-semibold text-success">♛ {label('Đã vượt tổng ôn · trình duyệt này','Boss cleared · this browser')}</span>}
+            <div className="flex h-full min-w-0 flex-col gap-2"><h2 className={cx('m-0 text-[1.05rem] font-bold leading-snug notebook-card-heading', isLastViewed && 'text-link')}><span className="notebook-card-mark">{lessonTitle(item)}</span></h2>{item.topicVi && <p className="m-0 text-sm text-ink-muted">{item.topicVi}</p>}<p className="m-0 flex items-center gap-1.5 text-xs text-ink-muted"><BookOpen size={14} />{item.patternCount} {label('mẫu ngữ pháp', 'grammar patterns')}</p>{stamp(item.id)&&<span className="text-xs font-semibold text-success">{stamp(item.id)}</span>}
               <div className="mt-auto grid gap-2 pt-2">
                 <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
                   <span className={cx('inline-flex items-center gap-1', complete ? 'font-semibold text-success' : 'text-ink-muted')}>
@@ -158,7 +178,7 @@ export function GrammarBook({ level }: { level: { slug: string; label: string } 
             </div>
           </Link>
         </li>;
-      })}</ol>
+      })}</ol></BookReview>
     </>}
     </StableContent>
   </PageContainer>;

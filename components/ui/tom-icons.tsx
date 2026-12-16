@@ -28,6 +28,19 @@ function baseProps(size: number, className: string | undefined, tint: string, ac
   };
 }
 
+export function TomMenuIcon({ size = 21, className, ...rest }: TomIconProps) {
+  return (
+    <svg {...baseProps(size, className, '#5b9bff', '#f4c84c', rest)}>
+      <rect className="tom-icon-fill" x="2.5" y="3.5" width="19" height="3.5" rx="1.75" stroke="none" />
+      <rect className="tom-icon-accent" x="2.5" y="10.25" width="15" height="3.5" rx="1.75" stroke="none" />
+      <rect className="tom-icon-fill" x="2.5" y="17" width="19" height="3.5" rx="1.75" stroke="none" />
+      <rect x="2.5" y="3.5" width="19" height="3.5" rx="1.75" />
+      <rect x="2.5" y="10.25" width="15" height="3.5" rx="1.75" />
+      <rect x="2.5" y="17" width="19" height="3.5" rx="1.75" />
+    </svg>
+  );
+}
+
 /** Trang chủ: cozy notebook house with arched doorway */
 export function TomHomeIcon({ size = 21, className, ...rest }: TomIconProps) {
   return (
@@ -128,21 +141,6 @@ export function TomListeningIcon({ size = 21, className, ...rest }: TomIconProps
       <rect x="3.5" y="13" width="3.7" height="6.2" rx="1.6" />
       <rect x="16.8" y="13" width="3.7" height="6.2" rx="1.6" />
       <path d="M10.2 14.6v2.2M12 13.4v4.6M13.8 14.6v2.2" />
-    </svg>
-  );
-}
-
-/** Ôn tập (FSRS): smart review flashcard inside a spaced-repetition cycle */
-export function TomReviewIcon({ size = 21, className, ...rest }: TomIconProps) {
-  return (
-    <svg {...baseProps(size, className, '#f59e0b', '#5b9bff', rest)}>
-      <rect className="tom-icon-fill" stroke="none" x="7.8" y="8.2" width="8.4" height="7.6" rx="1.8" />
-      <path d="M4.6 11.4A7.6 7.6 0 0 1 17.5 6.8" />
-      <path d="M17.8 4.2v2.9h-2.9" />
-      <path d="M19.4 12.6a7.6 7.6 0 0 1-12.9 4.6" />
-      <path d="M6.2 19.8v-2.9h2.9" />
-      <rect x="8.2" y="8.8" width="7.6" height="6.4" rx="1.5" />
-      <path d="M10.4 12h3.2" />
     </svg>
   );
 }

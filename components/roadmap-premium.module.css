@@ -1,0 +1,65 @@
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  margin-left: auto;
+  min-height: 2rem;
+  padding: .28rem .625rem;
+  border: 1.5px solid #20263a;
+  border-radius: .45rem;
+  background-color: #b52b23;
+  color: #fffbef;
+  font: 700 .875rem/1.3 var(--app-font-ui);
+  transition: transform .18s ease, background-color .18s ease;
+}
+.trigger svg { flex-shrink: 0; }
+.trigger[aria-expanded=true] { background-color: #94241d; }
+.trigger:disabled { cursor: wait; }
+@media (hover: hover) {
+  .trigger:enabled:hover { background-color: #c43228; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .trigger:enabled:hover { transform: translateY(-2px); }
+  .trigger:enabled:active { transform: translateY(1px); }
+}
+.emblem {
+  display: grid;
+  place-items: center;
+  margin: 0 auto;
+  width: 4.25rem;
+  aspect-ratio: 1;
+  border: 2px solid #69491d;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#ffdf84 0deg 15deg, #ffedb0 15deg 30deg);
+  box-shadow: 0 3px 0 #966322;
+}
+.emblem svg { width: 2.75rem; transform: rotate(-8deg); }
+
+.unlocked {
+  composes: frame from './premium-frame.module.css';
+  --rim-radius: .85rem;
+  --star-offset: 1.3rem;
+  gap: .5rem;
+  padding: .26rem .55rem .26rem .4rem;
+}
+.medal {
+  display: grid;
+  place-items: center;
+  width: 1.85rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #644a7c;
+  box-shadow: inset 0 0 0 1px #ffdf8959;
+}
+.medal svg { width: 1.45rem; transform: rotate(-6deg); }
+.caption { display: grid; text-align: left; line-height: 1.2; }
+.status {
+  display: flex;
+  align-items: center;
+  gap: .16rem;
+  color: #ffdf86;
+  font-size: .72rem;
+}
+.unlocked > svg { color: #ffdf86; }
+.unlocked:is([aria-expanded=true],:hover) .medal { background: #80569b; }

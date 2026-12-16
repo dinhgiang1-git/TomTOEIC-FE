@@ -1,7 +1,10 @@
 import { bookProgressPresentation, type BookProgressDisplay } from '../../lib/book-progress';
 
-export function BookProgressRing({progress}:{progress?:BookProgressDisplay}) {
+export function BookProgressRing({progress, showPercent = false}:{progress?:BookProgressDisplay; showPercent?:boolean}) {
   const view=bookProgressPresentation(progress),state=view?.state??'hidden';
+  const compactLabel = showPercent && state === 'spark' ? '<1%'
+    : showPercent && state === 'complete' ? '100%'
+    : view?.label;
   const circumference=2*Math.PI*18,angle=((view?.arcPercent??0)/100*360-90)*Math.PI/180;
   return <span className="book-progress-indicator" data-state={state} data-tier={state}>
     <span className="book-progress-ring" aria-hidden="true">
@@ -14,7 +17,7 @@ export function BookProgressRing({progress}:{progress?:BookProgressDisplay}) {
         {state==='complete'?<path className="book-progress-check" d="m15.5 22 4.5 4.5 8.5-9" fill="none" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round"/>:<text x="22" y={view?.subLabel?19:22} dy=".35em" textAnchor="middle">{view?.label}{view?.subLabel&&<tspan className="book-progress-unit" x="22" y="31">{view.subLabel}</tspan>}</text>}
       </svg>
     </span>
-    <span className="book-progress-small" aria-hidden="true"><span className="book-progress-line"><span style={{width:`${view?.percent??0}%`}}/></span><span className="book-progress-label">{view?.label||'\u00A0'}{view?.subLabel&&` ${view.subLabel}`}</span></span>
+    <span className="book-progress-small" aria-hidden="true"><span className="book-progress-line"><span style={{width:`${view?.percent??0}%`}}/></span><span className="book-progress-label">{compactLabel || '\u00A0'}{!showPercent && view?.subLabel && ` ${view.subLabel}`}</span></span>
     {view&&state!=='loading'&&<span className="sr-only">{', '}{progress?.detailLabel??(state==='complete'?'100%':`${view.label}${view.subLabel?` ${view.subLabel}`:''}`)}</span>}
   </span>;
 }

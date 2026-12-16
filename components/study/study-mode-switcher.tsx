@@ -52,7 +52,9 @@ export function StudyModeSwitcher<T extends string>({
       <div
         className={cx(
           'grid grid-cols-2 gap-2',
-          '@[42rem]:grid-cols-3 @[64rem]:grid-cols-6',
+          modes.length === 5
+            ? '@[42rem]:grid-cols-3 @[64rem]:grid-cols-5'
+            : '@[42rem]:grid-cols-3 @[64rem]:grid-cols-6',
         )}
       >
         {modes.map(({ id, label, icon: Icon, disabled }) => (

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, ChevronRight, Lightbulb, RotateCcw } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Lightbulb, RotateCcw, Undo2, X } from 'lucide-react';
 import { checkGrammarMcq, type GrammarMcq } from '../lib/grammar-mcq-api';
 import { checkGrammarCloze, checkGrammarError, type GrammarCloze, type GrammarErrorSpot } from '../lib/grammar-studio-api';
 import { gradeGrammarTranslation } from '../lib/grammar-api';
@@ -35,6 +35,7 @@ export function GrammarQuestionInput({
   onChange,
   disabled,
   en,
+  review = false,
 }: {
   kind: 'mcq' | 'cloze' | 'error_spot' | 'tiles' | 'vi_en' | 'en_vi';
   question: unknown;
@@ -42,6 +43,7 @@ export function GrammarQuestionInput({
   onChange: (d: GrammarQuestionDraft) => void;
   disabled: boolean;
   en: boolean;
+  review?: boolean;
 }) {
   const q = question as GrammarMcq & GrammarErrorSpot & GrammarCloze & { promptVi: string; tokens: { id: string; text: string }[]; hint?: string };
   const [anchor, setAnchor] = useState<number>();
@@ -129,7 +131,7 @@ export function GrammarQuestionInput({
                     : 'Viết nghĩa tiếng Việt theo cách bạn hiểu…'
             }
             onChange={e => onChange({ ...draft, answer: e.target.value })}
-            className="w-full rounded-control border-2 border-edge/35 bg-surface p-3 text-learning text-ink transition-colors focus:border-link focus:outline-none"
+            className="w-full rounded-control border-2 border-edge/35 bg-surface p-3 text-learning text-ink transition-[border-color,box-shadow] duration-150 focus:border-edge focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--app-edge)_10%,transparent)] focus:outline-none focus-visible:outline-none"
           />
         </label>
       </div>
@@ -159,9 +161,9 @@ export function GrammarQuestionInput({
                 onClick={() => {
                   if (anchor === undefined) {
                     setAnchor(i);
-                    onChange({ ...draft, bounds: [i, i + 1] });
+                    onChange({ ...draft, selectedIndex:undefined, bounds: [i, i + 1] });
                   } else {
-                    onChange({ ...draft, bounds: [Math.min(anchor, i), Math.max(anchor, i) + 1] });
+                    onChange({ ...draft, selectedIndex:undefined, bounds: [Math.min(anchor, i), Math.max(anchor, i) + 1] });
                     setAnchor(undefined);
                   }
                 }}
@@ -176,7 +178,7 @@ export function GrammarQuestionInput({
             );
           })}
         </div>
-        <div className="grid gap-2">
+        <div hidden={draft.bounds[1] <= draft.bounds[0]} className="grid gap-2">
           <span className="text-caption font-semibold text-ink-muted">{en ? 'Choose the fix' : 'Chọn cách sửa đúng'}</span>
           <div className="flex flex-wrap gap-2">
             {q.correctionOptions.map(o => (
@@ -198,6 +200,53 @@ export function GrammarQuestionInput({
 
   const bank = q.tokens as unknown as { id: string; text: string }[];
   const used = new Set(draft.tileIds);
+  if (review) return (
+    <div className="grid min-w-0 gap-5">
+      <div className="book-grid-paper rounded-xl border border-edge/15 bg-paper px-4 py-4 [--book-grid-line:color-mix(in_srgb,var(--app-ink)_4%,transparent)] sm:px-5">
+        <p className="m-0 mb-2 text-caption font-semibold text-ink-muted">{en ? 'Build the English sentence' : 'Ghép câu tiếng Anh theo nghĩa sau'}</p>
+        <p className="m-0 text-xl font-semibold leading-relaxed text-ink" lang="vi">{q.promptVi}</p>
+      </div>
+      <div className="grid gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-ui font-semibold">{en ? 'Your sentence' : 'Câu của bạn'}</span>
+          <div className="flex items-center gap-1">
+            <Button size="xs" variant="ghost" disabled={disabled || !draft.tileIds.length}
+              onClick={() => onChange({ ...draft, tileIds: draft.tileIds.slice(0, -1) })}>
+              <Undo2 size={13} aria-hidden="true"/>{en ? 'Undo' : 'Gỡ từ cuối'}
+            </Button>
+            <Button size="xs" variant="ghost" disabled={disabled || !draft.tileIds.length}
+              onClick={() => onChange({ ...draft, tileIds: [] })}>
+              <RotateCcw size={13} aria-hidden="true"/>{en ? 'Clear' : 'Xóa câu'}
+            </Button>
+          </div>
+        </div>
+        <div role="group" aria-label={en ? 'Your sentence' : 'Câu của bạn'}
+          className={'flex min-h-28 flex-wrap content-start items-start gap-2 rounded-xl border-2 p-3 transition-colors ' +
+            (draft.tileIds.length ? 'border-link/35 bg-link/5' : 'border-dashed border-edge/25 bg-surface-muted/30')}>
+          {draft.tileIds.length ? draft.tileIds.map((id, index) => (
+            <Button key={id} size="sm" disabled={disabled} className="border-link/30 bg-surface text-link"
+              aria-label={(en ? 'Remove ' : 'Bỏ từ ') + bank.find(tile => tile.id === id)?.text}
+              onClick={() => onChange({ ...draft, tileIds: draft.tileIds.filter((_, i) => i !== index) })}>
+              <span lang="en">{bank.find(tile => tile.id === id)?.text}</span><X size={12} aria-hidden="true"/>
+            </Button>
+          )) : <span className="self-center px-1 text-ui text-ink-muted">{en ? 'Choose words below to build your sentence' : 'Chọn các từ bên dưới để bắt đầu ghép câu'}</span>}
+        </div>
+      </div>
+      <div className="grid gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <span className="text-ui font-semibold">{en ? 'Word bank' : 'Các từ cho sẵn'}</span>
+          <span className="text-caption text-ink-muted">{en ? 'Some words are extra.' : 'Có từ không cần dùng.'}</span>
+        </div>
+        <div role="group" aria-label={en ? 'Word bank' : 'Các từ cho sẵn'} className="flex flex-wrap content-start gap-2 rounded-xl border border-edge/15 bg-surface-muted/40 p-3">
+          {bank.map(tile => <Button key={tile.id} size="sm" disabled={disabled || used.has(tile.id)}
+            className={used.has(tile.id) ? 'invisible' : 'bg-surface'}
+            onClick={() => onChange({ ...draft, tileIds: [...draft.tileIds, tile.id] })}>
+            <span lang="en">{tile.text}</span>
+          </Button>)}
+        </div>
+      </div>
+    </div>
+  );
   return (
     <div className="grid gap-4">
       <div className="book-grid-paper [--book-grid-line:color-mix(in_srgb,var(--app-ink)_4.5%,transparent)] rounded-control border border-edge/15 bg-paper/90 px-4 py-3.5 sm:px-5">
@@ -210,7 +259,7 @@ export function GrammarQuestionInput({
       </div>
       <div className="grid gap-1.5">
         <span className="text-caption font-semibold text-ink-muted">{en ? 'Your sentence' : 'Câu của bạn'}</span>
-        <div className="flex min-h-24 flex-wrap content-start gap-2 rounded-control border-2 border-dashed border-link/40 bg-accent/20 p-3">
+        <div className="flex min-h-24 flex-wrap content-start gap-2 rounded-control border border-link/30 bg-paper bg-[repeating-linear-gradient(to_bottom,transparent_0_43px,var(--app-line)_43px_44px)] p-3">
           {draft.tileIds.length ? (
             draft.tileIds.map((id, i) => (
               <Button

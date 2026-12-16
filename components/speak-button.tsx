@@ -1,6 +1,5 @@
 'use client';
 
-import { Volume2 } from 'lucide-react';
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { selectVoice, type VoicePreference } from '../lib/preferences';
 import type { WordAudio } from '../lib/content';
@@ -274,9 +273,7 @@ export function SpeakButton({
         aria-label={iconOnly ? (isPlaying ? (preferences.language === 'en' ? 'Stop: ' : 'Dừng: ') + textLabel : textLabel) : undefined}
         className={cx('pronunciation-button', iconOnly && 'w-11 shrink-0 px-0!', buttonClassName)}
       >
-        <span className="pronunciation-glyph" aria-hidden="true">
-          <Volume2 size={18} className="pronunciation-idle" />
-        </span>
+        <span className="tom-speaker pronunciation-glyph" aria-hidden="true" />
         <span className={iconOnly ? 'sr-only' : undefined}>{isPlaying && playingLabel ? playingLabel : textLabel}</span>
         {shortcutKey && !iconOnly && <span aria-hidden="true" className="ms-1 text-[11px] font-medium opacity-55">{shortcutKey.toUpperCase()}</span>}
       </Button>

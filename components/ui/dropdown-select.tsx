@@ -42,6 +42,19 @@ export function DropdownSelect({
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listId = useId();
+  const listRef = useRef<HTMLUListElement>(null);
+  const [above, setAbove] = useState(false);
+
+  useEffect(() => {
+    if (!open || activeIndex < 0) return;
+    const list = listRef.current;
+    const item = list?.children[activeIndex] as HTMLElement | undefined;
+    if (!list || !item) return;
+    const top = item.offsetTop;
+    const bottom = top + item.offsetHeight;
+    if (top < list.scrollTop) list.scrollTop = top;
+    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+  }, [open, activeIndex]);
 
   const selectedIndex = options.findIndex(opt => opt.value === value);
   const selected = selectedIndex >= 0 ? options[selectedIndex] : null;
@@ -69,6 +82,11 @@ export function DropdownSelect({
 
   function openMenu(initialIdx?: number) {
     if (disabled) return;
+    const rect = triggerRef.current?.getBoundingClientRect();
+    if (rect) {
+      const below = window.innerHeight - rect.bottom;
+      setAbove(below < Math.min(272, options.length * 44 + 28) && rect.top > below);
+    }
     setOpen(true);
     const fallback = selectedIndex >= 0 ? selectedIndex : options.findIndex(o => !o.disabled);
     setActiveIndex(initialIdx !== undefined ? initialIdx : fallback);
@@ -95,6 +113,7 @@ export function DropdownSelect({
 
   function handleTriggerKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     if (disabled) return;
+    if (event.key === 'Tab') setOpen(false);
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       if (!open) openMenu();
@@ -138,8 +157,10 @@ export function DropdownSelect({
         aria-controls={open ? listId : undefined}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={handleTriggerKeyDown}
+        role="combobox"
+        aria-activedescendant={open && activeIndex >= 0 ? listId + '-' + activeIndex : undefined}
         className={cx(
-          'ui-dropdown-trigger flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-control border-[1.5px] bg-surface px-3 text-left font-medium text-ink transition-colors disabled:cursor-default disabled:opacity-55',
+          'ui-dropdown-trigger flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-control border-2 bg-surface px-3 text-left font-medium text-ink transition-colors disabled:cursor-default disabled:opacity-55',
           size === 'sm' ? 'ctrl-field-sm' : 'ctrl-field-md',
           open
             ? 'border-edge shadow-[1.5px_1.5px_0_var(--nh-shadow-color)]'
@@ -149,7 +170,7 @@ export function DropdownSelect({
       >
         <span className="truncate">{selected?.label ?? placeholder ?? ''}</span>
         <ChevronDown
-          size={15}
+          size={17}
           aria-hidden="true"
           className={cx('shrink-0 text-ink-muted transition-transform duration-150', open && 'rotate-180 text-ink')}
         />
@@ -157,11 +178,14 @@ export function DropdownSelect({
 
       {open && (
         <ul
+          ref={listRef}
+          onMouseDown={event => event.preventDefault()}
           id={listId}
           role="listbox"
           aria-label={ariaLabel}
           className={cx(
-            'ui-dropdown-menu absolute top-[calc(100%+6px)] z-50 m-0 max-h-64 min-w-full list-none overflow-y-auto overscroll-contain rounded-card border-[1.5px] border-edge bg-surface p-1.5 shadow-[2px_3px_0_color-mix(in_srgb,var(--nh-shadow-color)_22%,transparent)]',
+            'ui-dropdown-menu notebook-scroll absolute z-50 m-0 max-h-64 min-w-full list-none overflow-y-auto overscroll-contain rounded-card border-2 border-edge bg-surface p-1.5 shadow-[2px_3px_0_color-mix(in_srgb,var(--nh-shadow-color)_22%,transparent)]',
+            above ? 'bottom-[calc(100%+6px)]' : 'top-[calc(100%+6px)]',
             align === 'right' ? 'right-0' : 'left-0',
           )}
         >
@@ -173,14 +197,16 @@ export function DropdownSelect({
                 <button
                   type="button"
                   role="option"
+                  id={listId + '-' + index}
+                  tabIndex={-1}
                   aria-selected={isSelected}
                   disabled={option.disabled}
-                  onMouseEnter={() => setActiveIndex(index)}
+                  onMouseMove={() => setActiveIndex(index)}
                   onClick={() => choose(option)}
                   className={cx(
                     'flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-[8px] border-0 px-2.5 py-2 text-left text-ui transition-colors disabled:cursor-default disabled:opacity-45',
                     isSelected
-                      ? 'bg-accent/55 font-semibold text-link'
+                      ? 'bg-link/10 font-semibold text-link'
                       : isActive
                         ? 'bg-surface-muted font-medium text-ink'
                         : 'bg-transparent font-medium text-ink hover:bg-surface-muted',

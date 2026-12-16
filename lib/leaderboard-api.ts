@@ -1,7 +1,6 @@
 'use client';
 
 import { apiUrl, auth } from './auth';
-import { notifyReviewsChanged } from './review-events';
 import { ApiError, type WordState, type UnitProgress } from './vocabulary-api';
 import { notifyVocabularyProgressChanged } from './vocabulary-progress-events';
 
@@ -28,7 +27,6 @@ export async function checkVocabularyForPoints(wordId: string, mode: 'choice' | 
     throw new ApiError(response.status, typeof problem?.detail === 'string' ? problem.detail : 'Chưa lưu được kết quả.');
   }
   const result = await response.json() as { correct: boolean; referenceAnswer: string; pointsAwarded: number; state?: WordState | null; progress?: UnitProgress };
-  notifyReviewsChanged();
   notifyVocabularyProgressChanged();
   return result;
 }

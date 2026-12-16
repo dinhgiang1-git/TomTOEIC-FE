@@ -1,5 +1,6 @@
 'use client';
 
+import { WritingIcon } from './ui/page-icons';
 import topics from '../lib/writing-topics.json';
 import { StableContent } from './ui/stable-content';
 import Link from 'next/link';
@@ -9,10 +10,6 @@ import {
   ArrowRight,
   Clock3,
   FileText,
-  Image as ImageIcon,
-  Mail,
-  MessageSquareQuote,
-  PenLine,
   Sparkles,
   Trophy,
 } from 'lucide-react';
@@ -26,7 +23,7 @@ import {
   type WritingPromptSummary,
   type WritingTaskType,
 } from '../lib/writing-api';
-import { cx } from '../lib/ui-variants';
+import { buttonBaseClass, buttonSizes, buttonVariants, cx } from '../lib/ui-variants';
 import { useAuthModal } from './auth-modal';
 import { usePreferences } from './preferences-provider';
 import { useProgress } from './progress-provider';
@@ -40,11 +37,11 @@ import { usePageTitle } from './ui-text';
 
 const taskMeta: Record<
   WritingTaskType,
-  { tone: 'violet' | 'blue' | 'amber'; partCode: string; Icon: typeof Mail }
+  { tone: 'violet' | 'blue' | 'amber'; partCode: string }
 > = {
-  OPINION: { tone: 'violet', partCode: 'TOEIC Q8', Icon: MessageSquareQuote },
-  EMAIL_REPLY: { tone: 'blue', partCode: 'TOEIC Q6–7', Icon: Mail },
-  PHOTO_SENTENCE: { tone: 'amber', partCode: 'TOEIC Q1–5', Icon: ImageIcon },
+  OPINION: { tone: 'violet', partCode: 'TOEIC Q8' },
+  EMAIL_REPLY: { tone: 'blue', partCode: 'TOEIC Q6–7' },
+  PHOTO_SENTENCE: { tone: 'amber', partCode: 'TOEIC Q1–5' },
 };
 
 const TASK_ORDER: WritingTaskType[] = ['OPINION', 'EMAIL_REPLY', 'PHOTO_SENTENCE'];
@@ -73,7 +70,7 @@ export function WritingCatalog() {
       <header>
         <p className="m-0 text-caption font-semibold text-link">Writing</p>
         <h1 className="mb-0 mt-1 flex items-center gap-3 text-page font-bold">
-          <PenLine size={26} aria-hidden="true" />
+          <WritingIcon />
           {en ? 'Writing practice' : 'Luyện viết'}
         </h1>
         <p className="mb-0 mt-2 text-ui text-ink-muted">
@@ -276,7 +273,7 @@ function PrivateWriting({ en }: { en: boolean }) {
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
             {shown.map(item => {
-              const { tone, partCode, Icon } = taskMeta[item.taskType];
+              const { tone, partCode } = taskMeta[item.taskType];
               const topic = topicFor(item.slug);
               const status = promptStatus.get(item.slug);
               return (
@@ -287,16 +284,19 @@ function PrivateWriting({ en }: { en: boolean }) {
                     data-tone={tone}
                     className="practice-catalog-card return-highlight-card notebook-card flex h-full flex-col overflow-hidden"
                   >
+                    <button
+                      type="button"
+                      disabled={loading || Boolean(opening)}
+                      aria-busy={opening === item.slug}
+                      aria-label={(status?.hasDraft ? t('Tiếp tục viết', 'Continue writing') : t('Bắt đầu', 'Start')) + ' ' + item.title}
+                      onClick={() => void open(item)}
+                      className="absolute inset-0 z-10 cursor-pointer rounded-card border-0 bg-transparent p-0 focus-visible:outline-none disabled:cursor-wait"
+                    />
                     <div className="flex flex-1 flex-col gap-3.5 p-4 sm:p-5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <span className="practice-catalog-icon inline-grid h-9 w-9 shrink-0 place-items-center rounded-lg border">
-                            <Icon size={18} aria-hidden="true" />
-                          </span>
-                          <span className="practice-catalog-badge inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold">
-                            {writingTypeLabel(item.taskType, en)}
-                          </span>
-                        </div>
+                        <span className="practice-catalog-badge inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold">
+                          {writingTypeLabel(item.taskType, en)}
+                        </span>
                         <span className="rounded-md border border-edge/16 bg-surface-muted/75 px-2 py-0.5 font-mono text-[11px] font-bold text-ink-muted">
                           {partCode}
                         </span>
@@ -339,20 +339,18 @@ function PrivateWriting({ en }: { en: boolean }) {
                         )}
                       </div>
 
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        disabled={loading || Boolean(opening)}
-                        onClick={() => void open(item)}
-                        className="practice-catalog-cta"
-                      >
+                      <span aria-hidden="true" className={cx(
+                        buttonBaseClass, buttonVariants.primary, buttonSizes.sm,
+                        'practice-catalog-cta pointer-events-none',
+                        (loading || Boolean(opening)) && 'opacity-75',
+                      )}>
                         {opening === item.slug
                           ? t('Đang mở…', 'Opening…')
                           : status?.hasDraft
                             ? t('Tiếp tục viết', 'Continue')
                             : t('Bắt đầu', 'Start')}
                         <ArrowRight size={15} aria-hidden="true" />
-                      </Button>
+                      </span>
                     </div>
                   </Card>
                 </article>
@@ -379,7 +377,7 @@ function PrivateWriting({ en }: { en: boolean }) {
         ) : !history.length ? (
           <p className="m-0 text-ui text-ink-muted">{t('Chưa có bài viết đã lưu.', 'No saved writing yet.')}</p>
         ) : (
-          <div className="overflow-hidden rounded-card border-[1.5px] border-edge/35 bg-surface shadow-[2px_2px_0_color-mix(in_srgb,var(--nh-shadow-color)_14%,transparent)]">
+          <div className="overflow-hidden rounded-card border-2 border-edge/35 bg-surface shadow-[2px_2px_0_color-mix(in_srgb,var(--nh-shadow-color)_14%,transparent)]">
             {history.map(attempt => {
               const score = attempt.job?.status === 'COMPLETED' ? (attempt.job.result?.overallScore ?? attempt.job.overallScore) : null;
               const cefr = attempt.job?.status === 'COMPLETED' ? (attempt.job.result?.cefrLevel ?? attempt.job.cefrLevel) : null;

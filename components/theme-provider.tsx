@@ -5,7 +5,8 @@ import { Card } from './ui/card';
 import { DropdownSelect } from './ui/dropdown-select';
 import { Field } from './ui/field';
 
-const themeKey = 'so-tay-anh-ngu/theme';
+// Start the dark-default rollout with a fresh preference; subsequent choices persist.
+const themeKey = 'tomtoeic/theme';
 type Theme = 'system' | 'light' | 'dark';
 
 const ThemeContext = createContext<{
@@ -16,20 +17,22 @@ const ThemeContext = createContext<{
 } | null>(null);
 
 function parseTheme(value: string | null): Theme {
-  return value === 'light' || value === 'dark' ? value : 'system';
+  return value === 'light' || value === 'system' ? value : 'dark';
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>('system');
+  const [theme, setTheme] = useState<Theme>('dark');
   const [themeStorageError, setThemeStorageError] = useState(false);
-  const [isDark, setIsDark] = useState(false);
+  const [isDark, setIsDark] = useState(true);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     try {
       setTheme(parseTheme(localStorage.getItem(themeKey)));
     } catch {
-      // The system preference still applies when storage is blocked.
+      // Keep the default dark theme when storage is blocked.
     }
+    setReady(true);
     function onStorage(event: StorageEvent) {
       if (event.key === themeKey || event.key === null) setTheme(parseTheme(event.newValue));
     }
@@ -38,6 +41,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (!ready) return;
     const system = window.matchMedia('(prefers-color-scheme: dark)');
     function applyTheme() {
       const dark = theme === 'dark' || (theme === 'system' && system.matches);
@@ -47,13 +51,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     applyTheme();
     system.addEventListener('change', applyTheme);
     return () => system.removeEventListener('change', applyTheme);
-  }, [theme]);
+  }, [theme, ready]);
 
   function saveTheme(choice: Theme) {
     setTheme(choice);
     try {
-      if (choice === 'system') localStorage.removeItem(themeKey);
-      else localStorage.setItem(themeKey, choice);
+      localStorage.setItem(themeKey, choice);
       setThemeStorageError(false);
     } catch {
       setThemeStorageError(true);

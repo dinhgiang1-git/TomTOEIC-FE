@@ -32,7 +32,7 @@
   gap: 2px;
   padding: 3px;
   border-radius: 10px;
-  border: 1.5px solid var(--app-edge);
+  border: 2px solid var(--app-edge);
   background: var(--app-surface);
   box-shadow: var(--studio-card-shadow);
 }
@@ -114,7 +114,7 @@
   font-weight: 750;
   color: var(--app-ink);
   background: var(--app-surface-muted);
-  border: 1.5px solid var(--app-edge);
+  border: 2px solid var(--app-edge);
   border-radius: 6px;
   padding: 2px 7px;
   flex-shrink: 0;
@@ -134,7 +134,7 @@
 /* ── Video Frame (Directly on Canvas) ────────────────────────────────────── */
 .studio-video {
   background: #0e1116;
-  border: 1.5px solid var(--app-edge);
+  border: 2px solid var(--app-edge);
   border-radius: 12px;
   overflow: hidden;
   box-shadow: var(--studio-card-shadow);
@@ -162,7 +162,7 @@
   gap: 12px;
   padding: 16px 18px;
   background: var(--app-surface);
-  border: 1.5px solid var(--app-edge);
+  border: 2px solid var(--app-edge);
   border-radius: 12px;
   flex-wrap: wrap;
   color: var(--app-ink);
@@ -170,7 +170,7 @@
 .studio-audio select {
   margin-left: auto;
   background: var(--app-surface);
-  border: 1.5px solid var(--app-edge);
+  border: 2px solid var(--app-edge);
   border-radius: 8px;
   min-height: var(--ctrl-h-sm);
   padding: 4px 10px;
@@ -209,7 +209,7 @@
   height: 32px;
   padding: 0 9px 0 4px;
   border-radius: 8px;
-  border: 1.5px solid var(--app-edge);
+  border: 2px solid var(--app-edge);
   background: var(--app-surface);
   flex-shrink: 0;
 }
@@ -280,7 +280,7 @@
 }
 .studio-speed select {
   min-height: 32px;
-  border: 1.5px solid var(--app-edge);
+  border: 2px solid var(--app-edge);
   border-radius: 8px;
   background: var(--app-surface);
   color: var(--app-ink);
@@ -299,7 +299,7 @@
   gap: 14px;
   min-height: 132px;
   align-content: center;
-  border: 1.5px solid var(--app-edge);
+  border: 2px solid var(--app-edge);
   border-radius: 12px;
   background: var(--studio-paper);
   box-shadow: var(--studio-card-shadow);
@@ -429,7 +429,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 8px 12px;
-  border: 1.5px solid var(--app-edge);
+  border: 2px solid var(--app-edge);
   border-radius: 11px;
   background: var(--app-surface);
   box-shadow: var(--studio-card-shadow);
@@ -514,7 +514,7 @@
 
 .studio-cue {
   padding: 12px 14px;
-  border: 1.5px solid var(--app-edge);
+  border: 2px solid var(--app-edge);
   border-radius: 12px;
   background: var(--app-surface);
   box-shadow: var(--studio-card-shadow);
@@ -661,7 +661,7 @@
 .studio-stage-card {
   min-width: 0;
   background: var(--app-surface);
-  border: 1.5px solid var(--app-edge);
+  border: 2px solid var(--app-edge);
   border-radius: 12px;
   box-shadow: var(--studio-card-shadow);
   overflow: hidden;
@@ -714,7 +714,7 @@
 .studio-dictation textarea {
   width: 100%;
   min-width: 0;
-  border: 1.5px solid var(--app-line);
+  border: 2px solid var(--app-line);
   border-radius: 10px;
   padding: 12px 14px;
   background: var(--app-surface-muted);
@@ -747,7 +747,7 @@
 .studio-result {
   padding: 14px 16px;
   margin-top: 14px;
-  border: 1.5px solid var(--app-line);
+  border: 2px solid var(--app-line);
   border-radius: 10px;
   background: var(--app-surface-muted);
 }
@@ -784,7 +784,7 @@
 .studio-warning {
   padding: 12px 14px;
   border-radius: 12px;
-  border: 1.5px solid var(--app-edge);
+  border: 2px solid var(--app-edge);
   background: var(--app-surface);
   display: flex;
   align-items: center;
@@ -850,7 +850,7 @@
 
 .studio-manual-range {
   padding: 10px 14px;
-  border: 1.5px solid var(--app-edge);
+  border: 2px solid var(--app-edge);
   border-radius: 10px;
   background: var(--app-surface);
   font-size: 0.8rem;

@@ -2,10 +2,10 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { Crown, LockKeyhole, UserRound } from 'lucide-react';
+import { LockKeyhole, UserRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { auth } from '../lib/auth';
-import { formatBillingDate, tierLabel } from '../lib/billing-api';
+import { formatBillingDate } from '../lib/billing-api';
 import { authErrorKey, type InterfaceKey } from '../lib/interface-copy';
 import { cx } from '../lib/ui-variants';
 import { useAuthModal } from './auth-modal';
@@ -13,7 +13,8 @@ import { useEntitlement } from './use-entitlement';
 import { usePreferences } from './preferences-provider';
 import { useProgress } from './progress-provider';
 import { LearningSummaryPanel } from './learning-summary';
-import { Badge } from './ui/badge';
+import { RoleBadge } from './role-badge';
+import { MembershipBadge } from './membership-badge';
 import { PanelSkeleton, StatsSkeleton } from './ui/loading-skeleton';
 import { Button } from './ui/button';
 import { EmptyState } from './ui/empty-state';
@@ -81,7 +82,7 @@ export function Account() {
   const cardClass =
     'account-sketch min-w-0 rounded-control border-2 border-[var(--account-edge)] bg-[var(--account-paper)] p-[clamp(1.25rem,2.5vw,2rem)] shadow-[2px_2px_0_var(--account-edge)] max-[600px]:p-[1.1rem]';
   const inputClass =
-    'account-sketch account-sketch-focus min-h-12 w-full min-w-0 rounded-[5px] border-[1.5px] border-[var(--account-edge)] bg-transparent px-[0.9rem] py-[0.65rem] font-inherit text-[var(--account-ink)] placeholder:text-[var(--account-muted)] placeholder:opacity-100';
+    'account-sketch account-sketch-focus min-h-12 w-full min-w-0 rounded-[5px] border-2 border-[var(--account-edge)] bg-transparent px-[0.9rem] py-[0.65rem] font-inherit text-[var(--account-ink)] placeholder:text-[var(--account-muted)] placeholder:opacity-100';
 
   return (
     <div className="grid gap-[1.15rem]">
@@ -95,7 +96,7 @@ export function Account() {
         </h2>
         <div className="mt-4 flex min-w-0 items-center gap-4">
           <Image
-            className="h-16 w-16 flex-none rounded-full border-[1.5px] border-[var(--account-edge)] bg-[#dce9f2] object-cover max-[600px]:h-[54px] max-[600px]:w-[54px]"
+            className="h-16 w-16 flex-none rounded-full border-2 border-[var(--account-edge)] bg-[#dce9f2] object-cover max-[600px]:h-[54px] max-[600px]:w-[54px]"
             src={avatar}
             alt=""
             width={72}
@@ -107,16 +108,14 @@ export function Account() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="m-0 text-[1.3rem] [overflow-wrap:anywhere]">{user.displayName}</h3>
-              {entitlement && (
-                <Badge tone={entitlement.tier === 'INTENSIVE' ? 'success' : entitlement.tier === 'PRO' ? 'accent' : 'neutral'} size="md">
-                  {entitlement.tier !== 'FREE' && <Crown size={14} aria-hidden="true" />}
-                  {tierLabel(entitlement.tier, en)}
-                </Badge>
+              {user.role !== "USER" ? <RoleBadge role={user.role} en={en}/> : entitlement && (
+                <MembershipBadge tier={entitlement.tier} en={en}/>
               )}
             </div>
             <p className="mt-[0.2rem] mb-0 text-[var(--account-muted)] [overflow-wrap:anywhere]">{user.email}</p>
             {entitlement && (
               <p className="mt-1.5 mb-0 text-caption text-[var(--account-muted)]">
+                {user.role !== "USER" && <><MembershipBadge tier={entitlement.tier} en={en}/> · </>}
                 {entitlement.activeUntil
                   ? (en ? 'Active until ' : 'Hiệu lực đến ') + formatBillingDate(entitlement.activeUntil, en)
                   : (en ? `${entitlement.aiDailyLimit} AI turns/day` : `${entitlement.aiDailyLimit} lượt AI/ngày`)}
@@ -167,7 +166,7 @@ export function Account() {
               type="password"
               autoComplete="new-password"
               required
-              minLength={8}
+              minLength={4}
               maxLength={72}
               placeholder={ui('newPassword')}
               className={inputClass}
@@ -181,7 +180,7 @@ export function Account() {
               type="password"
               autoComplete="new-password"
               required
-              minLength={8}
+              minLength={4}
               maxLength={72}
               placeholder={ui('confirmPassword')}
               className={inputClass}

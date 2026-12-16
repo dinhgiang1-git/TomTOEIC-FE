@@ -1,5 +1,6 @@
 'use client';
 
+import { GrammarIcon } from './ui/page-icons';
 import Link from 'next/link';
 import { BookOpen, Check, ChevronRight, Trophy } from 'lucide-react';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
@@ -27,8 +28,8 @@ import { GrammarExamplePanel } from './grammar-example-panel';
 import { loadGrammarStudio, type GrammarStudio } from '../lib/grammar-studio-api';
 import { SegmentedControl, segmentButtonClass } from './ui/segmented-control';
 
-export function GrammarPatternStudy({ active=true,onBoss, lessonSlug, lessonTitle, lessonNumber, bookTitle, bookHref, patterns, activeIndex, learnedIndices, onSelect, onBack, onToggleLearned, onMarkLearned, lastLearnedIndex, masteryEpoch, nextLessonHref, patternProgress, onPatternProgress }: {
-  active?:boolean;onBoss?:()=>void;
+export function GrammarPatternStudy({ active=true,onBoss,bossLabel, lessonSlug, lessonTitle, lessonNumber, bookTitle, bookHref, patterns, activeIndex, learnedIndices, onSelect, onBack, onToggleLearned, onMarkLearned, lastLearnedIndex, masteryEpoch, nextLessonHref, patternProgress, onPatternProgress }: {
+  active?:boolean;bossLabel?:string;onBoss?:()=>void;
   lessonSlug: string; lessonTitle: string; lessonNumber: number; bookTitle?: string; bookHref?: string; patterns: GrammarPattern[]; activeIndex: number;
   patternProgress?:LessonProgressMap; onPatternProgress?:(index:number,patch:PatternProgressPatch)=>boolean;
   learnedIndices: number[]; onSelect: (index: number) => void; onBack: () => void; onToggleLearned: () => boolean|void; onMarkLearned?:()=>boolean|void; lastLearnedIndex?:number|null; masteryEpoch?:number; nextLessonHref?:string;
@@ -273,9 +274,7 @@ export function GrammarPatternStudy({ active=true,onBoss, lessonSlug, lessonTitl
           </span>
         ) : null}
       </div>
-      <h1 ref={heading} tabIndex={-1} className="m-0 min-h-[2.25rem] text-page font-bold leading-snug tracking-[-0.015em] outline-none [overflow-wrap:anywhere]">
-        {headline}
-      </h1>
+      <h1 ref={heading} tabIndex={-1} className="flex items-center gap-2.5 m-0 min-h-[2.25rem] text-page font-bold leading-snug tracking-[-0.015em] outline-none [overflow-wrap:anywhere]"><GrammarIcon /><span className="min-w-0 [overflow-wrap:anywhere]">{headline}</span></h1>
       {subhead ? (
         <p className="m-0 flex items-baseline gap-2 max-w-[65ch] text-learning text-ink-muted">
           <span aria-hidden="true" className="font-bold text-link/80">→</span>
@@ -310,7 +309,7 @@ export function GrammarPatternStudy({ active=true,onBoss, lessonSlug, lessonTitl
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold leading-tight">{label('Tổng ôn trộn mẫu', 'Lesson Boss Quiz')}</span>
                 <small className="mt-0.5 block text-[0.72rem] leading-tight opacity-80">
-                  {label(`Trộn ${patterns.length} mẫu · Tự kiểm tra`, `Mix ${patterns.length} patterns`)}
+                  {bossLabel||label(`Trộn ${patterns.length} mẫu · Tự kiểm tra`, `Mix ${patterns.length} patterns`)}
                 </small>
               </span>
               <ChevronRight size={15} className="shrink-0 opacity-75" aria-hidden="true" />
@@ -319,7 +318,7 @@ export function GrammarPatternStudy({ active=true,onBoss, lessonSlug, lessonTitl
         )}
       </aside>
       <section className="flex min-w-0 flex-col" aria-label={label('Nội dung mẫu ngữ pháp', 'Grammar pattern content')}>
-        <details className="mb-3 rounded-card border border-edge/25 bg-surface p-3 @[56rem]:hidden"><summary className="cursor-pointer text-sm font-semibold">{label(`Đang học mẫu ${activeIndex + 1}/${patterns.length} · Xem danh sách`, `Pattern ${activeIndex + 1}/${patterns.length} · View outline`)}</summary><div className="mt-3 grid gap-2.5"><div className="flex items-center justify-between text-caption"><span>{label(`Đã nắm ${learnedCount}/${patterns.length} mẫu`,`Mastered ${learnedCount}/${patterns.length} patterns`)}</span><strong className="tabular-nums text-link">{lessonPercent}%</strong></div><ProgressBar value={lessonPercent} max={100} aria-label={label('Tiến độ bài học','Lesson progress')}/>{patternList()}{onBoss&&<button type="button" onClick={onBoss} className="grammar-boss-cta flex w-full cursor-pointer items-center justify-center gap-2 rounded-control border-2 px-3 py-2.5 text-sm font-bold"><Trophy size={15} aria-hidden="true"/>{label('Tổng ôn trộn mẫu','Lesson Boss Quiz')}</button>}</div></details>
+        <details className="mb-3 rounded-card border border-edge/25 bg-surface p-3 @[56rem]:hidden"><summary className="cursor-pointer text-sm font-semibold">{label(`Đang học mẫu ${activeIndex + 1}/${patterns.length} · Xem danh sách`, `Pattern ${activeIndex + 1}/${patterns.length} · View outline`)}</summary><div className="mt-3 grid gap-2.5"><div className="flex items-center justify-between text-caption"><span>{label(`Đã nắm ${learnedCount}/${patterns.length} mẫu`,`Mastered ${learnedCount}/${patterns.length} patterns`)}</span><strong className="tabular-nums text-link">{lessonPercent}%</strong></div><ProgressBar value={lessonPercent} max={100} aria-label={label('Tiến độ bài học','Lesson progress')}/>{patternList()}{onBoss&&<button type="button" onClick={onBoss} className="grammar-boss-cta flex w-full cursor-pointer items-center justify-center gap-2 rounded-control border-2 px-3 py-2.5 text-sm font-bold"><Trophy size={15} aria-hidden="true"/>{label('Tổng ôn trộn mẫu','Lesson Boss Quiz')} {bossLabel}</button>}</div></details>
         <SegmentedControl size="md" layout="auto" activeIndex={step} count={3} role="tablist" aria-label={label('Các bước học mẫu câu', 'Learning steps')} className="mb-3 w-full self-start sm:w-fit">
           {steps.map((title, index) => <button key={title} ref={el => { tabs.current[index] = el; }} id={`${id}-tab-${index}`} type="button" disabled={loadingRemote} role="tab" aria-selected={step === index} aria-controls={`${id}-panel-${index}`} tabIndex={step === index ? 0 : -1} onClick={() => chooseStep(index)} onKeyDown={event => {
             if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;

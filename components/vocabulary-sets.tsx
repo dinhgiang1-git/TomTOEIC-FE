@@ -1,6 +1,7 @@
 'use client';
 
-import { ArrowLeft, BookOpen, ChevronLeft, NotebookPen, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { NotebookIcon } from './ui/page-icons';
+import { ArrowLeft, BookOpen, ChevronLeft, Plus, Sparkles, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { Word } from '../lib/content';
@@ -160,7 +161,7 @@ export function VocabularySetsView() {
             </Button>
           </div>
           <header className="mb-1">
-            <h1 className="m-0 text-[clamp(1.6rem,3vw,2.2rem)] font-bold leading-tight">{activeSet.title}</h1>
+            <h1 className="flex items-center gap-2.5 m-0 text-[clamp(1.6rem,3vw,2.2rem)] font-bold leading-tight"><NotebookIcon /><span className="min-w-0 [overflow-wrap:anywhere]">{activeSet.title}</span></h1>
             {activeSet.description && <p className="m-0 mt-1 text-sm text-ink-muted">{activeSet.description}</p>}
           </header>
           <div><Button variant="dark" size="sm" onClick={openImport}><Plus size={16} aria-hidden="true" />{label('Nhập từ vựng', 'Import words')}</Button></div>
@@ -176,8 +177,7 @@ export function VocabularySetsView() {
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <h1 className="m-0 flex items-center gap-2.5 text-[clamp(1.65rem,3.2vw,2.35rem)] font-bold leading-tight">
-                  <NotebookPen className="size-8 shrink-0 text-ink" aria-hidden="true" />
-                  <Sparkles className="size-7 shrink-0 text-link" aria-hidden="true" />
+                  <NotebookIcon />
                   <span>{label('Sổ tay từ vựng', 'Vocabulary notebook')}</span>
                 </h1>
                 <p className="mb-0 mt-2 text-sm text-ink-muted">

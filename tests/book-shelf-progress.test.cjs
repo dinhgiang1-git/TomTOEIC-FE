@@ -61,10 +61,47 @@ test('the ring is noninteractive and includes one accessible description, with l
  const render=p=>renderToStaticMarkup(React.createElement(BookProgressRing,{progress:p}));const html=render({...core.formatBookProgress(3,910),detailLabel:'3 of 910 known'});assert.match(html,/width="44" height="44"/);assert.match(html,/>3</);assert.doesNotMatch(html,/stroke-dasharray="3 3"/);assert.match(html,/aria-hidden="true"/);assert.match(html,/<circle class="book-progress-shadow" cx="22" cy="23.5" r="18"/);assert.doesNotMatch(html,/<button|role="status"|tabindex=/);assert.equal((html.match(/class="sr-only"/g)||[]).length,1);
  const pending=render({percent:0,loading:true});assert.match(pending,/data-state="loading"/);assert.doesNotMatch(pending.replace(/style="[^"]*"/g,''),/0%|class="sr-only"/);assert.match(render(undefined),/data-state="hidden"/);assert.match(render(core.formatBookProgress(910,910)),/book-progress-check/);
 });
-test('the actual shared grid retains one link per book and both responsive indicator shapes without nested controls',()=>{
+function loadBookGrid() {
  const {renderToStaticMarkup}=require('react-dom/server'),ring=load('../components/ui/book-progress-ring.tsx',name=>name.endsWith('book-progress')?core:require(name));
- const ui=load('../lib/ui-variants.ts');const api=load('../components/study-book-grid.tsx',name=>{if(name==='next/link')return{default:({children,...props})=>React.createElement('a',props,children)};if(name==='next/image')return{default:({unoptimized,...props})=>React.createElement('img',props)};if(name.endsWith('return-highlight'))return{ReturnHighlight:({as,scope,children,...props})=>React.createElement(as??'div',props,children)};if(name.endsWith('book-progress'))return core;if(name.endsWith('book-progress-ring'))return ring;if(name.endsWith('ui-variants'))return ui;return require(name);});
- const html=renderToStaticMarkup(React.createElement(api.StudyBookGrid,{books:books.map(b=>({href:'/tu-vung/'+b.slug,level:{slug:'a1',label:'A1'},title:'IELTS B2 vocabulary',summary:'17 topics · 1562 words',progress:{...core.formatBookProgress(7,1562),detailLabel:'Progress less than one percent'}}))}));assert.equal((html.match(/<a /g)||[]).length,10);assert.equal((html.match(/book-shelf-item/g)||[]).length,10);assert.doesNotMatch(html,/<button|role="status"/);assert.match(html,/book-progress-small/);assert.match(html,/book-progress-ring/);assert.match(html,/17 topics/);for(const cls of ['book-card-cover','book-cover-mascot','book-card-title'])assert.match(html,new RegExp(cls));assert.doesNotMatch(html,/group-focus-visible:|rounded-t-\[calc/);
+ const ui=load('../lib/ui-variants.ts');const api=load('../components/study-book-grid.tsx',name=>{if(name==='next/link')return{default:({children,...props})=>React.createElement('a',props,children)};if(name.endsWith('return-highlight'))return{ReturnHighlight:({as,scope,children,...props})=>React.createElement(as??'div',props,children)};if(name.endsWith('book-progress'))return core;if(name.endsWith('book-progress-ring'))return ring;if(name.endsWith('ui-variants'))return ui;return require(name);});
+ return props => renderToStaticMarkup(React.createElement(api.StudyBookGrid, props));
+}
+
+test('each collection uses its own cover for each level, including when the API reorders books', async () => {
+ const render = loadBookGrid();
+ const art = fs.readFileSync(path.join(__dirname, '../public/brand/book-covers.svg'), 'utf8');
+ const ids = Array.from(art.matchAll(/ id="([^"]+)"/g), m => m[1]);
+ const layers = new Set(ids);
+ assert.equal(layers.size, ids.length, 'duplicate cover layer');
+ for (const [,id] of art.matchAll(/href="#([^"]+)"/g)) assert.ok(layers.has(id), id);
+ const v = shelf();
+ await v.publicReady();
+ const shelves = byName(v.tree(), 'StudyBookGrid');
+ assert.deepEqual(Array.from(shelves, s => s.props.variant), ['toeic', 'ielts']);
+ const grammar = grammarShelf();
+ const grammarGrid = byName(grammar.render(), 'StudyBookGrid')[0];
+ assert.equal(grammarGrid.props.variant, 'grammar');
+ for (const {props} of [...shelves, grammarGrid]) {
+   const {variant} = props;
+   const levels = ['b1','c1-c2','a1','a2','b2'];
+   const html = render({variant, books: levels.map(slug => ({
+     href: '/' + slug, level: {slug, label: slug.toUpperCase()}, title: slug, summary: 'Summary',
+   }))});
+   const refs = Array.from(html.matchAll(/<use href="\/brand\/book-covers\.svg#([^"]+)"/g), m => m[1]);
+   assert.doesNotMatch(html, /notebook-card|book-cover-detail|hover:/);
+   const expected = levels.flatMap(slug => {
+     const portrait = variant + '-' + slug;
+     return [(variant === 'ielts' ? portrait : variant) + '-print', portrait];
+   });
+   assert.deepEqual(refs, expected);
+   for (const id of refs) assert.ok(layers.has(id), id);
+ }
+ v.h.dispose();
+ grammar.h.dispose();
+});
+
+test('the actual shared grid retains one link per book and both responsive indicator shapes without nested controls',()=>{
+ const html=loadBookGrid()({books:books.map(b=>({href:'/tu-vung/'+b.slug,level:{slug:'a1',label:'A1'},title:'IELTS B2 vocabulary',summary:'17 topics · 1562 words',progress:{...core.formatBookProgress(7,1562),detailLabel:'Progress less than one percent'}}))});assert.equal((html.match(/<a /g)||[]).length,10);assert.equal((html.match(/book-shelf-item/g)||[]).length,10);assert.doesNotMatch(html,/<button|role="status"/);assert.match(html,/book-progress-small/);assert.match(html,/book-progress-ring/);assert.match(html,/17 topics/);for(const cls of ['book-card-cover','book-cover-mascot','book-card-title'])assert.match(html,new RegExp(cls));assert.doesNotMatch(html,/group-focus-visible:|rounded-t-\[calc/);
 });
 
 
@@ -104,11 +141,60 @@ test('vocabulary headings omit series totals while preserving separators and per
  assert.equal(v.allBooks().length,10);assert.equal(v.allBooks()[0].progress.knownCount,7);assert.equal(v.allBooks()[0].progress.completedTopicCount,1);assert.equal(v.privateCalls().length,1);v.h.dispose();
 });
 
-test('signature hover guards all shared pointer effects and keeps reduced-motion feedback static',()=>{
+test('only the book frame lifts on hover, with a static cover and visible keyboard focus',()=>{
  const css=fs.readFileSync(path.join(__dirname,'../styles/effects.css'),'utf8'),postcss=require('postcss'),root=postcss.parse(css);
  root.walkRules(rule=>{if(!rule.selector.includes(':hover')||!/(notebook-card|book-shelf-item)/.test(rule.selector.replace(/:not\(\.notebook-card\)/g,'')))return;let parent=rule.parent,media=[];while(parent){if(parent.type==='atrule'&&parent.name==='media')media.push(parent.params);parent=parent.parent;}assert.ok(media.some(m=>m.includes('prefers-reduced-motion'))||media.some(m=>m.includes('hover:hover')&&m.includes('pointer:fine')),rule.selector);});
  assert.doesNotMatch(css,/\.notebook-card-mark::(?:before|after)/);assert.doesNotMatch(css,/\.sketch-surface:focus-within/);
  root.walkRules(rule=>{if(rule.selector.endsWith('.book-progress-ring'))assert.ok(!rule.nodes.some(n=>n.prop==='box-shadow'),rule.selector);});
- const reduced=[];root.walkAtRules('media',r=>{if(r.params.includes('prefers-reduced-motion'))reduced.push(r.toString());});
- assert.ok(reduced.some(r=>r.includes('.book-cover-mascot')&&r.includes('transform:none !important')));assert.ok(reduced.some(r=>r.includes('.book-card-cover::after')&&r.includes('animation:none !important')));
+ let focusOutline = false, liftsCard = false;
+ root.walkRules(rule => {
+   if (!/\.book-(?:shelf-item|card|cover|progress)\b/.test(rule.selector)) return;
+   const hover = rule.selector.includes(':hover');
+   if (hover) {
+     assert.match(rule.selector, /^\.book-shelf-item:hover > \.book-card(?:\[data-last-viewed="true"\])?$/);
+     assert.match(rule.parent.params, /prefers-reduced-motion:\s*no-preference/);
+   }
+   for (const node of rule.nodes) {
+     if (node.prop === 'animation') assert.equal(node.value, 'none', rule.selector);
+     if (node.prop === 'transition' && node.value !== 'none') assert.equal(rule.selector, '.book-card');
+     if (rule.selector === '.book-shelf-item:hover > .book-card' && node.prop === 'transform') {
+       assert.equal(node.value, 'translate(-2px, -4px)');
+       liftsCard = true;
+     }
+     if (rule.selector === '.book-card:focus-visible' && node.prop === 'outline' && node.value !== 'none') focusOutline = true;
+   }
+ });
+ assert.ok(liftsCard);
+ assert.ok(focusOutline);
+ // Returned cards keep a matched 2-layer box-shadow on hover/focus/active and never clear animation on hover (which would replay the return pulse on mouseleave).
+ root.walkRules(rule=>{
+  if(!rule.selector.includes('[data-last-viewed="true"]')||!/(hover|focus-visible|active)/.test(rule.selector))return;
+  assert.ok(!rule.nodes.some(n=>n.prop==='animation'&&n.value==='none'),`must not clear return animation on interaction: ${rule.selector}`);
+  const shadow=rule.nodes.find(n=>n.prop==='box-shadow');
+  if(shadow){assert.ok(shadow.value.includes('0 0 0 0px')&&shadow.value.includes('var(--app-action)'),`expected matched 2-layer shadow on ${rule.selector}: ${shadow.value}`);}
+ });
+ // The divider is now only a border. Both layouts share the same bar below the summary.
+ let dividerRule;
+ root.walkRules(rule=>{
+  if(rule.selector==='.book-card > .book-card-footer::before')dividerRule=rule;
+  if(rule.selector==='.book-progress-small'||rule.selector==='.book-progress-line'){
+   assert.ok(!rule.nodes.some(n=>n.prop==='display'&&n.value==='none'),rule.selector);
+   assert.ok(!rule.nodes.some(n=>n.prop==='position'&&n.value==='absolute'),rule.selector);
+  }
+ });
+ assert.ok(dividerRule&&dividerRule.nodes.some(n=>n.prop==='height'&&n.value==='2px')&&dividerRule.nodes.some(n=>n.prop==='z-index'&&n.value==='2'));
+});
+
+test('the bar follows the book counts and uses the real percentage separately from the ring arc',()=>{
+ const render=loadBookGrid();
+ for (const [known, percent] of [[0,0],[1,0.5],[10,5],[100,50],[199,99],[200,100]]) {
+  const html=render({books:[{
+   href:'/tu-vung/a1/',level:{slug:'a1',label:'A1'},title:'TOEIC A1',
+   summary:known+'/200 words',progress:core.formatBookProgress(known,200),
+  }]});
+  assert.doesNotMatch(html,/book-seam-progress/);
+  assert.equal((html.match(/class="book-progress-line"/g)??[]).length,1);
+  assert.ok(html.indexOf('book-progress-line')>html.indexOf('/200 words'));
+  assert.ok(html.includes('class="book-progress-line"><span style="width:'+percent+'%"'));
+ }
 });

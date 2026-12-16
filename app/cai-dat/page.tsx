@@ -1,3 +1,4 @@
+import { SettingsIcon } from '../../components/ui/page-icons';
 import { SettingsLauncher } from '../../components/settings-modal';
 import { PageContainer } from '../../components/ui/page-container';
 import { UiPageTitle, UiText } from '../../components/ui-text';
@@ -10,9 +11,7 @@ export default function SettingsPage() {
     >
       <UiPageTitle id="settingsLabel" />
       <header className="mb-5 border-b-2 border-edge pb-[1.15rem]">
-        <h1 className="m-0 mb-1.5 font-ui text-[clamp(1.75rem,3vw,2rem)] font-bold leading-[1.2] tracking-[-0.025em]">
-          <UiText id="settingsLabel" />
-        </h1>
+        <h1 className="flex items-center gap-2.5 m-0 mb-1.5 font-ui text-[clamp(1.75rem,3vw,2rem)] font-bold leading-[1.2] tracking-[-0.025em]"><SettingsIcon /><span className="min-w-0 [overflow-wrap:anywhere]"><UiText id="settingsLabel" /></span></h1>
       </header>
       <SettingsLauncher />
     </PageContainer>

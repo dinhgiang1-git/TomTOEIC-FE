@@ -1,5 +1,6 @@
 'use client';
 
+import { AssessmentIcon } from './ui/page-icons';
 import { StableContent } from './ui/stable-content';
 
 import Link from 'next/link';
@@ -33,7 +34,7 @@ export function DiagnosticAssessment() {
   const signIn = useAuthModal();
   usePageTitle(en ? 'Starting assessment' : 'Kiểm tra đầu vào');
   return <PageContainer className="grid gap-5 py-4">
-    <header><h1 className="m-0 text-page font-bold">{en ? 'Starting assessment' : 'Kiểm tra đầu vào'}</h1><p className="mb-0 mt-2 text-ui text-ink-muted">{en ? 'A short assessment to suggest a starting point for your learning.' : 'Một lượt kiểm tra ngắn để gợi ý điểm bắt đầu cho bạn.'}</p></header>
+    <header><h1 className="flex items-center gap-2.5 m-0 text-page font-bold"><AssessmentIcon /><span className="min-w-0 [overflow-wrap:anywhere]">{en ? 'Starting assessment' : 'Kiểm tra đầu vào'}</span></h1><p className="mb-0 mt-2 text-ui text-ink-muted">{en ? 'A short assessment to suggest a starting point for your learning.' : 'Một lượt kiểm tra ngắn để gợi ý điểm bắt đầu cho bạn.'}</p></header>
     {!ready ? <PanelSkeleton label={en ? 'Loading account…' : 'Đang tải tài khoản…'} /> : <DiagnosticHome key={user?.id ?? 'guest'} signedIn={Boolean(user)} en={en} signIn={signIn} />}
   </PageContainer>;
 }

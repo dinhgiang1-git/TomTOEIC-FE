@@ -22,7 +22,7 @@ import { Card } from './ui/card';
 import { ProgressBar } from './ui/progress-bar';
 
 export function GrammarLessonView({
-  lessonId,
+  lessonId,signed,bossLabel,onChecked,
   levelSlug,
   lesson,
   lessonNumber,
@@ -35,7 +35,7 @@ export function GrammarLessonView({
   bookHref,
   patternNumber: requestedPatternNumber,
 }: {
-  lessonId?:string;
+  lessonId?:string;signed?:boolean;bossLabel?:string;onChecked?:()=>void;
   levelSlug: string;
   progressId?: string;
   bookSlug?: string;
@@ -76,7 +76,7 @@ export function GrammarLessonView({
   }, [activeIndex, patternScope]);
   function setActiveIndex(index: number | null) {
     const params = new URLSearchParams(search.toString());
-    params.set('lesson', lesson.slug);
+    params.delete('reviewPattern');params.set('lesson', lesson.slug);
     if (index === null) params.delete('pattern');
     else params.set('pattern', String(index + 1));
     router.push(`/ngu-phap/${levelSlug}/?${params}`, { scroll: false });
@@ -143,10 +143,12 @@ export function GrammarLessonView({
           )}
         </nav>
       );
+  const [studyEpoch,resetStudy]=useState(0);
+  const reviewQuiz=bossOpen&&lessonId&&<GrammarBossQuiz key={lessonId} lessonId={lessonId} signed={signed} onChecked={onChecked} storageId={storageId} patterns={patterns} onClose={()=>setBossOpen(false)} onReview={i=>{if(i<0)return;setBossOpen(false);resetStudy(x=>x+1);setActiveIndex(i)}} onNext={nextLesson?()=>router.push('/ngu-phap/'+levelSlug+'/?book='+encodeURIComponent(bookSlug??levelSlug)+'&lesson='+encodeURIComponent(nextLesson.slug)+'&pattern=1'):undefined}/>;
   const progressNotice=progressError&&<p role="alert" className="text-ui text-danger">{label('Chưa lưu được tiến độ trên trình duyệt. Bạn thử đánh dấu lại nhé.','Could not save progress in this browser. Please try marking it again.')}</p>;
   if (activeIndex !== null) return <>
   {progressNotice}
-  <StableContent><div hidden={bossOpen} inert={bossOpen}><GrammarPatternStudy active={!bossOpen} onBoss={lessonId?()=>setBossOpen(true):undefined}
+  <StableContent><div hidden={bossOpen} inert={bossOpen}><GrammarPatternStudy key={studyEpoch} bossLabel={bossLabel} active={!bossOpen} onBoss={lessonId?()=>setBossOpen(true):undefined}
     lessonSlug={lesson.slug} lessonTitle={lesson.title} lessonNumber={lessonNumber}
     bookTitle={bookTitle ?? label(`Ngữ pháp ${levelSlug.toUpperCase()}`, `${levelSlug.toUpperCase()} grammar`)}
     bookHref={bookHref ?? `/ngu-phap/${levelSlug}/`}
@@ -155,15 +157,15 @@ export function GrammarLessonView({
     onToggleLearned={() => toggleLearned(activeIndex)} onMarkLearned={()=>saveLearned(activeIndex,true)}
     lastLearnedIndex={lastLearnedIndex} masteryEpoch={masteryEpoch}
     nextLessonHref={nextLesson?`/ngu-phap/${levelSlug}/?book=${encodeURIComponent(bookSlug??levelSlug)}&lesson=${encodeURIComponent(nextLesson.slug)}&pattern=1`:undefined}
-  /></div>{bossOpen&&lessonId&&<GrammarBossQuiz key={lessonId} lessonId={lessonId} storageId={storageId} patterns={patterns} onClose={()=>setBossOpen(false)} onReview={i=>{setBossOpen(false);setActiveIndex(i);}}/>}
+  /></div>{reviewQuiz}
   </StableContent>
-  {lessonNavigation}
+  {!bossOpen&&lessonNavigation}
   </>;
 
-  if(bossOpen&&lessonId)return <GrammarBossQuiz key={lessonId} lessonId={lessonId} storageId={storageId} patterns={patterns} onClose={()=>setBossOpen(false)} onReview={i=>{setBossOpen(false);setActiveIndex(i);}}/>;
+  if(reviewQuiz)return reviewQuiz;
   return (
     <>
-      {lessonId&&<Button className="mb-4" onClick={()=>setBossOpen(true)}>★ {label('Tổng ôn trộn mẫu','Lesson Boss Quiz')}</Button>}
+      {lessonId&&<Button className="mb-4" onClick={()=>setBossOpen(true)}>★ {label('Tổng ôn trộn mẫu','Lesson Boss Quiz')} · {bossLabel||label('Trộn '+patterns.length+' mẫu','Mix '+patterns.length+' patterns')}</Button>}
       {progressNotice}
       <Card padding="lg" className="mb-5 grid gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

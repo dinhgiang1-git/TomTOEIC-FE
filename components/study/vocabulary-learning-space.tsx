@@ -1,5 +1,6 @@
 'use client';
 
+import { CardsIcon } from '../ui/page-icons';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
@@ -60,7 +61,7 @@ export function VocabularyLearningSpace({ topic, bookHref, level, renderPlayer }
       <header className="px-4 pt-5 sm:px-6 sm:pt-6">
         <p className="mb-1.5 mt-0 text-xs font-semibold text-link">{level} · {topic.words.length} {t('từ vựng', 'words')}</p>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="m-0 text-[clamp(1.65rem,3vw,2.2rem)] font-bold leading-tight">{title}</h1>
+          <h1 className="flex items-center gap-2.5 m-0 text-[clamp(1.65rem,3vw,2.2rem)] font-bold leading-tight"><CardsIcon /><span className="min-w-0 [overflow-wrap:anywhere]">{title}</span></h1>
           {!completed && <Button size="xs" variant="ghost" disabled={learning.saving || Boolean(learning.error)} onClick={finish}>{t('Kết thúc lượt', 'End round')}</Button>}
         </div>
       </header>

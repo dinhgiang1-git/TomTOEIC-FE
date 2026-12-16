@@ -1,6 +1,7 @@
 'use client';
 
-import { ChevronRight, Star } from 'lucide-react';
+import { CardsIcon } from './ui/page-icons';
+import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -68,7 +69,7 @@ export function VocabularyBook({ route, unitSlug }: { route: string; unitSlug?: 
         </span>
       </nav>
       <h1 id="book-heading" className="m-0 flex items-start gap-3 text-[clamp(1.7rem,3.5vw,2.5rem)] font-bold leading-tight">
-        <Star className="mt-1 size-9 shrink-0 fill-accent stroke-[1.5] text-link" aria-hidden="true" />
+        <CardsIcon />
         <span><UiText id="vocabularyBook" values={bookName} /></span>
       </h1>
       <p className="mb-0 mt-3 text-sm text-ink-muted">

@@ -64,7 +64,7 @@ function VideoCard({
       <Link
         data-return-card={video.id}
         href={videoHref(video.id)}
-        className="return-highlight-card notebook-card group flex h-full min-w-0 flex-col overflow-hidden rounded-card border-[1.5px] border-edge/80 bg-surface text-ink no-underline shadow-[1.5px_1.5px_0_var(--nh-shadow-color)] focus-visible:outline-2 focus-visible:outline-link focus-visible:outline-offset-4"
+        className="return-highlight-card notebook-card group flex h-full min-w-0 flex-col overflow-hidden rounded-card border-2 border-edge/80 bg-surface text-ink no-underline shadow-[1.5px_1.5px_0_var(--nh-shadow-color)] focus-visible:outline-2 focus-visible:outline-link focus-visible:outline-offset-4"
       >
         <div className="relative isolate grid aspect-video place-items-center overflow-hidden border-b border-line bg-surface-muted">
           <Video size={32} className="absolute text-ink-muted/60" aria-hidden="true" />
@@ -243,7 +243,7 @@ export function ListeningVideoCatalog() {
         )}
 
         <div className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_9.5rem]">
-          <label className="flex min-h-[var(--ctrl-h-md)] items-center gap-2 rounded-control border-[1.5px] border-line bg-surface px-3">
+          <label className="flex min-h-[var(--ctrl-h-md)] items-center gap-2 rounded-control border-2 border-line bg-surface px-3">
             <Search size={16} className="shrink-0 text-ink-muted" aria-hidden="true" />
             <input
               type="search"

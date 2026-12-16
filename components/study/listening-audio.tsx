@@ -1,5 +1,5 @@
 'use client';
-import { Headphones, Pause, Play, Repeat2, RotateCcw, Volume2 } from 'lucide-react';
+import { Headphones, Pause, Play, Repeat2, RotateCcw } from 'lucide-react';
 import { useEffect, useState, type RefObject } from 'react';
 import type { ListeningSegment } from '../../lib/listening-api';
 import { Button } from '../ui/button';
@@ -32,7 +32,7 @@ export function ListeningAudio({ segment, audioRef, en }: { segment: ListeningSe
     catch { setError(en ? 'Audio could not play. Check the connection and try again.' : 'Chưa phát được audio. Hãy kiểm tra kết nối và thử lại.'); }
   }
   return <div className="listening-audio-panel flex h-full min-w-0 flex-col rounded-card border border-line bg-accent/35 p-5 sm:p-6">
-    <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-semibold text-ink-muted"><span className="inline-flex items-center gap-2"><Volume2 size={15} aria-hidden="true" />{en ? 'Sentence audio' : 'Audio từng câu'}</span><span>{en ? 'Listen at your own pace' : 'Nghe theo nhịp của bạn'}</span></div>
+    <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-semibold text-ink-muted"><span className="inline-flex items-center gap-2"><span className="tom-speaker tom-speaker-small" aria-hidden="true" />{en ? 'Sentence audio' : 'Audio từng câu'}</span><span>{en ? 'Listen at your own pace' : 'Nghe theo nhịp của bạn'}</span></div>
     <div className="flex min-h-28 flex-1 items-center justify-center py-5 sm:min-h-40 sm:py-6" aria-hidden="true"><div className={`listening-disc ${playing ? 'is-playing' : ''}`}><Headphones size={48} strokeWidth={1.5} /></div></div>
     <audio ref={audioRef} src={source} preload="none" loop={loop} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onLoadedMetadata={event => { setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0); event.currentTarget.playbackRate = speed; }} onTimeUpdate={event => setPosition(event.currentTarget.currentTime)} onError={() => { setPlaying(false); setError(en ? 'This audio is temporarily unavailable.' : 'Audio này tạm thời chưa phát được.'); }} />
     <div className="grid gap-2"><input type="range" min={0} max={duration || 1} step="0.05" value={Math.min(position, duration || 1)} disabled={!duration} aria-label={en ? 'Audio position' : 'Vị trí phát audio'} onChange={event => { if (audioRef.current) audioRef.current.currentTime = Number(event.target.value); setPosition(Number(event.target.value)); }} className="w-full accent-[var(--app-action)]" /><div className="flex justify-between text-xs tabular-nums text-ink-muted"><span>{time(position)}</span><span>{duration ? time(duration) : '—:—'}</span></div></div>

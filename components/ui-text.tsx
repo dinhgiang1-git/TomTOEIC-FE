@@ -16,13 +16,14 @@ export function UiPageTitle({ id, values }: TextProps) {
   return null;
 }
 
+export const SITE_TITLE = 'TomTOEIC — Học Tiếng Anh Cùng Tom & Jerry';
+
 export function usePageTitle(title: string | undefined) {
   useEffect(() => {
-    if (title === undefined) return;
-    const trimmed = title.trim();
-    document.title = trimmed ? `${trimmed} · TomTOEIC` : 'TomTOEIC';
+    void title;
+    document.title = SITE_TITLE;
     return () => {
-      document.title = 'TomTOEIC';
+      document.title = SITE_TITLE;
     };
   }, [title]);
 }

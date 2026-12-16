@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none" stroke="#282239" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+  <style>
+    #muted, #low:target ~ #far, #muted:target ~ .wave { display: none }
+    #muted:target { display: inline }
+    @media (prefers-reduced-motion: no-preference) {
+      #playing:target ~ .wave { transform-origin: center; transform-box: fill-box; animation: beat .8s ease-in-out infinite }
+      #playing:target ~ #far { animation-delay: -.3s }
+      @keyframes beat { 0%, 100% { transform: scaleY(.65) } 45% { transform: scaleY(1.18) } }
+    }
+  </style>
+  <g transform="rotate(-14 18 18)">
+    <!-- Flared enamel horn with a rolled ivory lip. -->
+    <path d="M7 9.5H12Q16 9.5 20.5 5C28 2 28 34 20.5 31Q16 26.5 12 26.5H7Q2.1 26.5 2.1 21V15Q2.1 9.5 7 9.5Z" fill="#fff6df" stroke="#fff6df" stroke-width="3.4"/>
+    <path d="M7 9.5H12Q16 9.5 20.5 5V31Q16 26.5 12 26.5H7Q2.1 26.5 2.1 21V15Q2.1 9.5 7 9.5Z" fill="#6be1c6"/>
+    <path d="M3.1 19Q7 23 16 19L17 26.5Q14 25.5 12 25.5H7Q3.1 25.5 3.1 21Z" fill="#289e98" stroke="none"/>
+    <path d="M5.5 14Q6 13 8 13H11" stroke="#f6fff7" stroke-width="2.2"/>
+    <ellipse cx="21" cy="18" rx="5.6" ry="13.3" stroke="#fff6df" stroke-width="3.4"/>
+    <ellipse cx="21" cy="18" rx="5.6" ry="13.3" fill="#fff3d9"/>
+    <ellipse cx="21" cy="18" rx="3.3" ry="10.2" fill="#503966" stroke="none"/>
+    <path d="M18 14Q24 18 18 22A12 12 0 0 1 18 14" fill="#ffadab" stroke="none"/>
+    <g id="low"/>
+    <g id="playing"/>
+    <g id="muted">
+      <path d="m27 14 6 8m0-8-6 8" stroke-width="5.5"/>
+      <path d="m27 14 6 8m0-8-6 8" stroke="#ff9bb4" stroke-width="3"/>
+    </g>
+    <g class="wave">
+      <path d="M25.5 16v4" stroke-width="5"/>
+      <path d="M25.5 16v4" stroke="#dabaff" stroke-width="2.9"/>
+    </g>
+    <g class="wave" id="far">
+      <path d="M29.5 11v14M33.5 15v6" stroke-width="5"/>
+      <path d="M29.5 11v14M33.5 15v6" stroke="#dabaff" stroke-width="2.9"/>
+    </g>
+  </g>
+</svg>

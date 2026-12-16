@@ -25,3 +25,24 @@ test('200-question CAS session retains later group edits while an older save is 
  const session=createAnswerSession(initial,{save:async(id,input)=>{writes.push(plain(input));if(writes.length===1)await new Promise(resolve=>resolveFirst=resolve);assert.equal(input.expectedRevision,revision);for(const answer of input.answers)server.set(answer.questionId,answer);return {...initial,revision:++revision,answers:[...server.values()]};},submit:async(id,input)=>{assert.equal(server.size,200);assert.equal(input.expectedRevision,revision);assert.equal(input.answers.length,0);return {status:'SUBMITTED'};}},()=>String(writes.length));
  session.select({questionId:'q1',selectedKey:'A',flagged:true});for(let i=2;i<=200;i++)session.select({questionId:'q'+i,selectedKey:'B',flagged:false});session.select({questionId:'q1',selectedKey:'C',flagged:true});resolveFirst();await session.save();assert.equal(session.getState().answers.length,200);assert.equal(server.get('q1').selectedKey,'C');assert.equal(server.get('q1').flagged,true);assert.ok(writes.every(write=>write.answers.length<=200));await session.submit(false);assert.equal(session.getState().result.status,'SUBMITTED');session.dispose();
 });
+
+
+test('continuous Listening uses one player only when every selected Listening group shares its track',()=>{
+ const groups=[{id:'a',part:1,audioUrl:'https://example.test/full.mp3'},{id:'b',part:3,audioUrl:'https://example.test/full.mp3'},{id:'c',part:5,audioUrl:null}];
+ assert.equal(nav.sharedListeningAudio(groups),'https://example.test/full.mp3');
+ assert.equal(nav.sharedListeningAudio(groups.map(g=>g.id==='b'?{...g,audioUrl:'https://example.test/clip.mp3'}:g)),null);
+ assert.equal(nav.sharedListeningAudio(groups.map(g=>g.id==='b'?{...g,audioUrl:null}:g)),null);
+ assert.equal(nav.sharedListeningAudio([groups[0]]),null);
+ assert.equal(nav.sharedListeningAudio([groups[2]]),null);
+});
+test('shared Listening pauses on deadline and unmount, and refuses playback while disabled',()=>{
+ const h=harness(),player={pauses:0,pause(){this.pauses++;}};
+ const api=load('components/study/shared-exam-audio.tsx',name=>name==='react'?h.react:require(name));
+ const props={url:'https://example.test/full.mp3',en:true,disabled:false};
+ let tree=h.render(()=>api.SharedExamAudio(props));
+ nodes(tree).find(n=>n.type==='audio').props.ref.current=player;
+ tree=h.render(()=>api.SharedExamAudio({...props,disabled:true}));
+ assert.equal(player.pauses,1);
+ nodes(tree).find(n=>n.type==='audio').props.onPlay();assert.equal(player.pauses,2);
+ h.dispose();
+});

@@ -93,6 +93,7 @@ export function FloatingUtilityDock({ userId }: { userId?: string }) {
   return (
     <div data-utility-dock data-dict-ignore>
       <SupportChat
+        key={userId ?? 'guest'}
         userId={userId}
         open={!blocked && active === 'chat'}
         onOpenChange={value => {

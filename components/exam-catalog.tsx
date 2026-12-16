@@ -1,21 +1,15 @@
 'use client';
 
+import { ExamIcon } from './ui/page-icons';
+import { ExamCatalogCard } from './exam-catalog-card';
+import { groupExamCollections } from '../lib/exam-collections';
+import { ServerExamSetup } from './server-exam-setup';
+import { SampleCatalog, HistoryRow } from './sample-catalog';
 import { StableContent } from './ui/stable-content';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  ArrowRight,
-  Award,
-  BookOpen,
-  ClipboardList,
-  Clock3,
-  Headphones,
-  Layers,
-  ListChecks,
-  LockKeyhole,
   RefreshCw,
-  Target,
-  Trophy,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -37,45 +31,33 @@ import { useProgress } from './progress-provider';
 import { ReturnHighlight } from './return-highlight';
 import { rememberReturnedCard } from '../lib/return-highlight';
 import { Button } from './ui/button';
-import { ButtonLink } from './ui/button-link';
 import { ListSkeleton, PanelSkeleton } from './ui/loading-skeleton';
 import { Card } from './ui/card';
 import { PageContainer } from './ui/page-container';
 import { usePageTitle } from './ui-text';
 
-const examMeta: Record<ExamType, { tone: 'amber' | 'blue' | 'emerald'; Icon: typeof Award }> = {
-  FULL_TEST: { tone: 'amber', Icon: Award },
-  MINI_TEST: { tone: 'blue', Icon: Layers },
-  PART_DRILL: { tone: 'emerald', Icon: Target },
-};
-
-function examSkillScope(parts: number[], en: boolean) {
-  const hasListening = parts.some(p => p <= 4);
-  const hasReading = parts.some(p => p >= 5);
-  if (hasListening && hasReading) return { label: 'Listening + Reading · ≤990', Icon: Headphones };
-  if (hasListening) return { label: en ? 'Listening · ≤495' : 'Nghe · ≤495', Icon: Headphones };
-  return { label: en ? 'Reading · ≤495' : 'Đọc hiểu · ≤495', Icon: BookOpen };
-}
+const seededExamSlugs = new Set(['toeic-mini-1', 'toeic-mini-2']);
 
 export function ExamCatalog() {
   const { user, ready } = useProgress();
   const { preferences } = usePreferences();
   const login = useAuthModal();
   const en = preferences.language === 'en';
-  const requested = useSearchParams().get('test');
+  const params = useSearchParams();
+  const requested = params.get('test');
   usePageTitle(en ? 'Practice tests' : 'Thi thử');
   return (
     <PageContainer className="grid gap-5 py-4">
       <header>
         <p className="m-0 text-caption font-semibold text-link">{en ? 'Mock Exams' : 'Luyện đề TOEIC'}</p>
         <h1 className="mb-0 mt-1 flex items-center gap-3 text-page font-bold">
-          <ClipboardList size={28} aria-hidden="true" />
+          <ExamIcon />
           {en ? 'Practice tests' : 'Thi thử'}
         </h1>
         <p className="mb-0 mt-2 text-ui text-ink-muted">
-          {en
-            ? 'Mini tests, Part practice and full practice tests using reviewed content.'
-            : 'Bài ngắn, luyện từng Part và đề đầy đủ từ nội dung đã được duyệt.'}
+          {(params.has('sample') || params.has('test'))
+            ? (en ? 'Choose your sections and time limit.' : 'Chọn phần thi và thời gian làm bài.')
+            : (en ? 'Select a test to set your sections and time limit.' : 'Chọn một đề để thiết lập phần thi và thời gian làm bài.')}
         </p>
       </header>
       {!ready ? (
@@ -122,7 +104,7 @@ function PrivateCatalog({ en, requested }: { en: boolean; requested: string | nu
     setHistoryError(false);
     loadExamCatalog(controller.signal)
       .then(value => {
-        if (!controller.signal.aborted) setItems(value.items);
+        if (!controller.signal.aborted) setItems(value.items.filter(item => !seededExamSlugs.has(item.slug)));
       })
       .catch(() => {
         if (!controller.signal.aborted) setError(true);
@@ -132,7 +114,7 @@ function PrivateCatalog({ en, requested }: { en: boolean; requested: string | nu
       });
     loadExamHistory(controller.signal)
       .then(value => {
-        if (!controller.signal.aborted) setHistory(value.items);
+        if (!controller.signal.aborted) setHistory(value.items.filter(item => !seededExamSlugs.has(item.testSlug)));
       })
       .catch(() => {
         if (!controller.signal.aborted) setHistoryError(true);
@@ -197,8 +179,14 @@ function PrivateCatalog({ en, requested }: { en: boolean; requested: string | nu
     return items;
   }, [items, requested, filterType]);
 
+  const collections = useMemo(() => groupExamCollections(shown ?? []), [shown]);
+
+  const selected = requested ? items?.find(item => item.slug === requested) : undefined;
+  if (selected?.testType === 'FULL_TEST') return <ServerExamSetup key={selected.slug} slug={selected.slug} en={en}/>;
+
   return (
     <ReturnHighlight scope="exams" className="contents">
+      <SampleCatalog en={en} serverEmpty={!historyError && history?.length === 0} catalog={<section aria-labelledby="toeic-lr-collection-title" className="@container grid min-w-0 gap-4 border-t border-line pt-6">
       {requested && (
         <p className="m-0 text-ui text-ink-muted">
           {t('Đề được chọn từ lộ trình.', 'Test selected from your learning plan')}{' '}
@@ -211,7 +199,7 @@ function PrivateCatalog({ en, requested }: { en: boolean; requested: string | nu
       <div className="grid gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <h2 className="m-0 text-section font-bold">{t('Đề đang mở', 'Available tests')}</h2>
+            <h2 id="toeic-lr-collection-title" className="m-0 text-section font-bold">{t('Bộ đề TOEIC', 'TOEIC test collections')}</h2>
             {shown && shown.length > 0 && (
               <span className="inline-flex min-h-6 items-center rounded-full border border-edge/20 bg-surface px-2.5 text-caption font-bold tabular-nums text-ink-muted">
                 {shown.length}
@@ -224,7 +212,7 @@ function PrivateCatalog({ en, requested }: { en: boolean; requested: string | nu
           </Button>
         </div>
 
-        {!requested && availableTypes.length > 1 && (
+        {!requested && availableTypes.filter(item => item.count > 0).length > 1 && (
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('Lọc theo loại đề', 'Filter by test type')}>
             <button
               type="button"
@@ -289,101 +277,42 @@ function PrivateCatalog({ en, requested }: { en: boolean; requested: string | nu
             </p>
           </Card>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
-            {shown?.map(exam => {
-              const { tone, Icon } = examMeta[exam.testType];
-              const scope = examSkillScope(exam.parts, en);
-              const ScopeIcon = scope.Icon;
+          <div className="grid gap-6">
+            {collections.map(collection => (
+              <section key={collection.id} aria-labelledby={'exam-collection-' + collection.id} className="grid min-w-0 gap-4">
+                <div className="flex items-center gap-2.5">
+                  <h3 id={'exam-collection-' + collection.id} className="m-0 text-section font-bold">
+                    {collection.number === null ? t('Các đề khác', 'Other tests') : 'TOEIC LR Collection ' + collection.number}
+                  </h3>
+                  <span className="inline-flex min-h-6 items-center rounded-full border border-edge/20 bg-surface px-2.5 text-caption font-bold tabular-nums text-ink-muted">{collection.items.length}</span>
+                </div>
+                <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 @min-[31rem]:grid-cols-2 @min-[48rem]:grid-cols-3 @min-[68rem]:grid-cols-4">
+            {collection.items.map((exam, index) => {
               const catalogState = examCatalogState(exam);
               const inProgress = exam.latestAttempt ? catalogState === 'in-progress' : inProgressBySlug.has(exam.slug);
-              return (
-                <article key={exam.id} className="notebook-card-hit">
-                  <Card
-                    padding="none"
-                    data-return-card={'exam:' + exam.id}
-                    data-tone={tone}
-                    className="practice-catalog-card return-highlight-card notebook-card flex h-full flex-col overflow-hidden"
-                  >
-                    <div className="flex flex-1 flex-col gap-3.5 p-4 sm:p-5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <span className="practice-catalog-icon inline-grid h-9 w-9 shrink-0 place-items-center rounded-lg border">
-                            <Icon size={18} aria-hidden="true" />
-                          </span>
-                          <span className="practice-catalog-badge inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold">
-                            {examTypeLabel(exam.testType, en)}
-                          </span>
-                        </div>
-                        <span className="inline-flex items-center gap-1 rounded-full border border-edge/16 bg-surface-muted/75 px-2.5 py-0.5 text-[11.5px] font-semibold text-ink-muted">
-                          <ScopeIcon size={12} aria-hidden="true" />
-                          {scope.label}
-                        </span>
-                      </div>
-
-                      <h3 className="m-0 text-[1.0625rem] font-bold leading-snug text-ink">
-                        <span className="notebook-card-mark">{exam.title}</span>
-                      </h3>
-
-                      <div className="mt-auto flex flex-wrap items-center gap-2 pt-0.5">
-                        <span className="inline-flex items-center gap-1.5 rounded-md border border-edge/15 bg-surface-muted/65 px-2.5 py-1 text-caption font-semibold tabular-nums text-ink">
-                          <ListChecks size={13} aria-hidden="true" className="text-ink-muted" />
-                          {exam.questionCount} {t('câu', 'questions')}
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 rounded-md border border-edge/15 bg-surface-muted/65 px-2.5 py-1 text-caption font-semibold tabular-nums text-ink">
-                          <Clock3 size={13} aria-hidden="true" className="text-ink-muted" />
-                          {exam.durationMinutes} {t('phút', 'min')}
-                        </span>
-                        <span className="inline-flex items-center gap-1 rounded-md border border-edge/15 bg-surface px-2.5 py-1 text-caption font-medium text-ink-muted">
-                          Part {exam.parts.join(', ')}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-edge/12 bg-surface-muted/40 px-4 py-3 sm:px-5">
-                      <div className="min-w-0 text-caption">
-                        {inProgress ? (
-                          <span className="inline-flex items-center gap-1.5 font-semibold text-link">
-                            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-action" />
-                            {t('Đang làm dở', 'In progress')}{exam.latestAttempt?.contentChanged && t(' · Phiên bản cũ', ' · Earlier version')}
-                          </span>
-                        ) : exam.bestEstimatedTotal != null ? (
-                          <span className="inline-flex items-center gap-1.5 font-semibold tabular-nums text-ink">
-                            <Trophy size={13} aria-hidden="true" className="text-[hsl(var(--warning-text))]" />
-                            {t('Cao nhất', 'Best')}: {examEstimatedScore(exam.bestEstimatedTotal)}/990
-                          </span>
-                        ) : exam.locked ? (
-                          <span className="font-medium text-ink-muted">{t('Gói Pro / Intensive', 'Pro / Intensive')}</span>
-                        ) : (
-                          <span className="font-medium text-ink-muted">{catalogState === 'expired' ? t('Lượt gần nhất đã hết giờ', 'Latest attempt expired') : catalogState === 'not-started' ? t('Chưa làm', 'Not started') : catalogState === 'attempted' ? t('Đã luyện tập', 'Previously attempted') : t('Sẵn sàng làm bài', 'Ready to start')}</span>
-                        )}
-                      </div>
-
-                      {exam.locked ? (
-                        <ButtonLink href="/nang-cap/" variant="secondary" size="sm">
-                          <LockKeyhole size={14} aria-hidden="true" />
-                          {t('Mở khóa', 'Unlock')}
-                        </ButtonLink>
-                      ) : (
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          disabled={Boolean(opening) || loading}
-                          onClick={() => void open(exam)}
-                          className="practice-catalog-cta"
-                        >
-                          {opening === exam.slug
-                            ? t('Đang mở…', 'Opening…')
-                            : inProgress
-                              ? t('Tiếp tục', 'Continue')
-                              : t('Bắt đầu', 'Start')}
-                          <ArrowRight size={15} aria-hidden="true" />
-                        </Button>
-                      )}
-                    </div>
-                  </Card>
-                </article>
-              );
+              const status = inProgress ? t('Đang làm', 'In progress')
+                : exam.locked ? t('Gói Premium', 'Premium')
+                : catalogState === 'expired' ? t('Lượt gần nhất đã hết giờ', 'Latest attempt expired')
+                : catalogState === 'not-started' ? t('Chưa làm', 'Not started')
+                : catalogState === 'attempted' || exam.bestEstimatedTotal != null ? t('Đã làm', 'Completed')
+                : t('Sẵn sàng làm bài', 'Ready to start');
+              return <li key={exam.id} className="notebook-card-hit min-w-0">
+                <ExamCatalogCard
+                  collection={collection.number === null ? t('Các đề khác', 'Other tests') : 'TOEIC LR Collection ' + collection.number} title={exam.title} number={index + 1}
+                  minutes={exam.durationMinutes} questions={exam.questionCount} en={en}
+                  attempts={exam.attemptCount != null ? exam.attemptCount.toLocaleString(en ? 'en-US' : 'vi-VN') + t(' lượt của bạn', ' of your attempts') : t('Lưu lượt làm trên tài khoản', 'Attempts saved to your account')}
+                  status={status} active={inProgress} completed={exam.bestEstimatedTotal != null}
+                  details={exam.latestAttempt?.contentChanged && inProgress ? t('Phiên bản cũ', 'Earlier version') : exam.bestEstimatedTotal != null ? t('Cao nhất: ', 'Best: ') + examEstimatedScore(exam.bestEstimatedTotal) + '/990' : undefined}
+                  locked={exam.locked} returnId={'exam:' + exam.id}
+                  href={exam.locked ? '/nang-cap/' : exam.testType === 'FULL_TEST' ? '/thi-thu/?test=' + encodeURIComponent(exam.slug) : undefined}
+                  onOpen={() => void open(exam)} disabled={Boolean(opening) || loading}
+                  action={exam.locked ? t('Mở khóa', 'Unlock') : opening === exam.slug ? t('Đang mở…', 'Opening…') : exam.testType === 'FULL_TEST' ? t('Chọn chế độ', 'Choose mode') : inProgress ? t('Tiếp tục', 'Continue') : t('Bắt đầu', 'Start')}
+                />
+              </li>;
             })}
+                </ul>
+              </section>
+            ))}
           </div>
         )}
       </StableContent>
@@ -396,70 +325,27 @@ function PrivateCatalog({ en, requested }: { en: boolean; requested: string | nu
           )}
       </p>
 
-      <section className="grid gap-3.5">
-        <h2 className="m-0 text-section font-bold">{t('Lịch sử của bạn', 'Your test history')}</h2>
+      </section>}>
         {historyError ? (
-          <p role="alert" className="m-0 text-ui text-ink-muted">
+          <li role="alert" className="px-4 py-2 text-caption text-ink-muted">
             {t('Chưa tải được lịch sử. Hãy làm mới để thử lại.', 'History could not load. Refresh to retry.')}
-          </p>
+          </li>
         ) : !history ? (
-          <ListSkeleton kind="rows" count={3} label={t('Đang tải lịch sử…', 'Loading history…')} />
-        ) : !history.length ? (
-          <p className="m-0 text-ui text-ink-muted">{t('Chưa có lượt làm bài được ghi nhận.', 'No test attempts have been recorded.')}</p>
-        ) : (
-          <ol className="m-0 grid list-none divide-y divide-line overflow-hidden rounded-card border-[1.5px] border-edge/35 bg-surface p-0 shadow-[2px_2px_0_color-mix(in_srgb,var(--nh-shadow-color)_14%,transparent)]">
-            {history.map(item => (
-              <li
-                key={item.id}
-                data-return-card={'attempt:' + item.id}
-                className="return-highlight-card flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-accent/20 sm:px-5"
-              >
-                <div className="min-w-0">
-                  <p className="m-0 text-ui font-bold text-ink">{item.testTitle}</p>
-                  <div className="mt-1 flex flex-wrap items-center gap-2 text-caption text-ink-muted">
-                    <span className="tabular-nums">{date(item.startedAt)}</span>
-                    <span
-                      className={cx(
-                        'inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-none',
-                        item.status === 'SUBMITTED'
-                          ? 'border-[var(--app-answer-correct-edge)]/45 bg-[var(--app-answer-correct-bg)] text-[var(--app-answer-correct-ink)]'
-                          : item.status === 'EXPIRED'
-                            ? 'border-edge/20 bg-surface-muted text-ink-muted'
-                            : 'border-link/40 bg-accent/55 text-link',
-                      )}
-                    >
-                      {item.status === 'SUBMITTED'
-                        ? t('Đã nộp', 'Submitted')
-                        : item.status === 'EXPIRED'
-                          ? t('Hết giờ', 'Expired')
-                          : t('Đang làm', 'In progress')}
-                    </span>
-                    {item.status === 'SUBMITTED' && item.estimatedTotal != null && (
-                      <span className="font-semibold tabular-nums text-ink">
-                        {t('Ước lượng', 'Estimate')}: {examEstimatedScore(item.estimatedTotal)}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <Link
-                  href={(item.status === 'SUBMITTED' ? '/thi-thu/xem-lai/' : '/thi-thu/lam-bai/') + '?attempt=' + encodeURIComponent(item.id)}
-                  className="inline-flex min-h-9 items-center gap-1 rounded-control border border-edge/22 bg-surface px-3 text-caption font-semibold text-link no-underline transition-colors hover:border-link hover:bg-accent/35"
-                >
-                  {item.status === 'SUBMITTED' ? t('Xem lại', 'Review') : t('Mở lượt làm bài', 'Open attempt')}
-                  <ArrowRight size={13} aria-hidden="true" />
-                </Link>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
-
-      <p className="m-0 border-t border-line pt-4 text-caption text-ink-muted">
-        {t(
-          'Điểm hiển thị là ước lượng tham khảo từ bài luyện, không phải quy đổi ETS hoặc dự đoán điểm thi đã hiệu chỉnh. Đề chỉ có một kỹ năng không có điểm tổng.',
-          'Scores are reference estimates for practice, not ETS conversions or calibrated score predictions. Single-section tests have no total score.',
-        )}
-      </p>
+          <li><ListSkeleton kind="rows" count={2} label={t('Đang tải lịch sử…', 'Loading history…')} /></li>
+        ) : history.map(item => {
+          const submitted = item.status === 'SUBMITTED';
+          const expired = item.status === 'EXPIRED';
+          const estimate = submitted && item.estimatedTotal != null
+            ? ' · ' + t('Ước lượng ', 'Estimate ') + examEstimatedScore(item.estimatedTotal) : '';
+          return <HistoryRow key={item.id} returnId={'attempt:' + item.id}
+            title={item.testTitle} time={date(item.startedAt)}
+            tone={submitted ? 'done' : expired ? 'expired' : 'active'}
+            status={submitted ? t('Đã nộp', 'Submitted') + estimate : expired ? t('Hết giờ', 'Expired') : t('Đang làm', 'In progress')}
+            href={(submitted ? '/thi-thu/xem-lai/' : '/thi-thu/lam-bai/') + '?attempt=' + encodeURIComponent(item.id)}
+            action={submitted ? t('Xem lại', 'Review') : expired ? t('Mở', 'Open') : t('Tiếp tục', 'Resume')}
+          />;
+        })}
+      </SampleCatalog>
     </ReturnHighlight>
   );
 }

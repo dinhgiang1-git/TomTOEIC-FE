@@ -1,5 +1,6 @@
 'use client';
 
+import { ListeningIcon } from './ui/page-icons';
 import { StableContent } from './ui/stable-content';
 import Link from 'next/link';
 import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, Headphones, Keyboard, Mic, Search } from 'lucide-react';
@@ -42,7 +43,7 @@ function AudioListeningCatalog() {
     <section aria-labelledby="listening-library-title" className="grid gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 id="listening-library-title" className="m-0 text-xl font-bold">{t('Chọn một chủ đề để bắt đầu', 'Choose a topic to begin')}</h2><p className="mb-0 mt-1 text-sm text-ink-muted">{t('Các bài luyện bằng audio câu ví dụ trong bộ từ vựng.', 'Audio practice using example sentences from the vocabulary collections.')}</p></div>{lessons.data && <span className="text-sm text-ink-muted">{lessons.data.total} {t('bài luyện', 'lessons')}</span>}</div>
       <div className="grid gap-3 rounded-control border border-line bg-surface p-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
-        <label className="flex min-h-[var(--ctrl-h-md)] min-w-0 items-center gap-2 rounded-control border-[1.5px] border-line bg-surface px-3"><Search size={18} className="shrink-0 text-ink-muted" aria-hidden="true" /><input maxLength={100} value={query} onChange={event => setQuery(event.target.value)} placeholder={t('Tìm chủ đề bạn muốn luyện…', 'Find a practice topic…')} aria-label={t('Tìm bài luyện nghe', 'Search listening lessons')} className="w-full min-w-0 border-0 bg-transparent py-1 text-ui outline-none" type="search" /></label>
+        <label className="flex min-h-[var(--ctrl-h-md)] min-w-0 items-center gap-2 rounded-control border-2 border-line bg-surface px-3"><Search size={18} className="shrink-0 text-ink-muted" aria-hidden="true" /><input maxLength={100} value={query} onChange={event => setQuery(event.target.value)} placeholder={t('Tìm chủ đề bạn muốn luyện…', 'Find a practice topic…')} aria-label={t('Tìm bài luyện nghe', 'Search listening lessons')} className="w-full min-w-0 border-0 bg-transparent py-1 text-ui outline-none" type="search" /></label>
         <DropdownSelect
           ariaLabel={t('Trình độ bài nghe', 'Listening level')}
           value={level}
@@ -78,7 +79,7 @@ export function ListeningCatalog({ initialSource = 'video', explicitSource = fal
   const source = sourceView.source === 'audio' ? 'audio' : 'video';
   const setSource = (source: 'audio' | 'video') => setSourceView({ source });
   return <div className="grid min-w-0 gap-7">
-    <header className="studio-library-header"><div><p className="m-0 text-xs font-bold tracking-wide text-link">Shadowing &amp; Dictation</p><h1 className="m-0 text-section font-bold">{t('Nghe rõ từng câu. Tự tin nói theo.', 'Hear each sentence. Speak with confidence.')}</h1></div><p className="m-0 text-sm text-ink-muted">{t('Chọn bài và luyện theo nhịp của bạn.', 'Choose a lesson and practise at your pace.')}</p></header>
+    <header className="studio-library-header"><div><p className="m-0 text-xs font-bold tracking-wide text-link">Shadowing &amp; Dictation</p><h1 className="flex items-center gap-2.5 m-0 text-section font-bold"><ListeningIcon /><span className="min-w-0 [overflow-wrap:anywhere]">{t('Nghe rõ từng câu. Tự tin nói theo.', 'Hear each sentence. Speak with confidence.')}</span></h1></div><p className="m-0 text-sm text-ink-muted">{t('Chọn bài và luyện theo nhịp của bạn.', 'Choose a lesson and practise at your pace.')}</p></header>
 
     <SegmentedControl size="sm" layout="auto" activeIndex={source === 'video' ? 0 : 1} count={2} role="group" aria-label={t('Nguồn bài luyện', 'Practice source')} className="w-full justify-self-start sm:w-auto">
       {(['video', 'audio'] as const).map((item, index) => <button key={item} type="button" aria-pressed={source === item} onClick={() => setSource(item)} className={cx(segmentButtonClass, source === item && 'text-action-ink')}>

@@ -1,0 +1,258 @@
+[data-tier=FREE].badge, .trigger[data-tier=FREE] {
+  --tint: #7edbb0;
+  --ink: #17513a;
+  --paper: #c8f5dd;
+}
+[data-tier=PRO].badge, .trigger[data-tier=PRO] {
+  --tint: #ac9dff;
+  --ink: #42327a;
+  --paper: #e0daff;
+}
+[data-tier=INTENSIVE].badge, .trigger[data-tier=INTENSIVE] {
+  --tint: #ffc35c;
+  --ink: #66360f;
+  --paper: #ffe3a1;
+}
+.badge {
+  display:inline-flex;
+  flex:none;
+  align-items:center;
+  gap:5px;
+  padding:1px 10px 1px 5px;
+  border:1.5px solid #362940;
+  border-radius:9px 12px 10px 12px;
+  background:linear-gradient(110deg,var(--paper) 40%,var(--tint));
+  color:var(--ink);
+  font:700 14px/1.25 var(--app-font-ui);
+  white-space:nowrap;
+  box-shadow:inset 0 2px #ffffff75,0 1.5px #30273f;
+  vertical-align:middle;
+}
+.badge svg {width:21px;height:21px;transform:rotate(-7deg)}
+button.trigger {
+  position:relative;
+  --tint:var(--app-line);
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:14px;
+  width:100%;
+  min-height:56px;
+  height:auto;
+  padding:5px 14px;
+  border-radius:12px;
+  border:1.5px solid color-mix(in srgb,var(--tint) 44%,var(--app-line));
+  background:linear-gradient(110deg,color-mix(in srgb,var(--tint) 13%,var(--app-surface)),var(--app-surface));
+  text-align:left;
+  box-shadow:var(--app-shadow-control);
+}
+
+.identity {display:flex;min-width:0;flex:1;flex-direction:column;align-items:flex-start;gap:4px}
+.identity strong {
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  color:var(--app-ink);
+  font:700 16px/1.2 var(--app-font-ui);
+}
+.identity small {font-size:13px;color:var(--app-ink-muted);overflow-wrap:anywhere;white-space:normal;max-width:100%}
+.detail {display:flex;align-items:center;gap:12px;padding:14px;border-bottom:1px dashed var(--app-line)}
+.detail strong {white-space:normal;overflow-wrap:anywhere}
+.trigger .identity {gap:3px}
+.trigger .identity strong {font-size:15px;line-height:1.2}
+.trigger .identity > span {
+  font-size:12px;
+  padding:1px 8px 1px 6px;
+  gap:4px;
+  line-height:1.2;
+  border-radius:7px;
+  box-shadow:inset 0 1px #ffffff85,0 1px #1d172f80;
+}
+.trigger .identity svg {width:16px;height:16px}
+.trigger[data-role=OWNER] {
+  --tint:#ffb478;
+  --glint:#fff2b3;
+  --shade:#ba5b42;
+  --wash:#65363c;
+  --crest:polygon(0 12%,30% 43%,50% 0,70% 43%,100% 12%,85% 90%,15% 90%);
+}
+.trigger[data-role=ADMIN] {
+  --tint:#88bdff;
+  --glint:#dcf7ff;
+  --shade:#4575d4;
+  --wash:#26477b;
+  --crest:polygon(50% 0,94% 17%,88% 65%,50% 100%,12% 65%,6% 17%);
+}
+.trigger[data-role=EDITOR] {
+  --tint:#d2a2ff;
+  --glint:#ffdcfc;
+  --shade:#9250c8;
+  --wash:#573474;
+  --crest:polygon(0 0,45% 15%,50% 35%,55% 15%,100% 0,100% 80%,50% 100%,0 80%);
+}
+.trigger[data-role=SUPPORT] {
+  --tint:#54dfcc;
+  --glint:#caffef;
+  --shade:#269887;
+  --wash:#15565c;
+  --crest:polygon(15% 0,85% 0,100% 16%,100% 65%,85% 80%,55% 80%,25% 100%,25% 80%,0 70%,0 15%);
+}
+.trigger[data-tier=PRO] {
+  --glint:#afeaff;
+  --shade:#7661cc;
+  --wash:#413a81;
+  --crest:polygon(22% 8%,78% 8%,100% 38%,50% 100%,0 38%);
+}
+button.trigger:is([data-role=OWNER],[data-role=ADMIN],[data-role=EDITOR],[data-role=SUPPORT],[data-tier=PRO]) {
+  border:2px solid transparent;
+  background:
+    linear-gradient(110deg,var(--wash),#252339 90%) padding-box,
+    linear-gradient(120deg,var(--shade),var(--glint) 18%,var(--tint) 34%,var(--shade) 53%,var(--glint) 76%,var(--tint)) border-box;
+  box-shadow:inset 0 0 0 1px #161329,0 2px 0 #1a1326,0 4px 9px #20122d2b;
+}
+.trigger:not([data-role=USER])::before,
+.trigger[data-tier=PRO]::before {
+  content:'';
+  position:absolute;
+  width:13px;
+  height:12px;
+  top:-6px;
+  right:38px;
+  background:linear-gradient(135deg,var(--glint) 40%,var(--tint) 42% 70%,var(--shade) 72%);
+  clip-path:var(--crest);
+}
+.trigger:not([data-role=USER]) .identity strong,
+.trigger:is([data-tier=PRO],[data-tier=INTENSIVE]) .identity strong {color:#fffaf4}
+
+.trigger[data-tier=FREE] {border:2px solid #55ae89}
+button.trigger[data-role=OWNER],
+button.trigger[data-role][data-tier=INTENSIVE] {
+  --rim-radius:12px;
+  isolation:isolate;
+  border-width:2px;
+}
+
+/* Mask the moving highlight to the rim so it never passes over the label. */
+@media (prefers-reduced-motion:no-preference) {
+  @supports (offset-path:inset(1px round 11px)) and (mask-composite:exclude) {
+    .rimLight {
+      position:absolute;
+      inset:-2px;
+      border-radius:inherit;
+      pointer-events:none;
+      padding:2px;
+      mask:linear-gradient(white 0 0) content-box,linear-gradient(white 0 0);
+      mask-composite:exclude;
+    }
+    .rimLight::before {
+      content:'';
+      position:absolute;
+      width:76px;
+      height:76px;
+      background:radial-gradient(circle,#fff 0%,var(--glint,#fff) 12%,transparent 70%);
+      offset-path:inset(1px round 11px);
+      offset-rotate:0deg;
+      animation:rimSweep 9s linear infinite;
+    }
+  }
+}
+@keyframes rimSweep {
+  0% {offset-distance:0%;opacity:0}
+  6%,58% {opacity:.94}
+  65%,100% {offset-distance:100%;opacity:0}
+}
+@keyframes badgeShine {
+  from {transform:translateX(-80%)}
+  to {transform:translateX(80%)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .trigger .identity > span {
+    position:relative;
+    isolation:isolate;
+    overflow:hidden;
+  }
+  .trigger .identity > span::before {
+    content:'';
+    position:absolute;
+    inset:0;
+    z-index:-1;
+    pointer-events:none;
+    background:linear-gradient(115deg,transparent 29%,#fff4 40%,#fffc 48%,#fff3 52%,#fff8 56%,transparent 70%);
+    animation:badgeShine 1.8s ease-in-out infinite alternate;
+  }
+  .trigger .badge svg {transition:transform .18s ease}
+  .trigger:hover .badge svg {transform:rotate(5deg) scale(1.1)}
+}
+
+
+
+.avatar {
+  position:relative;
+  flex:none;
+  width:40px;
+  height:40px;
+}
+.trigger .avatar {width:33px;height:33px}
+.trigger .rankFrame text {font-size:8.8px}
+.avatar img {border-radius:50%;background:#dce7ee}
+.rankFrame {
+  position:absolute;
+  inset:-22.73%;
+  width:145.46%;
+  height:145.46%;
+  max-width:none;
+  pointer-events:none;
+}
+
+/* Keep the sky inside the gold rim and behind all account content. */
+.sky {
+  position:absolute;
+  inset:1px;
+  z-index:-1;
+  overflow:hidden;
+  pointer-events:none;
+  border-radius:calc(var(--rim-radius) - 3px);
+  background:
+    radial-gradient(circle at 4% 72%, #ffd5859c .7px, transparent 1.4px),
+    radial-gradient(circle at 23% 13%, #fff4c797 .8px, transparent 1.5px),
+    radial-gradient(circle at 44% 52%, #ffdd9c69 .6px, transparent 1.2px),
+    radial-gradient(circle at 61% 9%, #ffeeb48c .7px, transparent 1.3px),
+    radial-gradient(circle at 71% 73%, #fff9cd9c .8px, transparent 1.5px),
+    radial-gradient(circle at 83% 38%, #ffedb9bd .9px, transparent 1.6px),
+    radial-gradient(circle at 95% 16%, #dfccffc9 .7px, transparent 1.4px),
+    radial-gradient(circle at 91% 86%, #fff4ca93 .8px, transparent 1.5px),
+    radial-gradient(ellipse at 90% 95%, #905ab63d, transparent 53%);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .sky > span {
+    position:absolute;
+    top:-5px;
+    left:42%;
+    width:36px;
+    height:1.5px;
+    color:#ffe098;
+    background:linear-gradient(90deg,currentColor,transparent);
+    transform-origin:left center;
+    animation:shoot 4.8s linear infinite;
+  }
+  .sky > span::before {
+    content:'';
+    position:absolute;
+    inset:-3px auto auto -3px;
+    width:7px;
+    height:7px;
+    background:#fff5cb;
+    clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+  }
+  .sky > span:nth-child(2) {left:74%;width:24px;color:#eacbff;animation-delay:-2.1s}
+  .sky > span:nth-child(3) {left:99%;width:41px;animation-delay:-.72s}
+  .sky > span:nth-child(4) {left:114%;width:29px;color:#dfcaff;animation-delay:-3.36s}
+  .sky > span:nth-child(5) {left:25%;width:25px;animation-delay:-3.9s}
+}
+@keyframes shoot {
+  0% {opacity:0;transform:translate(0,0) rotate(-38deg)}
+  6% {opacity:.75}
+  23% {opacity:.5}
+  32%,100% {opacity:0;transform:translate(-90px,70px) rotate(-38deg)}
+}

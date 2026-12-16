@@ -1,5 +1,5 @@
 'use client';
-import { Languages, Maximize2, Pause, Play, Repeat2, Scissors, SkipBack, SkipForward, Volume1, Volume2, VolumeX } from 'lucide-react';
+import { Languages, Maximize2, Pause, Play, Repeat2, Scissors, SkipBack, SkipForward } from 'lucide-react';
 import { Button } from '../ui/button';
 import { videoTime } from '../../lib/listening-video-api';
 
@@ -80,13 +80,7 @@ export function StudioPlayerBar({
             aria-label={volume === 0 ? (en ? 'Unmute' : 'Bật âm thanh') : en ? 'Mute' : 'Tắt âm thanh'}
             onClick={() => setVolume(volume > 0 ? 0 : 100)}
           >
-            {volume === 0 ? (
-              <VolumeX size={15} aria-hidden="true" />
-            ) : volume < 50 ? (
-              <Volume1 size={15} aria-hidden="true" />
-            ) : (
-              <Volume2 size={15} aria-hidden="true" />
-            )}
+            <span className="tom-speaker" data-volume={volume === 0 ? 'muted' : volume < 50 ? 'low' : 'full'} aria-hidden="true" />
           </button>
           <input
             type="range"

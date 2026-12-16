@@ -1,0 +1,531 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- Portraits use a 144 × 136 frame. Bodies bleed below the cover's lower edge. -->
+  <defs>
+    <g id="cat-body">
+      <path fill="#6082a1" d="M17 154q4-47 37-55l2-19h36l-1 17q38 9 43 57"/>
+      <path fill="#ffefd9" stroke="none" d="M38 151q1-29 21-39l14-14 22 6-3 5 7-2q-7 9-4 12 13 12 13 32"/>
+      <path fill="#36516a" stroke="none" d="M55 96h38l9 7-11 2-4 7-7-2-15 6 3-5-15 3Z"/>
+    </g>
+    <g id="cat-head">
+      <path fill="#6184a3" d="M29 61Q26 42 8 14 33 16 51 37q6-3 13-3l-8-7q12 0 20 6l-3-8q11 3 16 12Q106 14 131 6q-8 16-9 34-1 14-10 21l-2 8q17 9 23 22-12-6-21-5l8 8q-13-5-26 1l-15 10-36-7q-13-9-30-4l10-9-15 2q6-9 23-17Z"/>
+      <path fill="#f49c8a" stroke-width="2.2" d="M31 58q-4-22-16-39 21 9 28 23l-7-1 4 6q-6 3-9 11Zm68-16q12-18 26-28-6 15-8 30-1 7-6 12l-4-10-5 1 3-6Z"/>
+      <path fill="#435e7c" stroke="none" d="M29 79q16-6 31 5l30 4q12-9 32-4l-15-1 6 7-13-1-23 14-32-7-17-7-9 1 11-8-12 2Z"/>
+      <path stroke="#98b6c8" stroke-width="2.3" d="M49 44q6-6 15-6m20 2 4 3"/>
+    </g>
+    <g id="cat-eyes">
+      <path fill="#fff4ce" stroke-width="2.1" d="M66 76C48 85 36 68 46 54q10-12 18 4l4 9q0-20 13-21 13 0 11 17-3 17-26 13Z"/>
+      <path stroke-width="3.6" d="M39 52q5-12 16-9m19-2q9-8 18 1"/>
+    </g>
+    <g id="pupil">
+      <ellipse rx="5.1" ry="9.4" fill="#1a2b41" stroke="none"/>
+      <circle cx="-1.7" cy="-4" r="2.1" fill="#fff" stroke="none"/>
+    </g>
+    <g id="look-left">
+      <use href="#cat-eyes"/>
+      <use href="#pupil" x="51" y="65"/>
+      <use href="#pupil" x="74" y="63"/>
+    </g>
+    <g id="look-down">
+      <use href="#cat-eyes"/>
+      <use href="#pupil" x="57" y="64"/>
+      <use href="#pupil" x="77" y="63"/>
+    </g>
+    <g id="cat-happy">
+      <path stroke-width="3.3" d="M41 48q8-9 17-3m15-4q9-9 19 0M42 64q10-16 20 0m11-1q9-19 21-6"/>
+      <path stroke-width="1.8" d="m43 61-5-2m54-4 5-3"/>
+    </g>
+    <g id="cat-wink">
+      <path fill="#fff4ce" stroke-width="2.1" d="M68 77q1-30 15-30 11 0 9 17-3 14-24 13Z"/>
+      <use href="#pupil" x="77" y="62"/>
+      <path stroke-width="3.4" d="M40 48q7-6 16-3m19-5q8-7 16 0M43 55l15 7-17 2"/>
+    </g>
+    <g id="cat-face">
+      <path fill="#fff3de" stroke-width="2" d="M66 71q-11-9-21-3-7 4-6 12l4 7q9 14 25 17 21-2 33-23 2-9-9-14-10-5-26 4Z"/>
+      <path fill="#19283e" stroke="none" d="M52 69q1-4 13-4t12 3q0 3-10 7-6 0-15-6Z"/>
+      <path stroke="#8194a6" stroke-width="1.7" d="M57 68h6"/>
+      <path stroke-width="1.8" d="M43 75q-11-7-31-9m30 13q-15-2-26-1m76-6q14-11 36-14M95 76q18-6 41-3"/>
+      <path stroke-width="2.2" stroke-dasharray=".2 5" d="m48 76 7 2m26-2 8-3"/>
+    </g>
+    <g id="cat-laugh">
+      <path fill="#1a2941" stroke-width="2" d="M47 81q10 5 19-2 13 6 27-3-10 22-24 23-11-1-22-18Z"/>
+      <path fill="#f77962" stroke="none" d="M58 92q2-6 10-3 5-6 12 3-12 12-22 0Z"/>
+      <path stroke-width="1.8" d="m45 82 3-3m42-4 4 1"/>
+    </g>
+    <g id="cat-smile">
+      <path stroke-width="2.3" d="M48 82q8 3 17-1 11 7 26-4m-3-1 4 1m-26 11q6 1 11-1"/>
+    </g>
+    <g id="paw" fill="#fff3de">
+      <path d="M-12 4q-5-8 2-11 2-6 8-4 5-5 10 1 7 1 5 9-4 13-16 11-6 0-9-6Z"/>
+      <path stroke-width="1.8" d="M-2-10q-4 3-2 7M7-10Q3-8 4-4"/>
+    </g>
+    <g id="book">
+      <path fill="#fff4da" d="M-48 2v-7q28-4 48 10 20-14 48-10v7"/>
+      <path fill="currentColor" d="M-51 0q32-3 51 10Q19-3 51 0v39Q19 36 0 48q-20-12-51-9Z"/>
+      <path d="M0 12v34" stroke-width="2"/>
+      <path d="M-45 5q25 0 40 9M6 14q17-9 39-9" stroke="#fff4e1" opacity=".65" stroke-width="2.2"/>
+      <path fill="#ffdd63" stroke-width="1.6" d="m23 11 2 6 7 .5-5 5 1 6-6-3-6 3 1-7-4-4 7-1Z"/>
+    </g>
+    <g id="cap">
+      <path fill="#324865" d="M-34-3v22Q-3 9 31 20l1-25Z"/>
+      <path fill="#2e4260" d="m-54-2 52-16L53-2 1 13Z"/>
+      <path stroke="#607fa3" d="m-39-3 36-11"/>
+      <path stroke="#ffc941" stroke-width="3.6" d="m-2-3 44 4v23"/>
+      <circle fill="#ffd559" stroke-width="2" cx="42" cy="23" r="3.7"/>
+      <path fill="#ffd04a" stroke-width="2.1" d="M42 26q-6 2-5 14l11 1q-1-11-6-15Z"/>
+    </g>
+
+    <!-- TOEIC / the cat at work -->
+    <g id="toeic-a1">
+      <use href="#cat-body"/>
+      <g transform="translate(5 7) rotate(-7 69 72) scale(.96)">
+        <use href="#cat-head"/><use href="#look-down"/><use href="#cat-face"/><use href="#cat-smile"/>
+      </g>
+      <g transform="translate(63 103) rotate(5)">
+        <use href="#book" color="#ee6051"/>
+        <use href="#paw" transform="translate(-46 21) rotate(-66) scale(.9)"/>
+        <use href="#paw" transform="translate(47 18) rotate(64)"/>
+      </g>
+    </g>
+    <g id="toeic-a2">
+      <use href="#cat-body"/>
+      <g transform="rotate(10 72 72) translate(0 4)">
+        <use href="#cat-head"/><use href="#cat-happy"/><use href="#cat-face"/><use href="#cat-laugh"/>
+        <path stroke-width="11" d="M23 60C11 0 124-13 117 56"/>
+        <path stroke="#ffc342" stroke-width="5" d="M23 60C11 0 124-13 117 56"/>
+        <g fill="#ffc441">
+          <rect x="12" y="45" width="19" height="36" rx="8" transform="rotate(-7 21 63)"/>
+          <rect x="109" y="43" width="22" height="36" rx="9" transform="rotate(8 120 61)"/>
+          <path fill="#28364a" d="M26 46q8-5 9 5l3 23q-2 8-9 6Zm86-4q-6-2-8 6l-3 22q0 7 7 8Z"/>
+          <path stroke="#fff2bd" d="m17 53 1 9m108-10-1 7"/>
+        </g>
+      </g>
+      <path fill="#6082a1" d="M90 147q36-38 44-46 11 39-19 45"/>
+      <use href="#paw" transform="translate(124 93) rotate(22) scale(1.08)"/>
+    </g>
+    <g id="toeic-b1">
+      <use href="#cat-body"/>
+      <path fill="#fff6dd" d="m32 111 9-10 29 11 25-15 13 11-17 18-19-11-18 14Z"/>
+      <path fill="#ed594b" d="m60 118 10-7 13 5-5 10 11 18H57l9-18Z"/>
+      <path stroke-width="1.9" d="M66 126h12"/>
+      <g transform="translate(9 8) rotate(-6 70 70) scale(.94)">
+        <use href="#cat-head"/><use href="#look-left"/><use href="#cat-face"/><use href="#cat-laugh"/>
+      </g>
+      <g transform="translate(12 54) rotate(-20)">
+        <path stroke-width="3" d="M16 65q-6 4-11 12T-9 90"/>
+        <path fill="#eb5946" d="M22 7C-4-19-16 63 11 72q11 3 17-8l-5-11q-12-1-12-20 0-10 8-12Z"/>
+        <rect x="13" y="4" width="13" height="24" rx="5" fill="#ff7656"/>
+        <rect x="18" y="48" width="13" height="24" rx="5" fill="#ff7656" transform="rotate(-26 24 60)"/>
+      </g>
+      <use href="#paw" transform="translate(27 93) rotate(55) scale(1.1)"/>
+    </g>
+    <g id="toeic-b2">
+      <use href="#cat-body"/>
+      <g transform="translate(11 6) rotate(7 74 70) scale(.94)">
+        <use href="#cat-head"/><use href="#look-left"/><use href="#cat-face"/><use href="#cat-smile"/>
+      </g>
+      <path fill="#ba623c" d="m39 88 10 6-23 43q-10 5-12-5Z"/>
+      <circle cx="49" cy="68" r="29" fill="#ffce47"/>
+      <circle cx="49" cy="68" r="23" fill="#cbe7ed"/>
+      <ellipse cx="50" cy="68" rx="15" ry="22" fill="#fff4cf" stroke-width="2"/>
+      <use href="#pupil" transform="translate(45 68) scale(1.5)"/>
+      <path stroke="#fff" stroke-width="4" d="M32 65q0-10 13-15m12 34 6-5"/>
+      <use href="#paw" transform="translate(31 116) rotate(40)"/>
+    </g>
+    <g id="toeic-c1-c2">
+      <use href="#cat-body"/>
+      <g transform="translate(2 13) rotate(-4 70 70) scale(.97)">
+        <use href="#cat-head"/><use href="#cat-wink"/><use href="#cat-face"/><use href="#cat-laugh"/>
+        <use href="#cap" transform="translate(70 17) rotate(-6)"/>
+      </g>
+      <g transform="translate(66 123) rotate(-18)">
+        <rect x="-54" y="-10" width="108" height="20" rx="6" fill="#ffefcf"/>
+        <ellipse cx="52" cy="0" rx="4" ry="9" fill="#dfc79f" stroke-width="2"/>
+        <path fill="#e9584c" d="m-7 5-9 21 11-3 6 7 6-23-1-17H-8Z"/>
+        <use href="#paw" transform="translate(-31 10) rotate(-8)"/>
+      </g>
+    </g>
+    <g id="mouse-body">
+      <path fill="#c77a3b" d="M32 149q2-30 26-52l1-14h27l2 16q23 9 28 50"/>
+      <path fill="#ffdfa3" stroke="none" d="M47 150q4-33 17-46l16-4q17 18 15 50"/>
+    </g>
+    <g id="mouse-ear">
+      <ellipse rx="29" ry="32" fill="#c77a3b"/>
+      <ellipse rx="22.5" ry="25.5" fill="#ffad90" stroke-width="2"/>
+      <path d="M-17 0Q-15-17-2-19" stroke="#ffe2bb" stroke-width="3"/>
+    </g>
+    <g id="mouse-head">
+      <use href="#mouse-ear" transform="translate(33 47) rotate(-26) scale(.9)"/>
+      <use href="#mouse-ear" transform="translate(109 41) rotate(22)"/>
+      <path fill="#c77a3b" d="M36 68q1-28 21-34l-8-5q7-2 15 0l-5-9q10 1 15 10 9-6 15-3l-6 6q20 3 22 34c10 13 0 25-15 29q-15 14-36 5-33-14-18-33Z"/>
+      <path fill="#f4a758" stroke="none" d="M44 57q4-18 26-20-16 4-26 20Z"/>
+      <path stroke-width="2" d="M34 58q2-8-4-13m72 10q-2-13 10-18"/>
+      <path fill="#ffdea1" stroke="none" d="M48 90q8-23 41-9l1 13q-16 15-35 5Z"/>
+    </g>
+    <g id="mouse-eyes">
+      <ellipse cx="51" cy="63" rx="8.5" ry="14" fill="#fff5db" stroke-width="2"/>
+      <ellipse cx="75" cy="61" rx="10" ry="16" fill="#fff5db" stroke-width="2"/>
+      <path stroke-width="2.8" d="M44 45q4-5 11-4m15-1q7-5 14 0"/>
+    </g>
+    <g id="mouse-left">
+      <use href="#mouse-eyes"/>
+      <use href="#pupil" x="49" y="64"/>
+      <use href="#pupil" x="71" y="61"/>
+    </g>
+    <g id="mouse-down">
+      <use href="#mouse-eyes"/>
+      <use href="#pupil" x="51" y="66"/>
+      <use href="#pupil" x="74" y="66"/>
+    </g>
+    <g id="mouse-happy">
+      <path stroke-width="3.5" d="M43 62q7-12 14 0m10-2q8-14 17-4M42 48q5-6 12-4m16-1q8-6 16 0"/>
+    </g>
+    <g id="mouse-face">
+      <path fill="#ffdfa3" stroke="none" d="M39 77q5-10 19-5 14-5 23 0 13 1 17 9-4 16-34 17-24-1-25-21Z"/>
+      <path fill="#1c2c40" stroke-width="1.9" d="M43 81q17 4 39-4-13 29-30 14Z"/>
+      <path fill="#ff7d69" stroke="none" d="M52 90q8-7 16 2-9 5-16-2Z"/>
+      <path fill="#ffdfaa" stroke-width="2" d="M54 71q-9-5-16 4-3 6 7 8 10 3 15-2 10 3 23-6"/>
+      <path stroke-width="2.1" d="m80 74 5 2M43 77l-21-7m19 11-16 2m64-8 28-11m-25 15 26-1"/>
+      <ellipse fill="#19283e" cx="55" cy="71" rx="8" ry="5" stroke="none" transform="rotate(-9 55 71)"/>
+      <path stroke="#738298" stroke-width="1.7" d="m51 70 3-1"/>
+    </g>
+    <g id="mouse-paw" fill="#db8c48">
+      <path d="M-9 5q-6-10 0-12 2-5 7-3 4-4 8 0 7 2 5 11Q7 11-2 10q-5 0-7-5Z"/>
+      <path stroke-width="1.8" d="m-2-9-1 5m9-5-1 5"/>
+    </g>
+
+    <!-- IELTS / five looks, from streetwear to the crown. -->
+    <g id="mouse-grin">
+      <path fill="#ffdfa3" stroke="none" d="M36 76q9-11 24-6 21-9 35 6 3 16-15 23-29 9-44-23Z"/>
+      <path fill="#fff9e6" stroke-width="2.4" d="M46 82q23 3 42-8-10 21-29 18-8-1-13-10Z"/>
+      <path stroke-width="2.1" d="M41 77q8 5 15 0 8 4 18 0m11-4 6 1M39 77 17 69m21 12-18 3m73-9 24-12m-22 16 23-1"/>
+    </g>
+    <g id="mouse-nose">
+      <ellipse fill="#18263d" cx="53" cy="71.5" rx="9.2" ry="5.6" stroke="none"/>
+      <path d="m48 70 4-1" stroke="#91a6be" stroke-width="2"/>
+    </g>
+
+    <!-- A1: backwards snapback, pixel shades and a varsity hoodie. -->
+    <g id="ielts-a1">
+      <path fill="#3879df" d="M20 147q3-42 31-48l41-6q35 5 38 54Z"/>
+      <path fill="#2551a6" d="M70 125Q18 116 28 96q9-14 34-10l34-6q31 11 17 27Z"/>
+      <path fill="#ffdf9e" d="M48 95q3 15 22 25l24-23-1-18H53Z"/>
+      <path fill="#629aff" d="M68 124q-11-11-29-21-10-5-11-13-12 18 3 26l28 15m11-7q10-13 29-22 16-8 16-15 16 16 0 27l-36 17"/>
+      <path stroke="#ffed9c" stroke-width="4" d="M55 122l-4 11m34-12 4 12"/>
+      <g transform="translate(1 5) rotate(-7 71 59)">
+        <use href="#mouse-head"/>
+        <path d="M46 42q5-3 11 2m10-1q9-8 20-4" stroke-width="3.4"/>
+        <use href="#mouse-grin"/>
+        <path d="M25 49h82v7h-6v8h-6v5H72v-5h-6v-8h-8v8h-6v5H35v-5h-5v-8h-5Z" fill="#142238" stroke-width="2.5"/>
+        <path d="M34 54h5v5h5v5h-5v-5h-5Zm10 0h5v5h-5Zm28 0h5v5h5v5h-5v-5h-5Zm11 0h5v5h5v5h-5v-5h-5Z" fill="#96e2ff" stroke="none"/>
+        <use href="#mouse-nose"/>
+        <g transform="rotate(8 69 31)">
+          <path fill="#c92f42" d="M88 16q29 0 44 14 4 9-34 6Z"/>
+          <path fill="#f34b43" d="M30 35Q33 5 62 3q33-4 44 29-35-9-76 3Z"/>
+          <path fill="#ff8568" stroke="none" d="M39 25Q44 9 66 6 53 9 50 21Z"/>
+          <path stroke-width="2" d="M65 5q12 6 14 20"/>
+          <ellipse cx="66" cy="3" rx="6" ry="3.4" fill="#ffcd45"/>
+          <path fill="#7d4034" d="M41 32Q42 19 54 19q12 0 14 11Z"/>
+          <path fill="#ffdc57" stroke-width="2.2" d="M35 31q16-5 34-4v7q-16 0-33 4Z"/>
+          <path stroke-dasharray=".3 5" stroke-width="2.4" d="M44 33q10-2 18-2"/>
+          <path fill="#ffda48" stroke-width="1.6" d="m85 12-5 8h5l-2 5 9-9h-5l3-4Z"/>
+        </g>
+      </g>
+    </g>
+
+    <!-- A2: a DJ with round gold frames and a hand on the headphones. -->
+    <g id="record-lens">
+      <circle r="15.8" fill="#ffd961" stroke-width="2.5"/>
+      <circle r="11.9" fill="#202743" stroke-width="1.6"/>
+      <path d="M-7 3 0-6M0 6l6-8" stroke="#79efd7" stroke-width="3.3"/>
+    </g>
+    <g id="ielts-a2">
+      <path fill="#8153c4" d="M13 146q4-32 28-39l47-16 33 38v19Z"/>
+      <path fill="#b5ffed" d="M41 102q21-13 48-3l-17 42H49Z"/>
+      <path fill="#582c98" d="M43 142Q22 119 25 96l21 1 10 45m9 0 24-49 18 4-27 45"/>
+      <path fill="#a687ed" d="m20 136 7-14 8 14"/>
+      <g transform="translate(-1 5) rotate(9 70 63) scale(.96)">
+        <use href="#mouse-head"/>
+        <path d="M18 65Q5-4 78 3q51 4 47 65l-9-1Q119 13 74 12 23 8 27 66Z" fill="#28c0ae"/>
+        <path d="M30 25Q42 6 73 7" stroke-width="2.7" stroke="#adfff3"/>
+        <rect x="12" y="47" width="21" height="35" rx="8" fill="#32d6bd" transform="rotate(-9 24 63)"/>
+        <rect x="24" y="44" width="11" height="42" rx="5" fill="#283350" transform="rotate(-9 24 63)"/>
+        <path d="M34 40q7-6 18-1m13-1q9-8 19-4" stroke-width="3.5"/>
+        <use href="#mouse-face"/>
+        <path stroke-width="4.5" d="M52 60q11-9 18-2m18-1 17-6"/>
+        <use href="#record-lens" x="42" y="57"/>
+        <use href="#record-lens" transform="translate(81 54) scale(1.09)"/>
+        <g transform="translate(115 60) rotate(9)">
+          <rect x="-15" y="-22" width="15" height="47" rx="7" fill="#2e3651"/>
+          <rect x="-7" y="-19" width="25" height="42" rx="10" fill="#37d8bd"/>
+          <path d="M0-11v15" stroke="#d8fff0" stroke-width="3.2"/>
+        </g>
+      </g>
+      <path d="m45 107 14 12 19-11" stroke-width="2"/>
+      <use href="#cheese" transform="translate(59 125) rotate(6) scale(.75)"/>
+      <path d="M91 145q-4-14 8-37l24-2 2 39Z" fill="#7949c5"/>
+      <path d="M98 110q0-9 2-13l-4-9q-3-8 4-8 4 0 6 5l3-8q3-8 9-5 3-3 7-1 4 2 3 7 7-1 7 6l-3 11q-2 8-15 20Z" fill="#dc8c47"/>
+      <path stroke-width="2" d="m118 72-5 16m15-10-6 14m-16-7q4 5 0 12"/>
+      <path d="M96 104q14-1 26 12l-4 11q-13-11-26-10Z" fill="#39dbbe"/>
+    </g>
+
+    <!-- B1: a rock solo, with a red bandana and star-shaped shades. -->
+    <g id="rock-lens">
+      <path d="M-2-17Q0-20 2-17L7-7 18-6Q22-5 19-2L11 5 13 16Q13 19 10 18L0 12-10 18Q-13 19-13 16L-11 5-19-2Q-22-5-18-6L-7-7Z" fill="#ffdb51" stroke-width="2.6"/>
+      <path d="M0-13 5-4 15-3 7 4 9 13 0 8-9 13-7 4-15-3-5-4Z" fill="#19263f" stroke-width="1.8"/>
+      <path d="m-5 4 5-7m0 9 5-7" stroke="#91dfff" stroke-width="2.7"/>
+    </g>
+    <g id="ielts-b1">
+      <path fill="#27334b" d="M23 148q3-39 33-50l36-7q30 10 33 57Z"/>
+      <path fill="#ffedc2" d="M50 96q17 15 39-2l-12 48H59Z"/>
+      <path fill="#4a5c72" d="m27 127 9-32 18 10 10 37-27-20 7-7Zm51 14L91 94l22-6-4 18-12 3 6 8Z"/>
+      <circle cx="99" cy="100" r="2.5" stroke="none" fill="#fffbe6"/>
+      <g transform="translate(4 1) rotate(-9 70 60) scale(.96)">
+        <use href="#mouse-head"/>
+        <path fill="#c77a3b" d="M54 31Q47 24 43 15l18 6L58 5q16 5 22 17l14-6-7 17"/>
+        <path d="m55 25 10 4-1-12 8 9" stroke="#edaa61" stroke-width="3"/>
+        <path d="M39 32Q36 3 11 1l7 9-9 1q11 15 30 21Z" fill="#f34c3d"/>
+        <path d="M36 30Q18 14 1 26q13 7 35 7Z" fill="#e83b32"/>
+        <path d="M32 30q39-12 70 0l3 15q-29-11-73-1Z" fill="#f54a3e"/>
+        <path d="M48 33q18-4 35-1" stroke="#ff9868" stroke-width="3"/>
+        <path d="M34 26q-9 1-10 10t12 9q9 0 8-13Z" fill="#ff5d43"/>
+        <use href="#mouse-grin"/>
+        <path d="m27 53 78-1" stroke-width="5"/>
+        <use href="#rock-lens" transform="translate(44 54.5) rotate(-3) scale(.81)"/>
+        <use href="#rock-lens" transform="translate(82 54.5) rotate(4) scale(.93)"/>
+        <use href="#mouse-nose"/>
+      </g>
+      <g transform="translate(40 123) rotate(-20)">
+        <path d="M-40 20q-6-22 13-33 7-4 6-13l-2-12Q-4-36 0-17 3-8 17-16q6 10-3 16-3 11 12 10-7 12-27 10Z" fill="#f04a34"/>
+        <path d="M-34 9Q-33-4-20-6l8-9Q-6-5 7-7L5 7l-23 2Z" fill="#fff7d8" stroke-width="2"/>
+        <path d="M-4-7h79V7H-4Z" fill="#754339"/>
+        <path d="M5-5V5m12-10V5m12-10V5m11-10V5m10-10V5m11-10V5" stroke="#ffd073" stroke-width="2"/>
+        <path d="M68-6q15-6 33-1L85 7H68Z" fill="#fc5944"/>
+        <path d="M74-9v-4m9 4v-4m9 4v-4" stroke-width="4"/>
+        <path d="M-15 0h100" stroke="#fff0c1" stroke-width="1.6"/>
+        <use href="#mouse-paw" transform="translate(58 4) rotate(15) scale(1.04)"/>
+        <path d="M-15-6V6" stroke-width="4"/>
+        <path d="M-31-7q6-4 7-9" stroke="#ffac70" stroke-width="3"/>
+      </g>
+    </g>
+
+    <!-- B2: a sharply tilted fedora and dinner jacket. -->
+    <g id="ielts-b2">
+      <path fill="#2c354c" d="M15 148q4-38 36-43l46-4q37 10 40 47Z"/>
+      <path fill="#fff9e7" d="m47 99 20 48 26-47Z"/>
+      <path fill="#505b73" d="m38 103 15-1 7 39-27-19 8-5-9-2Zm46-4 16 1 11 14-11 4 7 5-34 19Z"/>
+      <g transform="translate(1 12) rotate(1 72 62) scale(.98)">
+        <use href="#mouse-head"/>
+        <use href="#mouse-grin"/>
+        <path d="M41 43q7-6 15-1m14-2q11-8 20-4" stroke-width="3.5"/>
+        <path stroke-width="5.4" d="m29 51 4 2m19 2q9-4 17-1m25-1 11-5"/>
+        <g fill="#182638" stroke="#19283e" stroke-width="3">
+          <path d="M28 51q3-5 25-3 9 1 4 11-8 15-20 10-9-2-9-18Zm37 2q3-8 30-8 7 1 5 9-3 20-19 15-16-5-16-16Z"/>
+          <path d="M30 52q8-4 25-2m13 2q6-5 28-5" stroke="#ffdb71" stroke-width="2.2"/>
+          <path d="m35 62 6-8m34 8 8-10m0 11 8-11" stroke="#acd7fa" stroke-width="3.6"/>
+        </g>
+        <use href="#mouse-nose"/>
+        <g transform="translate(69 20) rotate(-13)">
+          <path d="M-35 6-26-22q3-6 12-4L-1-22q6 2 14-1l9-3q6-1 8 7l6 27Z" fill="#303950"/>
+          <path fill="#515d72" stroke="none" d="M-26-9q2-14 7-14l14 5q5 2 11 1l-12 7Z"/>
+          <path d="M-32-7q30 12 64-1l3 12q-27 14-69 0Z" fill="#d94457"/>
+          <path fill="#202b40" d="M-58 0q56 13 113-2 10-2 6 4-48 24-113 6-14-5-6-8Z"/>
+          <path d="M-24 10q24 5 46 0" stroke="#8492a9" stroke-width="2.2"/>
+          <path fill="#ffdf68" d="m16-1 6-6 6 5-5 6Z" stroke-width="1.7"/>
+        </g>
+      </g>
+      <path d="M63 120q-19-13-18-2l2 12q1 7 16-2l6-1q17 11 17 3l1-13q0-8-18 3Z" fill="#eb4251"/>
+      <rect x="60" y="119" width="11" height="11" rx="4" fill="#ff7463" stroke-width="2.4"/>
+      <path d="M99 131l6-11 5 5 6-3 2 6Z" fill="#fdf4da" stroke-width="2"/>
+    </g>
+
+    <!-- C1-C2: the cheese king. -->
+    <g id="ielts-c1-c2">
+      <path fill="#de3851" d="M18 147q-3-31 27-44l61-6q25 9 37 50Z"/>
+      <path fill="#c77a3b" d="M50 99l8 47h49L91 91Z"/>
+      <path fill="#ffdfa3" stroke="none" d="M52 145q6-35 21-40 18 6 20 40Z"/>
+      <path fill="#fff9e6" d="M45 99q-11 0-11 10-13 2-10 14-4 17 18 15 18 0 26-8 18 11 37 5 22 1 24-13 1-10-8-13 0-11-14-12L71 117Z"/>
+      <g fill="#19283e" stroke="none">
+        <circle cx="34" cy="122" r="3.3"/><circle cx="49" cy="128" r="3.2"/>
+        <circle cx="94" cy="127" r="3.4"/><circle cx="114" cy="118" r="3.4"/>
+      </g>
+      <g transform="translate(2 16) rotate(-7 70 58) scale(.98)">
+        <use href="#mouse-head"/>
+        <path d="M38 45q8-7 18-3m11 1q12-10 23-4" stroke-width="3.4"/>
+        <path fill="#ffdfa3" stroke="none" d="M38 77q6-10 21-6 28-11 39 9-3 20-33 20-20-1-27-23Z"/>
+        <path fill="#fff9e7" stroke-width="2.5" d="M48 84q19 1 41-9-15 23-35 15Z"/>
+        <path stroke-width="2.1" d="M43 79q6 6 15-1 9 3 17-1m11-3 6 1M39 76l-21-6m20 10-17 4m73-8 24-11m-22 15 23-1"/>
+        <g fill="#172439">
+          <path d="m29 49 26 1 5 5 6-5 38-3v5l-5 3q-2 16-17 16-12 0-16-12h-7q-3 13-16 12-10 0-11-15l-3-2Z"/>
+          <path stroke="#86d7f7" stroke-width="3.6" d="m38 62 7-8m28 9 8-9m2 9 8-10"/>
+          <ellipse cx="54" cy="72" rx="8" ry="4.8"/>
+          <path stroke="#95a8bf" stroke-width="2" d="m50 71 3-1"/>
+        </g>
+      </g>
+      <use href="#cheese" transform="translate(69 124) rotate(-5) scale(1.07)"/>
+      <g transform="translate(63 26) rotate(-13)">
+        <path fill="#ffcb32" d="M-21 13-27-14-12-4 0-21 11-4 27-13 21 13Z"/>
+        <path fill="#ffeb72" stroke="none" d="M-22-8-9 2 0-15 9 0 22-6 16 6H-18Z"/>
+        <g fill="#ffda4b" stroke-width="2.3">
+          <circle cx="-27" cy="-14" r="4"/><circle cy="-21" r="4"/><circle cx="27" cy="-13" r="4"/>
+          <rect x="-23" y="7" width="46" height="8" rx="3"/>
+        </g>
+        <path fill="#ff5065" stroke-width="2" d="m0-5 6 7-6 7-6-7Z"/>
+      </g>
+    </g>
+
+    <!-- Grammar / the study partners -->
+    <g id="little-mouse" stroke-width="4">
+      <use href="#mouse-head"/><use href="#mouse-left"/><use href="#mouse-face"/>
+    </g>
+    <g id="grammar-a1">
+      <use href="#cat-body" transform="translate(4 17)"/>
+      <g transform="translate(8 30) rotate(-5 70 60) scale(.9)">
+        <use href="#cat-head"/>
+        <use href="#cat-eyes"/>
+        <use href="#pupil" x="57" y="58"/><use href="#pupil" x="78" y="55"/>
+        <use href="#cat-face"/><use href="#cat-smile"/>
+      </g>
+      <g transform="translate(40 9) scale(.47) rotate(6 75 66)" stroke-width="4">
+        <use href="#mouse-head"/><use href="#mouse-down"/><use href="#mouse-face"/>
+        <use href="#mouse-paw" transform="translate(44 105) scale(1.2)"/><use href="#mouse-paw" transform="translate(101 106) scale(1.2)"/>
+      </g>
+    </g>
+    <g id="grammar-a2">
+      <use href="#cat-body" transform="translate(-24 18)"/>
+      <g transform="translate(104 33) scale(-.77 .77) rotate(-9 70 70)">
+        <use href="#cat-head"/><use href="#look-left"/><use href="#cat-face"/>
+        <ellipse cx="67" cy="89" rx="5" ry="6" fill="#19283e"/>
+      </g>
+      <g transform="translate(73 19) rotate(-5 65 60) scale(.48)" stroke-width="4">
+        <use href="#little-mouse"/>
+        <use href="#mouse-paw" transform="translate(38 84) rotate(-10) scale(1.25)"/>
+      </g>
+      <path fill="#cf8241" d="M93 102q0-15 9-29l11-4q25 16 11 39Z"/>
+      <path fill="#6184a3" d="M84 149q3-26 21-33l19-1 12 34"/>
+      <path fill="#ffdfa3" stroke="none" d="M98 96q4-16 10-17 6 1 8 18Z"/>
+      <use href="#paw" transform="translate(111 113) scale(1.4 1.05)"/>
+      <use href="#mouse-paw" transform="translate(120 99) scale(.7)"/>
+      <use href="#mouse-paw" transform="translate(97 97) scale(.66)"/>
+    </g>
+    <g id="grammar-b1">
+      <use href="#cat-body" transform="translate(13 11)"/>
+      <g transform="translate(148 10) scale(-.88 .88) rotate(-5 70 70)">
+        <use href="#cat-head"/><use href="#look-down"/><use href="#cat-face"/><use href="#cat-smile"/>
+      </g>
+      <g transform="translate(65 49) scale(-.46 .46)" stroke-width="4">
+        <use href="#mouse-body"/><use href="#mouse-head"/><use href="#mouse-down"/><use href="#mouse-face"/>
+      </g>
+      <g transform="translate(70 102) rotate(-3)">
+        <use href="#book" color="#4599cd"/>
+        <use href="#mouse-paw" transform="translate(-48 11) rotate(-33) scale(.7)"/>
+        <use href="#paw" transform="translate(48 19) rotate(44)"/>
+      </g>
+    </g>
+    <g id="grammar-b2">
+      <use href="#cat-body" transform="translate(12 0)"/>
+      <g transform="translate(17 8) rotate(6 70 70) scale(.9)">
+        <use href="#cat-head"/><use href="#look-down"/><use href="#cat-face"/><use href="#cat-smile"/>
+        <g stroke-width="4.3">
+          <circle cx="46" cy="65" r="18"/>
+          <circle cx="88" cy="64" r="18"/>
+          <path d="M64 63q4-4 6 0M27 61l-7-4m86 3 10-8"/>
+        </g>
+        <path stroke="#fff" d="m34 62 6-7m59 15-5 6"/>
+      </g>
+      <path fill="#e86154" d="M7 130h63v12H7Z"/>
+      <rect x="10" y="116" width="67" height="14" rx="4" fill="#ffc04e"/>
+      <path d="M17 119v8m51-8v8"/>
+      <g transform="translate(66 66) scale(-.46 .46)" stroke-width="4">
+        <use href="#little-mouse"/><use href="#mouse-paw" x="31" y="106"/><use href="#mouse-paw" x="94" y="108"/>
+      </g>
+    </g>
+    <g id="grammar-c1-c2">
+      <use href="#cat-body" transform="translate(-12 9)"/>
+      <g transform="translate(124 14) scale(-.9 .9)">
+        <use href="#cat-head"/><use href="#cat-happy"/><use href="#cat-face"/><use href="#cat-laugh"/>
+        <use href="#cap" transform="translate(73 13) rotate(-9) scale(.89)"/>
+      </g>
+      <g transform="translate(71 74) scale(.52)" stroke-width="4">
+        <use href="#mouse-body"/><use href="#mouse-head"/><use href="#mouse-happy"/><use href="#mouse-face"/>
+        <use href="#cap" transform="translate(76 12) rotate(9)"/>
+      </g>
+      <use href="#paw" transform="translate(21 126) rotate(-18)"/>
+    </g>
+    <!-- Overprints behind the portraits, in a 220 × 124 frame. -->
+    <path id="glint" d="M0-9Q1-1 8 0 1 1 0 9-1 1-8 0-1-1 0-9Z"/>
+    <g id="toeic-print">
+      <path fill="#fff9e7" opacity=".32" d="M154 78 0 20V0h9ZM154 78 52 0h32ZM154 78 115 0h20ZM154 78 166 0h25ZM154 78 220 5v34ZM154 78 220 58v13ZM154 78 220 91v33ZM154 78l35 46h-23ZM154 78l-35 46H90ZM154 78 0 124v-19ZM154 78 0 76V56Z"/>
+      <g stroke="#1c2b40" stroke-width="1.6" fill="#ffdf5c">
+        <use href="#glint" x="88" y="22"/>
+        <use href="#glint" x="17" y="98"/>
+      </g>
+      <path d="M16 35 8 32l7-3-3-7 8 4 2-7 6 11" fill="#fff9e7" stroke="#1c2b40" stroke-width="1.6"/>
+    </g>
+    <!-- IELTS portraits share a circular frame and a gold emblem for each level. -->
+    <g id="chase-frame">
+      <circle cx="162" cy="76" r="83" fill="#fff6d8" opacity=".51"/>
+      <circle cx="162" cy="76" r="70" fill="currentColor" opacity=".23"/>
+      <circle cx="162" cy="76" r="55" fill="currentColor" opacity=".32"/>
+    </g>
+    <g id="cheese" stroke="#1c2b40" stroke-width="1.6">
+      <path fill="#ffbb28" d="m-12-2 14-8q8 2 10 9v9h-24Z"/>
+      <path fill="#fff179" d="m-12-2 14-8q8 2 10 9Z"/>
+      <g fill="#bc671b" stroke="none">
+        <circle cx="-7" cy="3" r="1.7"/><circle cy="5" r="1.4"/><circle cx="6" cy="2.8" r="2.2"/>
+        <ellipse cx="2" cy="-5.6" rx="2.3" ry="1.2"/>
+      </g>
+    </g>
+    <g id="ielts-sparkles">
+      <use href="#chase-frame"/>
+      <g fill="#ffdc53" stroke="#1c2b40" stroke-width="1.6">
+        <use href="#glint" x="81" y="21"/>
+        <use href="#glint" x="62" y="101"/>
+      </g>
+      <g fill="#fffbe9">
+        <use href="#glint" x="49" y="15"/>
+        <use href="#glint" x="15" y="94"/>
+        <use href="#glint" x="202" y="13"/>
+        <use href="#glint" transform="translate(36 107) scale(1.3)"/>
+      </g>
+    </g>
+    <g id="ielts-a1-print">
+      <use href="#ielts-sparkles"/>
+      <path d="M23 8h11l-9 11h8L15 33l5-12h-8Z" fill="#ffdc53" stroke="#1c2b40" stroke-width="1.7"/>
+    </g>
+    <g id="ielts-a2-print">
+      <use href="#ielts-sparkles"/>
+      <path d="M17 24V11l16-4v17c0 6-12 7-11 1 0-3 4-5 7-4v-7l-8 2v11c0 7-12 8-11 2q0-5 7-5Z" fill="#ffdc53" stroke="#1c2b40" stroke-width="1.7"/>
+    </g>
+    <g id="ielts-b1-print">
+      <use href="#ielts-sparkles"/>
+      <path d="M22 32Q6 29 16 13l3 6q7-5 5-14 10 5 8 15l4-3q4 15-14 15Z" fill="#ff6840" stroke="#1c2b40" stroke-width="1.8"/>
+      <path d="M24 31q-6-2-2-8l2 2 4-7q6 13-4 13Z" fill="#ffea66"/>
+    </g>
+    <g id="ielts-b2-print">
+      <use href="#ielts-sparkles"/>
+      <g transform="translate(23 20) rotate(-15)" stroke="#1c2b40">
+        <path d="m-13-3 6-7H7l6 7L0 11Z" fill="#ffdc53" stroke-width="1.7"/>
+        <path d="M-13-3h26M-5-3l5-7 5 7-5 14Z" fill="#fff6ba" stroke-width="1.2"/>
+      </g>
+    </g>
+    <g id="ielts-c1-c2-print">
+      <use href="#chase-frame"/>
+      <g fill="#ffdc53" stroke="#1c2b40" stroke-width="1.6">
+        <path d="m24 10 3 7 8 1-6 5 1 8-7-4-7 3 2-8-5-6 8 1Z"/>
+        <use href="#glint" x="80" y="28"/>
+        <use href="#glint" x="59" y="99"/>
+      </g>
+      <g fill="#fffbe9">
+        <use href="#glint" x="50" y="17"/>
+        <use href="#glint" x="14" y="85"/>
+        <use href="#glint" x="202" y="13"/>
+        <path d="M25 99q9 0 10-12 0 11 10 13-10 0-11 12-1-11-9-13Z"/>
+      </g>
+    </g>
+    <g id="grammar-print" stroke="currentColor" stroke-width="1.9" opacity=".84">
+      <path d="m13 30 3-13 8 10m-9-2 6-2m11-3q-8-4-6 4 3 4 6-4l2 5M72 14q11-5 20-2m-6-5 7 5-6 6M13 102q3 6 7 0t8 0 8 0"/>
+      <path d="m55 109 6 5 11-13"/>
+      <use href="#glint" x="204" y="15"/>
+    </g>
+  </defs>
+</svg>

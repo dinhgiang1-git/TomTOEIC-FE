@@ -1,5 +1,6 @@
 'use client';
 
+import { ExamIcon } from './ui/page-icons';
 import { StableContent } from './ui/stable-content';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -13,7 +14,8 @@ import { useProgress } from './progress-provider';
 import { ExamResultSummary } from './exam-result';
 import { ExamQuestionPanel } from './study/exam-question-panel';
 import { ExamQuestionPalette } from './study/exam-question-palette';
-import { adjacentExamGroup, orderedGroupQuestions } from '../lib/exam-navigation';
+import { adjacentExamGroup, orderedGroupQuestions, sharedListeningAudio } from '../lib/exam-navigation';
+import { SharedExamAudio } from './study/shared-exam-audio';
 import { ExamMaterial } from './study/exam-material';
 import { useServerDeadline } from './study/use-server-deadline';
 import { Button } from './ui/button';
@@ -63,19 +65,22 @@ function ExamRoom({ session, en, reload }: { session: ExamSession; en: boolean; 
   }
   const previousGroup = adjacentExamGroup(attempt.questions, index, -1);
   const nextGroup = adjacentExamGroup(attempt.questions, index, 1);
-  const material = group.passage || group.audioUrl || group.imageUrl || group.instructions;
+  const sharedAudio = sharedListeningAudio(attempt.groups);
+  const materialGroup = sharedAudio ? { ...group, audioUrl: null } : group;
+  const material = materialGroup.passage || materialGroup.audioUrl || materialGroup.imageUrl || materialGroup.instructions;
   return <div className="grid gap-4">
-    <header className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="m-0 text-page font-bold">{attempt.testTitle}</h1><p className="mb-0 mt-2 text-ui text-ink-muted">{t('Đã chọn', 'Answered')} {answered}/{attempt.questions.length} · {t('Đánh dấu', 'Flagged')} {state.answers.filter(item => item.flagged).length}</p></div><div className="inline-flex items-center gap-2 rounded-control border border-line bg-surface px-4 py-3 text-learning font-semibold tabular-nums" role="timer" aria-label={t('Thời gian còn lại', 'Time remaining')}><Clock3 size={18} aria-hidden="true" />{Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}</div></header>
+    <header className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="flex items-center gap-2.5 m-0 text-page font-bold"><ExamIcon /><span className="min-w-0 [overflow-wrap:anywhere]">{attempt.testTitle}</span></h1><p className="mb-0 mt-2 text-ui text-ink-muted">{t('Đã chọn', 'Answered')} {answered}/{attempt.questions.length} · {t('Đánh dấu', 'Flagged')} {state.answers.filter(item => item.flagged).length}</p></div><div className="inline-flex items-center gap-2 rounded-control border border-line bg-surface px-4 py-3 text-learning font-semibold tabular-nums" role="timer" aria-label={t('Thời gian còn lại', 'Time remaining')}><Clock3 size={18} aria-hidden="true" />{Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}</div></header>
     <ProgressBar value={answered} max={attempt.questions.length} aria-label={t('Câu đã chọn đáp án', 'Questions answered')} />
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_18rem]">
     <aside className="min-w-0 xl:sticky xl:top-4 xl:col-start-2 xl:row-start-1"><ExamQuestionPalette questions={attempt.questions} answers={state.answers} index={index} en={en} onNavigate={navigate} /></aside>
     <div className="grid min-w-0 gap-4 xl:col-start-1 xl:row-start-1">
-    {attempt.groups.some(item => item.audioUrl) && <label className="flex min-h-11 items-center gap-3 text-ui"><input type="checkbox" checked={autoAudio} disabled={blocked} onChange={event => setAutoAudio(event.target.checked)} className="h-5 w-5" />{t('Mô phỏng nghe: tự phát audio khi chuyển nhóm', 'Listening simulation: play audio when changing groups')}</label>}
+    {sharedAudio && <SharedExamAudio url={sharedAudio} en={en} disabled={blocked} />}
+    {!sharedAudio && attempt.groups.some(item => item.audioUrl) && <label className="flex min-h-11 items-center gap-3 text-ui"><input type="checkbox" checked={autoAudio} disabled={blocked} onChange={event => setAutoAudio(event.target.checked)} className="h-5 w-5" />{t('Mô phỏng nghe: tự phát audio khi chuyển nhóm', 'Listening simulation: play audio when changing groups')}</label>}
     <StableContent reserve="pending">
       <Card padding="lg" className="grid min-h-[32rem] content-start gap-5">
         <h2 className="m-0 text-learning font-semibold">Part {group.part} · {t('Câu', 'Questions')} {orderedGroupQuestions(group).map(item => item.questionNumber).join(' · ')}</h2>
         <div className={material ? 'grid min-w-0 items-start gap-5 lg:grid-cols-2' : 'min-w-0'}>
-          {material && <div className="min-w-0 lg:sticky lg:top-4"><ExamMaterial key={group.id} group={group} en={en} autoPlay={autoAudio} disabled={blocked} highlight={group.part >= 6} /></div>}
+          {material && <div className="min-w-0 lg:sticky lg:top-4"><ExamMaterial key={group.id} group={materialGroup} en={en} autoPlay={autoAudio} disabled={blocked} highlight={group.part >= 6} /></div>}
           <div className="grid min-w-0 gap-6">{orderedGroupQuestions(group).map(item => <ExamQuestionPanel key={item.id} question={item} part={group.part} answer={state.answers.find(saved => saved.questionId === item.id)} blocked={blocked} en={en} active={item.id === question.id} onFocus={() => setIndex(attempt.questions.findIndex(row => row.id === item.id))} onAnswer={(key, flagged, elapsed) => select(item.id, key, flagged, elapsed)} />)}</div>
         </div>
       </Card>

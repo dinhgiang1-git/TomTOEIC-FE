@@ -10,7 +10,7 @@ function load(file, privateFetch = () => { throw new Error('unexpected private r
   const exports = {};
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
     exports, AbortController, AbortSignal, URL, URLSearchParams, fetch: publicFetch,
-    require: name => { if (name === './answer-session') return load('answer-session.ts'); if (name === './auth') return { apiUrl: 'https://api.example.test', auth: { fetch: privateFetch } }; if (name === './vocabulary-api') return { ApiError }; throw new Error(`Unexpected dependency ${name}`); },
+    require: name => { if (['./learning-levels', './book-progress', './grammar-progress'].includes(name)) return load(name.slice(2) + '.ts'); if (name === './answer-session') return load('answer-session.ts'); if (name === './auth') return { apiUrl: 'https://api.example.test', auth: { fetch: privateFetch } }; if (name === './vocabulary-api') return { ApiError }; throw new Error(`Unexpected dependency ${name}`); },
   }, { filename });
   return exports;
 }
@@ -98,11 +98,19 @@ test('only availability uses public transport; answers and admin operations requ
   assert.equal(calls[1].private, true); assert.equal(calls[2].private, true); assert.match(calls[2].url, /part=2/);
 });
 
+test('roadmap hides legacy review tasks while keeping lessons', async () => {
+  const lesson = { taskType: 'VOCAB_UNIT', targetRef: '/tu-vung/a1/' };
+  const tasks = [lesson, { taskType: 'VOCAB_FSRS', targetRef: '/on-tap/' }, { targetRef: '/on-tap' }];
+  const client = load('assessment-api.ts', async () => ({ ok: true, json: async () => ({ tasks }) }));
+  const roadmap = await client.loadCurrentRoadmap(new AbortController().signal);
+  assert.deepEqual(roadmap.tasks, [lesson]);
+});
+
 test('roadmap links cannot escape the app or point to unrelated actions', () => {
   const { safeRoadmapHref } = load('assessment-api.ts');
   assert.equal(safeRoadmapHref('/tu-vung/a1/?unit=office'), '/tu-vung/a1/?unit=office');
   assert.equal(safeRoadmapHref('/ngu-phap/a1/?lesson=a1-lesson'), '/ngu-phap/a1/?lesson=a1-lesson');
-  for (const ref of ['https://evil.test', '//evil.test/x', '/admin', '/tai-khoan/', '/on-tap/../../admin', '/\\evil.test']) assert.equal(safeRoadmapHref(ref), null);
+  for (const ref of ['https://evil.test', '//evil.test/x', '/admin', '/tai-khoan/', '/on-tap/', '/on-tap/../../admin', '/\\evil.test']) assert.equal(safeRoadmapHref(ref), null);
 });
 
 function question() { return { sourceKey: 'synthetic_test_only', part: 5, skillTag: 'test_skill', difficulty: 0, prompt: 'Synthetic test fixture', options: ['A', 'B', 'C', 'D'].map(key => ({ key, text: key })), correctKey: 'A', explanationVi: 'Test only', active: false, mediaReviewed: false }; }
@@ -149,4 +157,72 @@ test('diagnostic selection never trusts client correctness or score fields', asy
   await session.save();
   assert.equal(JSON.stringify(saves[0].answers[0]), JSON.stringify({ questionId: 'Q1', selectedKey: 'A', durationMs: 1000 }));
   session.dispose();
+});
+
+test('learning path uses real book routes, collection-specific audio, validated progress and the shared advanced stage', () => {
+  const { buildCurriculum, suggestedStage } = load('roadmap-curriculum.ts');
+  const books = ['a1', 'a2', 'b1', 'b2', 'c1'].map(slug => ({ id: slug, slug: 'toeic-' + slug, wordCount: 20, topicCount: 2 }));
+  const collections = [{ code: 'TOEIC', books }, { code: 'IELTS', books: [{ ...books[0], slug: 'ielts-a1', wordCount: 11 }] }];
+  const audio = ['toeic-a1', 'ielts-a1', 'toeic-c1'].map(bookSlug => ({ bookSlug, segmentCount: 1 }));
+  const videos = [{ level: 'B1' }];
+  const path = buildCurriculum('TOEIC', collections, [{ slug: 'c1', lessonCount: 2 }], audio, videos);
+  assert.equal(path.length, 5);
+  assert.equal(path[4].slug, 'c1-c2');
+  assert.equal(path[4].rules.slug, 'c1');
+  assert.equal(path[4].audio.length, 1);
+  assert.equal(path[4].videos.length, 0);
+  assert.equal(path[2].videos.length, 1);
+  const ielts = buildCurriculum('IELTS', collections, undefined, audio);
+  assert.equal(ielts[0].book.wordCount, 11);
+  assert.equal(ielts[0].audio.length, 1);
+  assert.equal(ielts[1].book, undefined);
+  for (const [score, expected] of [[0,0],[349,0],[350,1],[550,2],[750,3],[900,4],[970,4]]) {
+    assert.equal(suggestedStage(path, score), path[expected]);
+  }
+  const totals = [{ bookId: 'a2', bookSlug: 'toeic-a2', wordCount: 20, topicCount: 2, knownCount: 4, completedTopicCount: 0, flaggedCount: 0 }];
+  assert.equal(suggestedStage(buildCurriculum('TOEIC', collections, [], [], [], totals)).slug, 'a2');
+  totals[0].wordCount++;
+  assert.equal(suggestedStage(buildCurriculum('TOEIC', collections, [], [], [], totals)).slug, 'a1');
+  assert.equal(suggestedStage(buildCurriculum('IELTS')), undefined);
+});
+
+test('study sessions keep syllabus order, include each open lesson once and match audio by unit identity', () => {
+  const { studySessions } = load('roadmap-curriculum.ts');
+  const units = [2,1,3].map(position => ({ id: String(position), position, wordCount: 8 }));
+  const rules = [5,2,3,4,1,6].map(position => ({ position, available: position !== 3 }));
+  const sessions = studySessions(units, rules, [{ id: '2' }], [{ unitId: '2', knownCount: 9, wordCount: 8 }]);
+  assert.equal(sessions.map(s => s.unit.id).join(), '1,2,3');
+  assert.equal(sessions.flatMap(s => s.lessons.map(l => l.position)).join(), '1,2,4,5,6');
+  assert.equal(sessions[1].audio.id, '2');
+  assert.equal(sessions[1].known, undefined);
+  assert.equal(sessions[0].audio, undefined);
+  assert.equal(studySessions([], rules, []).length, 0);
+});
+
+test('listening counts fetch every page and reject stalled catalogues', async () => {
+  const { collectPages } = load('roadmap-curriculum.ts');
+  const data = await collectPages(async page => ({ page, items: [{ id: String(page) }], total: 3 }));
+  assert.equal(data.length, 3);
+  await assert.rejects(collectPages(async page => ({ page, items: [{ id: 'same' }], total: 2 })), /Incomplete/);
+});
+
+test('only current Premium entitlements open paid sessions, without restricting free stages', () => {
+  const { sessionAccess } = load('roadmap-curriculum.ts');
+  const now = Date.parse('2026-12-15T00:00:00Z');
+  const future = '2026-12-16T00:00:00Z';
+  const paid = { book: { premium: true } };
+  const free = { book: { premium: false }, rules: { premium: false } };
+  const guest = { entitlement: null, loading: false, error: false };
+  assert.equal(sessionAccess(free, guest, now), 'free');
+  assert.equal(sessionAccess(free, { ...guest, error: true }, now), 'free');
+  assert.equal(sessionAccess(paid, guest, now), 'locked');
+  assert.equal(sessionAccess({ ...free, rules: { premium: true } }, guest, now), 'locked');
+  assert.equal(sessionAccess(paid, { ...guest, entitlement: { tier: 'FREE' } }, now), 'locked');
+  for (const tier of ['PRO', 'INTENSIVE']) {
+    const active = { ...guest, entitlement: { tier, activeUntil: future } };
+    assert.equal(sessionAccess(paid, active, now), 'premium');
+    assert.equal(sessionAccess(paid, active, Date.parse(future)), 'locked');
+    assert.equal(sessionAccess(paid, { ...active, loading: true }, now), 'checking');
+    assert.equal(sessionAccess(paid, { ...active, error: true }, now), 'error');
+  }
 });

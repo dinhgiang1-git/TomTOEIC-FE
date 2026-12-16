@@ -1,7 +1,6 @@
 'use client';
 
 import { apiUrl, auth } from './auth';
-import { notifyReviewsChanged } from './review-events';
 import { notifyVocabularyProgressChanged } from './vocabulary-progress-events';
 import type { Word } from './content';
 
@@ -32,7 +31,7 @@ export async function vocabularyRequest<T>(path: string, options: { private?: bo
     throw new ApiError(response.status, problem?.detail || `Không tải được dữ liệu (${response.status}).`);
   }
   const result = response.status === 204 ? undefined as T : await response.json() as T;
-  if (options.private && options.method === 'PUT' && /^\/me\/units\/[^/]+\/words\/[^/]+\/state$/.test(path)) { notifyReviewsChanged(); notifyVocabularyProgressChanged(); }
+  if (options.private && options.method === 'PUT' && /^\/me\/units\/[^/]+\/words\/[^/]+\/state$/.test(path)) { notifyVocabularyProgressChanged(); }
   return result;
 }
 

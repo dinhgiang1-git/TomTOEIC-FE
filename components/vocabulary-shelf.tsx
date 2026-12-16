@@ -48,7 +48,7 @@ export function VocabularyShelf({ heading: Heading = 'h3' }: { heading?: 'h2' | 
     const id = `bo-${collection.code.toLowerCase()}`;
     return <section className="@container scroll-mt-[calc(var(--topbar-height)+0.75rem)] [&+&]:mt-[clamp(1.4rem,2.5vw,2rem)]" key={collection.id} id={id} aria-labelledby={`${id}-title`}>
       <Heading className={shelfHeadingClass} id={`${id}-title`}><span className={shelfPillClass}><UiText id="series" values={{ name }} /></span><span className="shelf-dash" aria-hidden="true"/></Heading>
-      <StudyBookGrid books={collection.books.map((book,index) => {
+      <StudyBookGrid variant={name === 'IELTS' ? 'ielts' : 'toeic'} books={collection.books.map((book,index) => {
         const levelSlug = book.level.trim().toLowerCase().replace(/^c1(?:[–-]c2)?$/, 'c1-c2').replace('–', '-');
         const levelLabel = levelSlug === 'c1-c2' ? 'C1–C2' : book.level;
         return {

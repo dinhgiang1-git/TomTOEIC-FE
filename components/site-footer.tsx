@@ -21,7 +21,6 @@ export function SiteFooter() {
     {
       title: ui('practice'),
       links: [
-        { href: '/on-tap/', label: preferences.language === 'en' ? 'Review' : 'Ôn tập' },
         { href: '/luyen-nghe/', label: t.listening },
         { href: '/thi-thu/', label: preferences.language === 'en' ? 'Practice tests' : 'Thi thử' },
         { href: '/luyen-viet/', label: preferences.language === 'en' ? 'Writing practice' : 'Luyện viết' },

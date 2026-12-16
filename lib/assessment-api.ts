@@ -29,7 +29,11 @@ export const loadDiagnostic = (id: string, signal: AbortSignal) => assessmentReq
 export const startDiagnostic = (goal: DiagnosticGoal & { requestId: string }, signal: AbortSignal) => assessmentRequest<DiagnosticAttempt>(base + '/start', signal, 'POST', goal);
 export const saveDiagnosticAnswers = (id: string, input: AnswerMutation, signal: AbortSignal) => assessmentRequest<DiagnosticAttempt>(`${base}/${encodeURIComponent(id)}/answers`, signal, 'PUT', input);
 export const submitDiagnostic = (id: string, input: AnswerMutation, signal: AbortSignal) => assessmentRequest<DiagnosticResult>(`${base}/${encodeURIComponent(id)}/submit`, signal, 'POST', input);
-export const loadCurrentRoadmap = (signal: AbortSignal) => assessmentRequest<CurrentRoadmap>('/api/roadmap/current', signal);
+export async function loadCurrentRoadmap(signal: AbortSignal) {
+  const data = await assessmentRequest<CurrentRoadmap>('/api/roadmap/current', signal);
+  // Older servers can still return retired review tasks during rollout.
+  return { ...data, tasks: data.tasks.filter(task => task.taskType !== 'VOCAB_FSRS' && !/^\/on-tap(?:[/?#]|$)/.test(task.targetRef)) };
+}
 export const completeRoadmapTask = (id: string, signal: AbortSignal) => assessmentRequest<DailyTask>(`/api/roadmap/tasks/${encodeURIComponent(id)}/complete`, signal, 'POST');
 export function adminQuestionsPath(page = 0, part?: number, q = '') { const query = new URLSearchParams({ page: String(page), size: '20' }); if (part) query.set('part', String(part)); if (q.trim()) query.set('q', q.trim()); return '/api/admin/assessment/questions?' + query; }
 export const loadAdminQuestions = (signal: AbortSignal, page = 0, part?: number, q = '') => assessmentRequest<ApiPage<AdminQuestion>>(adminQuestionsPath(page, part, q), signal);
@@ -39,5 +43,5 @@ export const archiveAdminQuestion = (id: string, signal: AbortSignal) => assessm
 export const importAdminQuestions = (questions: QuestionDraft[], signal: AbortSignal) => assessmentRequest<{ inserted: number; updated: number; unchanged: number; total: number }>('/api/admin/assessment/questions/import', signal, 'POST', { questions });
 export function safeRoadmapHref(ref: string) {
   if (!ref.startsWith('/') || ref.startsWith('//') || ref.includes('\\')) return null;
-  try { const url = new URL(ref, 'https://tomtoeic.invalid'); if (url.origin !== 'https://tomtoeic.invalid' || !['/on-tap', '/tu-vung', '/ngu-phap', '/luyen-nghe', '/thi-thu'].some(prefix => url.pathname === prefix || url.pathname.startsWith(prefix + '/'))) return null; return url.pathname + url.search; } catch { return null; }
+  try { const url = new URL(ref, 'https://tomtoeic.invalid'); if (url.origin !== 'https://tomtoeic.invalid' || !['/tu-vung', '/ngu-phap', '/luyen-nghe', '/thi-thu'].some(prefix => url.pathname === prefix || url.pathname.startsWith(prefix + '/'))) return null; return url.pathname + url.search; } catch { return null; }
 }

@@ -1,7 +1,7 @@
 @layer components {
 .ui-button{border-style:solid;border-width:1.5px;box-shadow:var(--app-shadow-control)}
 .ui-card-flat{border:1px solid color-mix(in srgb,var(--app-edge) 20%,transparent);box-shadow:none}
-.ui-card-default{border:1.5px solid color-mix(in srgb,var(--app-edge) 75%,transparent);box-shadow:var(--app-shadow-control)}
+.ui-card-default{border:2px solid color-mix(in srgb,var(--app-edge) 85%,transparent);box-shadow:var(--app-shadow-control)}
 .ui-card-signature{border:2px solid var(--app-edge);box-shadow:var(--app-shadow-card)}
 
 /* Chrome density: learning/reading controls use explicit feature roles instead. */
@@ -12,8 +12,8 @@
 .ui-button>svg{width:var(--control-icon,16px);height:var(--control-icon,16px);flex-shrink:0}.ui-button-secondary{box-shadow:var(--app-shadow-secondary)}
 .ui-icon-button{min-width:var(--control-h);width:var(--control-h);padding:0;flex-shrink:0}.ui-icon-button.ctrl-size-xs{--control-icon:15px}.ui-icon-button.ctrl-size-sm{--control-icon:16px}.ui-icon-button.ctrl-size-md{--control-icon:18px}
 .ui-dialog-close{min-width:var(--ctrl-h-sm);min-height:var(--ctrl-h-sm)}
-.ui-input{width:100%;min-width:0;border:1.5px solid color-mix(in srgb,var(--app-edge) 35%,transparent);border-radius:var(--app-radius-control);background:var(--app-surface);color:var(--app-ink);line-height:1.35;padding:4px 12px}
-.ctrl-field-sm{min-height:var(--ctrl-h-sm);font-size:.84375rem}.ctrl-field-md{min-height:var(--ctrl-h-md);font-size:var(--app-text-ui)}.ui-input:focus-visible{border-color:var(--app-link)}
+.ui-input{width:100%;min-width:0;border:2px solid color-mix(in srgb,var(--app-edge) 35%,transparent);border-radius:var(--app-radius-control);background:var(--app-surface);color:var(--app-ink);line-height:1.35;padding:4px 12px}
+.ctrl-field-sm{min-height:var(--ctrl-h-sm);font-size:.84375rem}.ctrl-field-md{min-height:var(--ctrl-h-md);font-size:var(--app-text-ui)}.ui-input:focus-visible{outline:none;border-color:var(--app-edge);box-shadow:0 0 0 3px color-mix(in srgb,var(--app-edge) 10%,transparent)}
 .ui-segmented{--segment-h:var(--segment-h-sm);position:relative;isolation:isolate;display:inline-grid;min-height:var(--segment-h);max-width:100%;padding:3px;gap:0;border:1px solid color-mix(in srgb,var(--app-edge) 22%,transparent);border-radius:9px;background:color-mix(in srgb,var(--app-surface-muted) 85%,transparent);overflow-x:auto;scrollbar-width:thin}
 .ui-segmented[data-size=md]{--segment-h:var(--segment-h-md)}.ui-segmented[data-layout=auto]{grid-auto-flow:column;grid-auto-columns:max-content}
 .ui-segment-button{position:relative;z-index:1;display:inline-flex;min-width:0;min-height:calc(var(--segment-h) - 8px);align-items:center;justify-content:center;gap:6px;padding:0 14px;border:0;border-radius:6px;background:transparent;font-family:inherit;font-size:.84375rem;font-weight:600;line-height:1.35;cursor:pointer;transition:color 180ms}

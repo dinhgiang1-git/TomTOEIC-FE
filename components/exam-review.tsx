@@ -1,5 +1,6 @@
 'use client';
 
+import { ReviewIcon } from './ui/page-icons';
 import { StableContent } from './ui/stable-content';
 
 import { Lightbulb, Sparkles } from 'lucide-react';
@@ -28,7 +29,7 @@ export function ExamReview() {
   const login = useAuthModal();
   return (
     <PageContainer className="grid gap-5 py-4">
-      <h1 className="m-0 text-page font-bold">{en ? 'Review your test' : 'Xem lại bài làm'}</h1>
+      <h1 className="flex items-center gap-2.5 m-0 text-page font-bold"><ReviewIcon /><span className="min-w-0 [overflow-wrap:anywhere]">{en ? 'Review your test' : 'Xem lại bài làm'}</span></h1>
       {!ready ? (
         <PanelSkeleton label={en ? 'Loading account…' : 'Đang tải tài khoản…'} />
       ) : !user ? (

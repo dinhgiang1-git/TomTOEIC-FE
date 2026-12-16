@@ -1,4 +1,4 @@
-import { Layers } from 'lucide-react';
+import { CardsIcon } from '../../../components/ui/page-icons';
 import { CatalogHeader } from '../../../components/ui/catalog-header';
 import { PageContainer } from '../../../components/ui/page-container';
 import { UiText } from '../../../components/ui-text';
@@ -10,7 +10,7 @@ export default function VocabularySetsPage() {
       <CatalogHeader
         title={<UiText id="vocabularySetsTitle" />}
         description={<UiText id="vocabularyIntro" />}
-        icon={<Layers className="size-8 shrink-0 text-ink" aria-hidden="true" />}
+        icon={<CardsIcon />}
       />
       <VocabularyShelf heading="h2" />
     </PageContainer>

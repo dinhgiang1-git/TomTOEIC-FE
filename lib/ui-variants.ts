@@ -76,11 +76,11 @@ export const dialogTones: Record<DialogTone, string> = {
 export type LevelCode = 'a1' | 'a2' | 'b1' | 'b2' | 'c1-c2';
 
 export const levelBookVars: Record<LevelCode, string> = {
-  a1: '[--cover-paper:#d8e6ff] [--cover-ink:#233c69]',
-  a2: '[--cover-paper:#d4eee4] [--cover-ink:#244b43]',
-  b1: '[--cover-paper:#f6e4b8] [--cover-ink:#60441e]',
-  b2: '[--cover-paper:#f4dce4] [--cover-ink:#71394c]',
-  'c1-c2': '[--cover-paper:#e7dff4] [--cover-ink:#4c3a68]',
+  a1: '[--cover-paper:#87baff] [--cover-ink:#224987]',
+  a2: '[--cover-paper:#73dabc] [--cover-ink:#17534c]',
+  b1: '[--cover-paper:#ffca54] [--cover-ink:#754313]',
+  b2: '[--cover-paper:#ff9fa8] [--cover-ink:#8a334c]',
+  'c1-c2': '[--cover-paper:#ba9cf6] [--cover-ink:#503781]',
 };
 
 export type AnswerOptionState = 'correct' | 'missed' | 'incorrect';

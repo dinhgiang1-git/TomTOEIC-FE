@@ -268,7 +268,7 @@ export function AuthForm({ onSuccess }: { onSuccess: () => void }) {
               id={`${id}-password`}
               required
               type="password"
-              minLength={register ? 8 : 1}
+              minLength={register ? 4 : 1}
               maxLength={72}
               autoComplete={register ? 'new-password' : 'current-password'}
               placeholder={t.password}

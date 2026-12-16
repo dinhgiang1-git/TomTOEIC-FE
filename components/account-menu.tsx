@@ -2,25 +2,29 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { Crown, LayoutDashboard, LogOut, UserRound } from 'lucide-react';
+import { Sparkles, LayoutDashboard, LogOut, UserRound } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { auth, type AuthUser } from '../lib/auth';
-import type { BillingTier } from '../lib/billing-api';
+import { tierLabel, type BillingTier } from '../lib/billing-api';
 import { usePreferences } from './preferences-provider';
 import { useEntitlement } from './use-entitlement';
-import { Badge } from './ui/badge';
+import { RankFrame } from './rank-frame';
+import { RoleBadge, roleLabel } from './role-badge';
+import { MembershipBadge } from './membership-badge';
+import styles from './membership.module.css';
+import premium from './premium-frame.module.css';
 import { Button } from './ui/button';
 
-function Avatar({ user }: { user: AuthUser }) {
+function Avatar({ user, rank }: { user: AuthUser; rank?: number }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const url = user.avatarUrl && user.avatarUrl !== failedUrl ? user.avatarUrl : '/brand/tom-toeic-avatar-stylized.webp';
   return (
-    <span className="grid h-[34px] w-[34px] flex-none place-items-center overflow-hidden rounded-full border-[1.5px] border-ink bg-[#dce7ee]">
+    <span className={styles.avatar}>
       <Image
         src={url}
         alt=""
-        width={34}
-        height={34}
+        width={44}
+        height={44}
         unoptimized
         referrerPolicy="no-referrer"
         className="block h-full w-full object-cover"
@@ -28,37 +32,22 @@ function Avatar({ user }: { user: AuthUser }) {
           if (user.avatarUrl) setFailedUrl(user.avatarUrl);
         }}
       />
+      <RankFrame rank={rank}/>
     </span>
   );
 }
 
-function TierPill({ tier }: { tier?: BillingTier }) {
-  if (!tier || tier === 'FREE') return null;
-  return (
-    <Badge tone={tier === 'INTENSIVE' ? 'success' : 'accent'} size="sm" className="shrink-0">
-      <Crown size={12} aria-hidden="true" />
-      {tier}
-    </Badge>
-  );
-}
-
-function Identity({ user, tier }: { user: AuthUser; tier?: BillingTier }) {
-  return (
-    <>
-      <Avatar user={user} />
-      <span className="flex min-w-0 flex-1 flex-col leading-[1.3]">
-        <span className="flex min-w-0 items-center gap-1.5">
-          <strong className="min-w-0 truncate text-[0.84375rem] font-bold" title={user.displayName}>
-            {user.displayName}
-          </strong>
-          <TierPill tier={tier} />
-        </span>
-        <small className="mt-0.5 block overflow-hidden text-ellipsis whitespace-nowrap text-[0.71875rem] font-normal text-ink-muted" title={user.email}>
-          {user.email}
-        </small>
-      </span>
-    </>
-  );
+function Identity({ user, rank, tier, en, detail = false }: {
+  user: AuthUser; rank?: number; tier?: BillingTier; en: boolean; detail?: boolean;
+}) {
+  return <>
+    <Avatar user={user} rank={rank}/>
+    <span className={styles.identity}>
+      <strong title={user.displayName}>{user.displayName}</strong>
+      {detail && <small>{user.email}</small>}
+      {user.role !== "USER" ? <RoleBadge role={user.role} en={en}/> : tier && <MembershipBadge tier={tier} en={en}/>}
+    </span>
+  </>;
 }
 
 const labels = {
@@ -66,7 +55,7 @@ const labels = {
   en: { logout: 'Sign out', working: 'Signing out…', error: 'Could not sign out. Please try again.', menu: 'Account menu' },
 };
 
-export function AccountMenu({ user, onNavigate }: { user: AuthUser; onNavigate?: () => void }) {
+export function AccountMenu({ user, rank, onNavigate }: { user: AuthUser; rank?: number; onNavigate?: () => void }) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -75,7 +64,8 @@ export function AccountMenu({ user, onNavigate }: { user: AuthUser; onNavigate?:
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const { t, preferences } = usePreferences();
-  const entitlement = useEntitlement(user.id);
+  const entitlement = useEntitlement(user.role === "USER" ? user.id : null);
+  const en = preferences.language === 'en';
   const text = labels[preferences.language];
 
   const updatePosition = useCallback(() => {
@@ -95,8 +85,9 @@ export function AccountMenu({ user, onNavigate }: { user: AuthUser; onNavigate?:
   useEffect(() => {
     if (!open) return;
     window.addEventListener('resize', updatePosition);
+    updatePosition();
     return () => window.removeEventListener('resize', updatePosition);
-  }, [open, updatePosition]);
+  }, [open, updatePosition, entitlement?.tier]);
 
   function close() {
     panel.current?.hidePopover();
@@ -146,9 +137,11 @@ export function AccountMenu({ user, onNavigate }: { user: AuthUser; onNavigate?:
         popoverTarget={id}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`${text.menu}: ${user.displayName}`}
+        aria-label={`${text.menu}: ${user.displayName}${user.role !== "USER" ? ", " + roleLabel(user.role, en) : entitlement ? ", " + tierLabel(entitlement.tier, en) : ""}${rank ? (en ? ", Points rank " : ", Hạng điểm ") + rank : ""}`}
         onClick={updatePosition}
-        className="account-trigger min-h-[var(--account-h)] w-full justify-start gap-2.5 px-2.5 py-1.5 text-left"
+        data-role={user.role}
+        data-tier={entitlement?.tier}
+        className={`account-trigger ${styles.trigger} ${entitlement?.tier === 'INTENSIVE' ? premium.frame : ''}`}
         onKeyDown={event => {
           if (event.key !== 'ArrowDown') return;
           event.preventDefault();
@@ -157,7 +150,13 @@ export function AccountMenu({ user, onNavigate }: { user: AuthUser; onNavigate?:
           requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus());
         }}
       >
-        <Identity user={user} tier={entitlement?.tier} />
+        <span aria-hidden="true" className={styles.rimLight} />
+        <Identity user={user} rank={rank} tier={entitlement?.tier} en={en} />
+        {(user.role === 'OWNER' || entitlement?.tier === 'INTENSIVE') && (
+          <span className={styles.sky} aria-hidden="true">
+            <span/><span/><span/><span/><span/>
+          </span>
+        )}
       </Button>
 
       <div
@@ -174,11 +173,11 @@ export function AccountMenu({ user, onNavigate }: { user: AuthUser; onNavigate?:
         }}
         className="fixed inset-auto m-0 max-h-[calc(100dvh-24px)] w-[min(17rem,calc(100vw-24px))] overflow-y-auto overscroll-contain rounded-control border-2 border-edge bg-surface p-0 font-ui text-ui leading-[1.45] text-ink shadow-card"
       >
-        <div className="flex items-center gap-2.5 border-b border-line px-3 py-3">
-          <Identity user={user} tier={entitlement?.tier} />
+        <div className={styles.detail}>
+          <Identity user={user} rank={rank} tier={entitlement?.tier} en={en} detail />
         </div>
         <div className="py-[0.3rem]">
-          {user.role === 'ADMIN' && (
+          {user.role !== 'USER' && (
             <Link role="menuitem" href="/admin/" onClick={navigate} className={menuItemClass}>
               <LayoutDashboard size={16} aria-hidden="true" className="flex-none" />
               Dashboard
@@ -187,6 +186,10 @@ export function AccountMenu({ user, onNavigate }: { user: AuthUser; onNavigate?:
           <Link role="menuitem" href="/tai-khoan/" onClick={navigate} className={menuItemClass}>
             <UserRound size={16} aria-hidden="true" className="flex-none" />
             {t.account}
+          </Link>
+          <Link role="menuitem" href="/nang-cap/" onClick={navigate} className={menuItemClass}>
+            <Sparkles size={16} aria-hidden="true" className="flex-none" />
+            {en ? 'Membership plans' : 'Các gói thành viên'}
           </Link>
         </div>
         <button

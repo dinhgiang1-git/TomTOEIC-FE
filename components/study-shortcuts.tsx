@@ -51,15 +51,11 @@ export function StudyShortcuts({ onOpen, mode = 'flash' }: { onOpen: () => void;
       [label('Khó · Gõ: xuống dòng', 'Hard · Type: new line'), ['Shift', '+', 'Enter']],
       [label('Câu tiếp sau khi chấm', 'Next sentence after grading'), ['Space', 'Enter']],
     ] },
-    { modes: ['match'], title: label('Ghép từ', 'Matching'), rows: [
-      [label('Di chuyển giữa các mảnh từ và nghĩa', 'Move between word and meaning pieces'), ['Tab']],
-      [label('Chọn từ, sau đó chọn nghĩa tương ứng', 'Select a word, then its matching meaning'), ['Space', 'Enter']],
-    ] },
   ];
   function renderGroup(group: ShortcutGroup) {
     return <section key={group.title}>
       <h3 className="m-0 mb-1.5 text-caption font-bold uppercase tracking-wide text-ink-muted">{group.title}</h3>
-      <dl className="m-0 overflow-hidden rounded-control border border-edge bg-surface/40">
+      <dl className="m-0 overflow-hidden rounded-control border-2 border-edge bg-surface/40">
         {group.rows.map(([description, keys]) => <div key={description} className="flex items-center justify-between gap-3 border-t border-edge px-3 py-2 first:border-t-0">
           <dt className="min-w-0">{description}</dt><dd className="m-0 flex shrink-0 items-center gap-1">
             {keys.map((key, index) => key === '…' || key === '+' ? <span key={index} className="text-xs text-ink-muted">{key}</span> : <kbd key={index} className="rounded-[0.3rem] border border-edge bg-surface px-2 py-0.5 font-mono text-xs font-bold shadow-[1px_2px_0_var(--app-edge)]">{key}</kbd>)}

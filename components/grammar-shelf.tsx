@@ -47,7 +47,8 @@ export function GrammarShelf({ heading: Heading = 'h3' }: { heading?: 'h2' | 'h3
         </span>
         <span className="shelf-dash" aria-hidden="true"/>
       </Heading>
-      {!resource.data ? <ApiFeedback error={resource.error} retry={resource.retry} loading={<ListSkeleton kind="books" count={2} />} /> : resource.data.length ? <StudyBookGrid
+      {!resource.data ? <ApiFeedback error={resource.error} retry={resource.retry} loading={<ListSkeleton kind="books" />} /> : resource.data.length ? <StudyBookGrid
+        variant="grammar"
         books={resource.data.map((book,index) => {
           const levelSlug = book.level.trim().toLowerCase().replace(/^c1(?:[–-]c2)?$/, 'c1-c2').replace('–', '-');
           const levelLabel = levelSlug === 'c1-c2' ? 'C1–C2' : book.level;

@@ -2,7 +2,7 @@
 
 import { resolveApiOrigin } from './api-origin';
 
-export type AuthUser = { id: string; email: string; displayName: string; avatarUrl?: string | null; role: 'USER' | 'ADMIN' };
+export type AuthUser = { id: string; email: string; displayName: string; avatarUrl?: string | null; role: 'USER' | 'ADMIN' | 'OWNER' | 'EDITOR' | 'SUPPORT' };
 export type AdminOverview = {
   accounts: { total: number; newThisWeek: number; google: number; deactivated: number };
   signedIn: number;
@@ -86,9 +86,9 @@ export const auth = {
     if (!res.ok) throw new Error('Chưa tải được tài khoản.');
     return await res.json() as AuthUser;
   },
-  async adminOverview(signal: AbortSignal): Promise<AdminOverview | null> {
+  async adminOverview(signal: AbortSignal, page = 0): Promise<AdminOverview | null> {
     if (!accessToken && !await auth.refresh()) return null;
-    const load = () => fetch(`${apiUrl}/api/admin/overview`, {
+    const load = () => fetch(`${apiUrl}/api/admin/overview?page=${page}`, {
       headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store', signal,
     });
     let res = await load();

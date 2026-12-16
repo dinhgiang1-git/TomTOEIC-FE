@@ -17,7 +17,15 @@ export type AdminExam = ExamDraft & { id: string; version: number; contentVersio
 export const loadExamCatalog = (signal: AbortSignal) => assessmentRequest<{ items: ExamSummary[] }>('/api/exams', signal);
 export const loadExamHistory = (signal: AbortSignal) => assessmentRequest<{ items: ExamHistory[] }>('/api/exams/history', signal);
 export const loadCurrentExam = (slug: string, signal: AbortSignal) => assessmentRequest<{ attempt: ExamAttempt | null }>('/api/exams/current?slug=' + encodeURIComponent(slug), signal);
-export const startExam = (slug: string, requestId: string, signal: AbortSignal) => assessmentRequest<ExamAttempt>(`/api/exams/${encodeURIComponent(slug)}/attempts`, signal, 'POST', { requestId });
+export type ExamStartOptions = { parts?: number[]; durationMinutes?: number; newAttempt?: boolean };
+export type ExamSetup = {
+  slug: string; title: string; durationMinutes: number; questionCount: number; locked: boolean;
+  totalAttemptCount: number; parts: { part: number; questionCount: number }[];
+  currentAttempt: { id: string; answeredCount: number; questionCount: number } | null;
+};
+export const loadExamSetup = (slug: string, signal: AbortSignal) => assessmentRequest<ExamSetup>(
+  '/api/exams/' + encodeURIComponent(slug) + '/setup', signal);
+export const startExam = (slug: string, requestId: string, signal: AbortSignal, options: ExamStartOptions = {}) => assessmentRequest<ExamAttempt>(`/api/exams/${encodeURIComponent(slug)}/attempts`, signal, 'POST', { requestId, ...options });
 export const loadExamAttempt = (id: string, signal: AbortSignal) => assessmentRequest<ExamAttempt>(`/api/exams/attempts/${encodeURIComponent(id)}`, signal);
 export const saveExamAnswers = (id: string, input: SessionMutation, signal: AbortSignal) => assessmentRequest<ExamAttempt>(`/api/exams/attempts/${encodeURIComponent(id)}/answers`, signal, 'PUT', input);
 export const submitExam = (id: string, input: SessionMutation, signal: AbortSignal) => assessmentRequest<ExamResult>(`/api/exams/attempts/${encodeURIComponent(id)}/submit`, signal, 'POST', input);

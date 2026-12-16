@@ -1,5 +1,12 @@
-import { FsrsReview } from '../../components/fsrs-review';
+'use client';
 
-export default function ReviewPage() {
-  return <FsrsReview />;
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+
+export default function LegacyReviewPage() {
+  const router = useRouter();
+  useEffect(() => {
+    router.replace('/lo-trinh/');
+  }, [router]);
+  return null;
 }

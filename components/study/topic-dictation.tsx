@@ -382,7 +382,7 @@ export function DictationRound({
       {pointsError && <div role="alert" className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-warning/10 p-3 text-ui"><span>{vocabularySaveErrorMessage(saveError, en)}</span><Button size="sm" disabled={checking} onClick={() => pending.current && void syncCheck(pending.current)}>{label('Thử lưu lại', 'Retry saving')}</Button></div>}
 
       <div className="dictation-audio-hero flex flex-col items-center">
-        <div className="dictation-audio-console inline-flex flex-wrap items-center justify-center gap-2 rounded-full border-[1.5px] border-edge/28 bg-surface/95 p-1.5 shadow-[2px_3px_0_color-mix(in_srgb,var(--nh-shadow-color)_14%,transparent)] dark:border-edge/35 dark:bg-surface/90">
+        <div className="dictation-audio-console inline-flex flex-wrap items-center justify-center gap-2 rounded-full border-2 border-edge/28 bg-surface/95 p-1.5 shadow-[2px_3px_0_color-mix(in_srgb,var(--nh-shadow-color)_14%,transparent)] dark:border-edge/35 dark:bg-surface/90">
           <SpeakButton
             shortcut={active}
             shortcutKey="r"
@@ -419,7 +419,7 @@ export function DictationRound({
 
       <div className="mt-4 flex flex-1 flex-col justify-center gap-4">
         <div
-          className="dictation-sheet relative overflow-hidden rounded-xl border-[1.5px] border-edge/32 bg-surface text-start shadow-[2px_3px_0_color-mix(in_srgb,var(--nh-shadow-color)_14%,transparent)] dark:border-edge/40"
+          className="dictation-sheet relative overflow-hidden rounded-xl border-2 border-edge/32 bg-surface text-start shadow-[2px_3px_0_color-mix(in_srgb,var(--nh-shadow-color)_14%,transparent)] dark:border-edge/40"
           data-state={result === true ? 'correct' : result === false ? 'incorrect' : selected.length > 0 ? 'active' : 'idle'}
         >
           <div className="dictation-sheet-header flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-edge/12 bg-surface-muted/45 px-4 py-2 dark:bg-surface-muted/35">
@@ -527,7 +527,7 @@ export function DictationRound({
                     key={pieceIdx}
                     type="button"
                     disabled={locked}
-                    className="dictation-chip-in dictation-selected-chip group relative inline-flex min-h-10 max-w-full cursor-pointer items-center gap-1 rounded-lg border-[1.5px] border-link/55 bg-accent/65 px-3.5 py-1.5 text-[1rem] font-semibold break-words text-ink transition-[transform,border-color,background-color] hover:-translate-y-0.5 hover:border-link hover:bg-accent/85 motion-reduce:transform-none motion-reduce:transition-none"
+                    className="dictation-chip-in dictation-selected-chip group relative inline-flex min-h-10 max-w-full cursor-pointer items-center gap-1 rounded-lg border-2 border-link/55 bg-accent/65 px-3.5 py-1.5 text-[1rem] font-semibold break-words text-ink transition-[transform,border-color,background-color] hover:-translate-y-0.5 hover:border-link hover:bg-accent/85 motion-reduce:transform-none motion-reduce:transition-none"
                     aria-label={`${label('Bỏ mảnh', 'Remove word')} ${pieces[pieceIdx]}`}
                     onClick={() => setSelected(current => current.filter(index => index !== pieceIdx))}
                   >
@@ -567,7 +567,7 @@ export function DictationRound({
                   aria-label={shortcutIndex >= 0 && shortcutIndex < 9 ? `${shortcutIndex + 1}. ${pieces[pieceIdx]}` : pieces[pieceIdx]}
                   onClick={() => pick(pieceIdx)}
                   className={cx(
-                    'dictation-word-chip relative inline-flex min-h-10 max-w-full cursor-pointer items-center justify-center rounded-lg border-[1.5px] border-edge/38 bg-surface px-3.5 py-2 text-[1rem] font-semibold break-words text-ink motion-reduce:transform-none motion-reduce:transition-none',
+                    'dictation-word-chip relative inline-flex min-h-10 max-w-full cursor-pointer items-center justify-center rounded-lg border-2 border-edge/38 bg-surface px-3.5 py-2 text-[1rem] font-semibold break-words text-ink motion-reduce:transform-none motion-reduce:transition-none',
                     used && 'dictation-word-ghost',
                   )}
                 >
@@ -600,7 +600,7 @@ export function DictationRound({
               value={input}
               disabled={result !== null || blocked}
               onChange={event => setInput(event.target.value)}
-              className="min-h-12 w-full min-w-0 rounded-xl border-[1.5px] border-edge/42 bg-surface px-4 py-2.5 font-ui text-[1.05rem] font-medium text-ink shadow-[inset_0_1px_2px_rgba(40,35,43,0.06)] placeholder:text-ink-muted/70 focus-visible:border-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link/25"
+              className="min-h-12 w-full min-w-0 rounded-xl border-2 border-edge/42 bg-surface px-4 py-2.5 font-ui text-[1.05rem] font-medium text-ink shadow-[inset_0_1px_2px_rgba(40,35,43,0.06)] transition-[border-color,box-shadow] duration-150 placeholder:text-ink-muted/70 focus-visible:border-edge focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--app-edge)_10%,transparent)] focus-visible:outline-none"
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
               {result === null && (

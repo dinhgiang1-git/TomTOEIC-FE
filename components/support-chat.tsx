@@ -1,9 +1,9 @@
 'use client';
 
-import { ImagePlus, Maximize2, MessageCircle, Minimize2, Send, X } from 'lucide-react';
+import { Check, Headphones, Loader2, ImagePlus, Maximize2, MessageCircle, Minimize2, Send, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { loadSupportMessages, mergeSupportMessages, sendSupportMessage, type SupportDraft, type SupportMessage } from '../lib/support-api';
+import { loadSupportMessages, markSupportRead, supportRequest, mergeSupportMessages, sendSupportMessage, type SupportDraft, type SupportMessage } from '../lib/support-api';
 import { cx } from '../lib/ui-variants';
 import { usePreferences } from './preferences-provider';
 import { Button } from './ui/button';
@@ -11,7 +11,9 @@ import { Button } from './ui/button';
 type ChatError = 'chatImageLimit' | 'chatImageError' | 'chatSendError';
 
 export function SupportChat({ userId, open: controlledOpen, onOpenChange, hidden = false }: { userId?: string; open?: boolean; onOpenChange?: (open: boolean) => void; hidden?: boolean }) {
-  const { t, ui } = usePreferences();
+  const { t, ui, preferences } = usePreferences();
+  const en = preferences.language === 'en';
+  const copy = (vi: string, english: string) => en ? english : vi;
   const [internalOpen, setInternalOpen] = useState(false);
   const open = !hidden && (controlledOpen ?? internalOpen);
   function setOpen(value: boolean) { if (controlledOpen === undefined) setInternalOpen(value); onOpenChange?.(value); }
@@ -22,6 +24,9 @@ export function SupportChat({ userId, open: controlledOpen, onOpenChange, hidden
   const [sending, setSending] = useState(false);
   const [messages, setMessages] = useState<SupportMessage[]>([]);
   const [revision, setRevision] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [unread, setUnread] = useState(0);
+  const readThrough = useRef('');
   const [loadError, setLoadError] = useState(false);
   const [error, setError] = useState<ChatError | null>(null);
   const launcher = useRef<HTMLButtonElement>(null);
@@ -66,6 +71,18 @@ export function SupportChat({ userId, open: controlledOpen, onOpenChange, hidden
   }, [messages]);
 
   useEffect(() => {
+    if (!userId) return;
+    const controller = new AbortController(); let pending = false;
+    async function pollUnread() {
+      if (pending || document.hidden) return; pending = true;
+      try { const result = await supportRequest<{ unreadCount: number }>('/api/support/unread', AbortSignal.any([controller.signal, AbortSignal.timeout(15000)])); if (!controller.signal.aborted) setUnread(result.unreadCount); } catch { /* Opening chat exposes connection errors and a retry action. */ } finally { pending = false; }
+    }
+    void pollUnread(); const timer = setInterval(pollUnread, 15000);
+    document.addEventListener('visibilitychange', pollUnread);
+    return () => { controller.abort(); clearInterval(timer); document.removeEventListener('visibilitychange', pollUnread); };
+  }, [userId, open]);
+
+  useEffect(() => {
     if (!open || !userId) return;
     let active = true;
     let pending = false;
@@ -79,15 +96,22 @@ export function SupportChat({ userId, open: controlledOpen, onOpenChange, hidden
         const page = await loadSupportMessages(AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]));
         if (active) {
           setLoadError(false);
+          setLoading(false);
           setMessages(current => mergeSupportMessages(current, page.items));
           if (!historyLoaded.current) {
             setNextBefore(page.hasMore ? page.nextBefore ?? undefined : undefined);
             historyLoaded.current = true;
           }
+          const latest = page.items.at(-1)?.id;
+          if (latest && readThrough.current !== latest) {
+            await markSupportRead(latest, controller.signal);
+            if (active) { readThrough.current = latest; setUnread(0); }
+          }
         }
       } catch {
         if (active) setLoadError(true);
       } finally {
+        if (active) setLoading(false);
         pending = false;
       }
     }
@@ -180,13 +204,14 @@ export function SupportChat({ userId, open: controlledOpen, onOpenChange, hidden
   }
 
   const headerIconClass =
-    'grid h-8 w-8 place-items-center rounded-[0.4rem] border-0 bg-transparent p-0 text-inherit hover:bg-[color-mix(in_srgb,currentColor_14%,transparent)]';
+    'grid h-8 w-8 shrink-0 place-items-center rounded-[0.4rem] border-0 bg-transparent p-0 text-inherit hover:bg-[color-mix(in_srgb,currentColor_14%,transparent)]';
 
   return (
-    <div hidden={hidden} data-dict-ignore className="support-chat-root [--chat-right:max(0.85rem,env(safe-area-inset-right))] [--chat-bottom:max(0.85rem,env(safe-area-inset-bottom))] [--chat-header:#182942] fixed right-[var(--chat-right)] bottom-[var(--chat-bottom)] z-[5]">
+    <div hidden={hidden} data-dict-ignore className="support-chat-root [--chat-right:max(0.85rem,env(safe-area-inset-right))] [--chat-bottom:max(0.85rem,env(safe-area-inset-bottom))] [--chat-header:#1e293f] fixed right-[var(--chat-right)] bottom-[var(--chat-bottom)] z-[5]">
       <Button
         ref={launcher}
         variant="dark"
+        aria-label={open ? ui('chatMinimize') : ui('chatOpen')}
         aria-expanded={open}
         aria-controls={open ? 'support-chat-panel' : undefined}
         onClick={() => { if (open) close(); else { followLatest.current = true; setOpen(true); } }}
@@ -194,6 +219,7 @@ export function SupportChat({ userId, open: controlledOpen, onOpenChange, hidden
       >
         <MessageCircle size={16} aria-hidden="true" />
         <span className="utility-launcher-label">{open ? ui('chatMinimize') : ui('chatOpen')}</span>
+        {unread > 0 && <span aria-label={copy(`${unread} phản hồi chưa đọc`, `${unread} unread replies`)} className="absolute -right-1 -top-1 rounded-full bg-[#f5dc9b] px-2 text-xs font-bold text-[#1e293f]">{unread}</span>}
       </Button>
       {open && (
         <section
@@ -206,15 +232,17 @@ export function SupportChat({ userId, open: controlledOpen, onOpenChange, hidden
             if (event.key === 'Escape') close();
           }}
           className={cx(
-            'sketch-surface absolute right-0 bottom-[calc(100%+0.65rem)] grid grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-[0.85rem] border-2 border-edge bg-surface shadow-card dark:border-edge/85',
+            'sketch-surface max-w-[calc(100vw-var(--chat-right)-2rem)] absolute right-0 bottom-[calc(100%+0.65rem)] grid grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-[1.15rem] border border-edge bg-surface shadow-[0_16px_50px_rgb(15_25_43/0.22)] dark:border-edge/85',
             expanded
               ? 'h-[min(43rem,calc(100dvh-var(--chat-bottom)-4.5rem))] w-[min(38rem,calc(100vw-var(--chat-right)-0.85rem))]'
-              : 'h-[min(31rem,calc(100dvh-var(--chat-bottom)-4.5rem))] w-[min(24rem,calc(100vw-var(--chat-right)-0.85rem))]',
+              : 'h-[min(34rem,calc(100dvh-var(--chat-bottom)-4.5rem))] w-[min(25rem,calc(100vw-var(--chat-right)-0.85rem))]',
           )}
         >
-          <header className="flex items-center gap-1 bg-[var(--chat-header)] py-2 pr-[0.65rem] pl-4 text-[#fff5df]">
-            <h2 id="support-chat-title" className="m-0 flex-1 text-[1.08rem] font-bold">
-              {ui('chatTitle')}
+          <header className="flex items-center gap-2 bg-[var(--chat-header)] py-4 pr-3 pl-4 text-[#fff5df]">
+            <span className="mr-1 grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10"><Headphones size={21} /></span>
+            <h2 id="support-chat-title" className="m-0 min-w-0 flex-1 text-[1.08rem] font-bold">
+              {copy('Nhắn với TomTOEIC', 'Message TomTOEIC')}
+              <span className="mt-0.5 block text-xs font-normal text-white/70">{copy('Hỗ trợ học tập & lắng nghe góp ý', 'Study support & feedback')}</span>
             </h2>
             <button
               type="button"
@@ -228,7 +256,7 @@ export function SupportChat({ userId, open: controlledOpen, onOpenChange, hidden
               <X size={20} aria-hidden="true" />
             </button>
           </header>
-          <div className="flex min-h-0 flex-col gap-[0.65rem] overflow-y-auto p-[0.85rem]" ref={log} onScroll={event => { const element = event.currentTarget; followLatest.current = element.scrollHeight - element.scrollTop - element.clientHeight < 64; }} role="log" aria-label={ui('chatLog')}>
+          <div className="flex min-h-0 flex-col gap-[0.65rem] overflow-y-auto bg-paper p-4" ref={log} onScroll={event => { const element = event.currentTarget; followLatest.current = element.scrollHeight - element.scrollTop - element.clientHeight < 64; }} role="log" aria-label={ui('chatLog')}>
             {nextBefore && <Button variant="ghost" size="sm" disabled={loadingOlder} onClick={() => void loadOlder()}>{ui(loadingOlder ? 'chatLoadingOlder' : 'chatLoadOlder')}</Button>}
             {messages.length ? (
               messages.map(message => (
@@ -236,21 +264,22 @@ export function SupportChat({ userId, open: controlledOpen, onOpenChange, hidden
                   key={message.id}
                   data-sender={message.sender}
                   className={cx(
-                    'max-w-[86%] rounded-[0.65rem] px-3 py-2 [overflow-wrap:anywhere]',
-                    message.sender === 'learner' ? 'self-end bg-accent text-accent-ink' : 'self-start bg-surface-muted',
+                    'max-w-[86%] rounded-2xl px-4 py-3 [overflow-wrap:anywhere]',
+                    message.sender === 'learner' ? 'self-end rounded-br-sm bg-accent text-accent-ink' : 'self-start rounded-bl-sm border border-line bg-surface',
                   )}
                 >
-                  <span className="sr-only">{message.sender === 'learner' ? ui('chatYou') : ui('chatSupport')}</span>
+                  <span className="mb-1 block text-xs font-semibold opacity-65">{message.sender === 'learner' ? ui('chatYou') : ui('chatSupport')}</span>
                   {message.body && <p className="m-0 whitespace-pre-wrap">{message.body}</p>}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {message.image && <img src={message.image} alt={ui('chatImage')} className="mt-[0.2rem] block max-h-48 w-auto max-w-full rounded-[0.35rem]" />}
+                  <time dateTime={message.createdAt} className="mt-2 flex items-center justify-end gap-1 text-xs opacity-65">{message.sender === 'learner' && <Check size={12} />}{new Date(message.createdAt).toLocaleTimeString(en ? 'en' : 'vi-VN', { hour: '2-digit', minute: '2-digit' })}</time>
                 </div>
               ))
             ) : (
-              <p className="m-auto text-center text-ink-muted">{ui('chatGreeting')}</p>
+              loading && userId ? <p role="status" className="m-auto flex items-center gap-2 text-ui text-ink-muted"><Loader2 size={17} className="animate-spin" />{copy('Đang tải hội thoại…', 'Loading conversation…')}</p> : <div className="m-auto flex flex-col items-center gap-3 px-3 py-6 text-center"><span className="grid h-16 w-16 place-items-center rounded-2xl bg-accent/45 text-link"><MessageCircle size={30} /></span><h3 className="m-0 text-xl font-bold">{copy('TomTOEIC nghe bạn đây!', 'We’re here to help!')}</h3><p className="m-0 max-w-xs text-ui text-ink-muted">{copy('Bạn gặp khó khăn khi học hay có ý tưởng muốn chia sẻ? Hãy để lại lời nhắn cho chúng tôi.', 'Need help studying or have an idea? Leave us a message.')}</p><div className="mt-2 flex flex-wrap justify-center gap-2">{[copy('Tôi cần hỗ trợ học tập', 'I need study support'), copy('Tôi muốn báo lỗi', 'I found a bug'), copy('Tôi có góp ý', 'I have feedback')].map(text => <button key={text} type="button" disabled={!userId} onClick={() => { setDraft(text); panel.current?.querySelector('textarea')?.focus(); }} className="rounded-full border border-line bg-surface px-3 py-2 text-xs hover:bg-accent disabled:opacity-50">{text}</button>)}</div></div>
             )}
           </div>
-          <form className="border-t border-line p-[0.55rem]" onSubmit={send}>
+          <form className="border-t border-line bg-surface p-3" onSubmit={send}>
             {!userId ? (
               <p className="mx-[0.15rem] mt-0 mb-[0.45rem] text-ui text-ink-muted">
                 <Link href="/tai-khoan/" onClick={close} className="text-link">
@@ -261,7 +290,7 @@ export function SupportChat({ userId, open: controlledOpen, onOpenChange, hidden
             ) : null}
             {loadError && (
               <p className="mx-[0.15rem] mt-0 mb-[0.45rem] text-ui text-ink-muted" role="status">
-                {ui('chatLoadError')}
+                {ui('chatLoadError')} <button type="button" className="font-semibold text-link underline" onClick={() => setRevision(n => n + 1)}>{copy('Thử lại', 'Retry')}</button>
               </p>
             )}
             {error && (
@@ -317,9 +346,10 @@ export function SupportChat({ userId, open: controlledOpen, onOpenChange, hidden
                 disabled={!canSend || sending || reading || (!draft.trim() && !attachment)}
                 className="min-h-[var(--ctrl-h-md)] w-full rounded-[0.45rem] border p-0 shadow-none hover:transform-none active:transform-none"
               >
-                <Send size={18} aria-hidden="true" />
+                {sending ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Send size={18} aria-hidden="true" />}
               </Button>
             </div>
+            <p className="mb-0 mt-2 text-center text-xs text-ink-muted">{copy('Chúng tôi sẽ phản hồi tại đây. Bạn có thể quay lại sau.', 'We’ll reply here. You can return later.')}</p>
           </form>
         </section>
       )}

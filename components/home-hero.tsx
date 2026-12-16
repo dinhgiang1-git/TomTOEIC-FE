@@ -1,5 +1,6 @@
 'use client';
 
+import { HomeIcon } from './ui/page-icons';
 import { Coffee } from 'lucide-react';
 import Image from 'next/image';
 import { usePreferences } from './preferences-provider';
@@ -14,10 +15,8 @@ export function HomeHero({ donationQr }: { donationQr: string | null }) {
       <div>
         <h1
           id="home-title"
-          className="m-0 text-[clamp(1.65rem,2.5vw,2.35rem)] leading-[1.14] tracking-[-0.025em] max-[650px]:text-[clamp(1.5rem,4.75vw,2rem)]"
-        >
-          {ui('learnWith')} <span className="hero-highlight">{ui('tomAndJerry')}</span>
-        </h1>
+          className="flex items-center gap-2.5 m-0 text-[clamp(1.65rem,2.5vw,2.35rem)] leading-[1.14] tracking-[-0.025em] max-[650px]:text-[clamp(1.5rem,4.75vw,2rem)]"
+        ><HomeIcon /><span className="min-w-0 [overflow-wrap:anywhere]">{ui('learnWith')} <span className="hero-highlight">{ui('tomAndJerry')}</span></span></h1>
         <p className="mt-[0.65rem] mb-0 max-w-[48ch] text-ink-muted">{ui('homeDescription')}</p>
         <p className="mt-[0.9rem] mb-0 flex items-center gap-[0.4rem] text-ui font-bold text-link" lang="en">
           <Coffee size={17} aria-hidden="true" />

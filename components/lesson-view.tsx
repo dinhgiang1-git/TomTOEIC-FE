@@ -1,5 +1,6 @@
 'use client';
 
+import { CardsIcon } from './ui/page-icons';
 import { Check, RotateCcw, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -98,9 +99,7 @@ export function LessonView({ topic, book }: { topic: Topic; book?: { href: strin
         {ui(book ? 'backToBookTopics' : 'backToPath')}
       </Link>
       <header className="mb-5 border-b-2 border-edge pb-[1.15rem]">
-        <h1 className="m-0 mb-1.5 font-ui text-[clamp(1.75rem,3vw,2rem)] font-bold leading-[1.2] tracking-[-0.025em]">
-          {title}
-        </h1>
+        <h1 className="flex items-center gap-2.5 m-0 mb-1.5 font-ui text-[clamp(1.75rem,3vw,2rem)] font-bold leading-[1.2] tracking-[-0.025em]"><CardsIcon /><span className="min-w-0 [overflow-wrap:anywhere]">{title}</span></h1>
         {description && <p className="m-0 max-w-[58ch] text-ink-muted">{description}</p>}
       </header>
       {!ready ? (

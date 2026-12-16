@@ -5,9 +5,9 @@ import { grammarRequest } from '../lib/grammar-api';
 
 const grammarCache = new Map<string, unknown>();
 
-export function useGrammarResource<T>(path: string | null, loader: (path: string, signal: AbortSignal) => Promise<T> = grammarRequest) {
+export function useGrammarResource<T>(path: string | null, loader: (path: string, signal: AbortSignal) => Promise<T> = grammarRequest, cache = true) {
   const [version, setVersion] = useState(0);
-  const cached = path ? (grammarCache.get(path) as T | undefined) : undefined;
+  const cached = cache && path ? (grammarCache.get(path) as T | undefined) : undefined;
   const [state, setState] = useState<{ path: string; data?: T; error?: Error }>({ path: '' });
   const retry = useCallback(() => {
     if (path) grammarCache.delete(path);
@@ -15,7 +15,7 @@ export function useGrammarResource<T>(path: string | null, loader: (path: string
   }, [path]);
   useEffect(() => {
     if (!path) return;
-    if (version === 0 && grammarCache.has(path)) {
+    if (cache && version === 0 && grammarCache.has(path)) {
       setState({ path, data: grammarCache.get(path) as T });
       return;
     }
@@ -24,7 +24,7 @@ export function useGrammarResource<T>(path: string | null, loader: (path: string
     loader(path, controller.signal)
       .then(data => {
         if (!controller.signal.aborted) {
-          grammarCache.set(path, data);
+          if (cache) grammarCache.set(path, data);
           setState({ path, data });
         }
       })
@@ -32,7 +32,7 @@ export function useGrammarResource<T>(path: string | null, loader: (path: string
         if (!controller.signal.aborted) setState({ path, error });
       });
     return () => controller.abort();
-  }, [path, loader, version]);
+  }, [path, loader, version, cache]);
   const data = state.path === path ? state.data : cached;
   return { data, error: state.path === path ? state.error : undefined, retry };
 }

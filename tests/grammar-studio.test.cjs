@@ -7,7 +7,7 @@ const by=(tree,name)=>nodes(tree).filter(n=>n.type?.name===name),text=n=>typeof 
 const settle=()=>new Promise(done=>setImmediate(done));
 function mount(file,props,custom={}){const states=[],pending=[],events=new Map(),reports=[],calls=[];let cursor=0,tree;const react={...React,useState(value){const i=cursor++;if(!(i in states))states[i]=typeof value==='function'?value():value;return[states[i],v=>states[i]=typeof v==='function'?v(states[i]):v];},useRef(value){const i=cursor++;return states[i]??(states[i]={current:value});},useMemo(fn,deps){const i=cursor++,old=states[i];if(!old||deps.some((v,j)=>v!==old.deps[j]))states[i]={deps,value:fn()};return states[i].value;},useEffect(fn,deps){const i=cursor++,old=states[i];if(!old||!deps||deps.some((v,j)=>v!==old.deps?.[j]))pending.push(()=>{old?.cleanup?.();states[i]={deps,cleanup:fn()};});},useId(){cursor++;return'id';}};
  const stubCache={},stub=name=>stubCache[name]??(stubCache[name]={[name]:{[name]:function(){return null;}}[name]}),combo={streak:0,bestStreak:0,record(correct){this.streak=correct?this.streak+1:0;this.bestStreak=Math.max(this.streak,this.bestStreak);return this;},reset(){this.streak=0;this.bestStreak=0;}};
- const api=load('components/'+file+'.tsx',name=>{if(name==='react')return react;if(name==='react/jsx-runtime')return require(name);if(name.endsWith('grammar-studio'))return core;if(name.endsWith('preferences-provider'))return{usePreferences:()=>({preferences:{language:'vi',voice:'male'}})};if(name.endsWith('progress-provider'))return{useProgress:()=>({user:null})};if(name.endsWith('grammar-studio-api'))return custom.api??{};if(name.endsWith('grammar-mcq-api'))return{checkGrammarMcq:async(...args)=>{calls.push(args);return custom.check?custom.check(...args):{correct:true,correctIndex:1,explanations:['a','b','c','d']};}};if(name.endsWith('grammar-api'))return{gradeGrammarTranslation:async()=>({verdict:'unavailable',source:'unavailable'})};if(name.endsWith('grammar-progress'))return{recordLessonBoss:(...args)=>{reports.push(args);return true;}};if(name.endsWith('use-grammar-resource'))return{useGrammarResource:()=>custom.resource};if(name.endsWith('use-study-combo'))return{useStudyCombo:()=>combo};if(name.endsWith('use-answer-feedback'))return{useAnswerFeedback:()=>({play(){},stop(){}})};if(name.endsWith('distractor-engine'))return{shuffledWithSeed:a=>a.slice().reverse()};if(name.endsWith('study-keyboard'))return{ignoreStudyShortcut:()=>false,isStudyTextInput:()=>false,isStudyControl:()=>false};if(name.endsWith('speak-button'))return{...stub('SpeakButton'),stopPronunciation(){}};if(name.endsWith('grammar-mixed-round'))return{...stub('GrammarQuestionInput'),emptyQuestionDraft:()=>({answer:'',bounds:[0,0],tileIds:[]})};const component=name.split('/').at(-1).split('-').map(s=>s[0].toUpperCase()+s.slice(1)).join('');return stub(component);},{window:{addEventListener:(k,f)=>events.set(k,f),removeEventListener:k=>events.delete(k)}});
+ const api=load('components/'+file+'.tsx',name=>{if(name==='react')return react;if(name==='react/jsx-runtime')return require(name);if(name.endsWith('review-traps'))return {trapLabel:k=>k};if(name.endsWith('grammar-studio'))return core;if(name.endsWith('preferences-provider'))return{usePreferences:()=>({preferences:{language:'vi',voice:'male'}})};if(name.endsWith('progress-provider'))return{useProgress:()=>({user:null})};if(name.endsWith('grammar-studio-api'))return {reviewId:()=>require('crypto').randomUUID(),...custom.api};if(name.endsWith('grammar-mcq-api'))return{checkGrammarMcq:async(...args)=>{calls.push(args);return custom.check?custom.check(...args):{correct:true,correctIndex:1,explanations:['a','b','c','d']};}};if(name.endsWith('grammar-api'))return{gradeGrammarTranslation:async()=>({verdict:'unavailable',source:'unavailable'})};if(name.endsWith('grammar-progress'))return{recordLessonBoss:(...args)=>{reports.push(args);return true;}};if(name.endsWith('use-grammar-resource'))return{useGrammarResource:key=>{custom.key=JSON.parse(key);return custom.resource}};if(name.endsWith('use-study-combo'))return{useStudyCombo:()=>combo};if(name.endsWith('use-answer-feedback'))return{useAnswerFeedback:()=>({play(){},stop(){}})};if(name.endsWith('distractor-engine'))return{shuffledWithSeed:a=>a.slice().reverse()};if(name.endsWith('study-keyboard'))return{ignoreStudyShortcut:()=>false,isStudyTextInput:()=>false,isStudyControl:()=>false};if(name.endsWith('speak-button'))return{...stub('SpeakButton'),stopPronunciation(){}};if(name.endsWith('grammar-mixed-round'))return{...stub('GrammarQuestionInput'),emptyQuestionDraft:()=>({answer:'',bounds:[0,0],tileIds:[]})};const component=name.split('/').at(-1).split('-').map(s=>s[0].toUpperCase()+s.slice(1)).join('');return stub(component);},{window:{confirm:custom.confirm,addEventListener:(k,f)=>{events.set(k,f);if(k==="keydown")custom.keydown=f},removeEventListener:k=>events.delete(k)}});
  const name=Object.keys(api)[0];const render=()=>{cursor=0;tree=api[custom.exportName??name](props);while(pending.length)pending.shift()();return tree;};render();return{props,render,tree:()=>tree,reports,calls,dispose(){for(const s of states)s?.cleanup?.();}};
 }
 
@@ -69,10 +69,93 @@ test('sentence builder retains duplicate-word identities and records only a comp
  const evidence=[],v=mount('grammar-sentence-builder',{content:{title:'',examples:[],exercises:[],exercisesByDirection:{'vi-en':[{exerciseId:'e',english:'We had had lunch.',vietnamese:'Chúng tôi đã ăn trưa.'}]}},onPracticeProgress:p=>evidence.push(p)});
  for(const word of ['We','had','had','lunch','.']){by(v.tree(),'Button').find(b=>text(b)===word&&b.props.size==='sm').props.onClick();v.render();}by(v.tree(),'Button').find(b=>text(b)==='Kiểm tra').props.onClick();v.render();assert.equal(evidence.length,1);assert.equal(evidence[0].correct,1);assert.equal(evidence[0].total,1);v.dispose();
 });
-const bossData=()=>({lessonId:'l',available:true,version:'v',coverage:{patternCount:2,coveredPatternCount:2,itemsPerPattern:2,missingPatternIds:[]},items:Array.from({length:4},(_,i)=>({id:'m'+i,kind:'mcq',question:{...mcq,id:'q'+i}}))});
+const bossData=()=>({reviewSessionId:'opaque',lessonId:'l',available:true,version:'v',coverage:{patternCount:2,coveredPatternCount:2,itemsPerPattern:2,missingPatternIds:[]},items:Array.from({length:4},(_,i)=>({id:'m'+i,kind:'mcq',question:{...mcq,id:'q'+i}}))});
 const bossPatterns=[{apiId:'p1',formula:'Private pattern one'},{apiId:'p2',formula:'Private pattern two'}];
 test('boss quiz hides pattern names, checks full coverage on server and stores only a matching passing receipt',async()=>{
- const sent=[],v=mount('grammar-boss-quiz',{lessonId:'l',storageId:'a2:l',patterns:bossPatterns,onClose(){},onReview(){}},{resource:{data:bossData(),retry(){}},api:{checkBossQuiz:async(...args)=>{sent.push(args);return{lessonId:'l',version:'v',complete:true,passed:true,correct:4,total:4,byPattern:[{patternId:'p1',correct:2,total:2},{patternId:'p2',correct:2,total:2}]};}}});
+ const sent=[],v=mount('grammar-boss-quiz',{lessonId:'l',storageId:'a2:l',patterns:bossPatterns,onClose(){},onReview(){}},{resource:{data:bossData(),retry(){}},api:{checkBossQuiz:async(...args)=>{sent.push(args);return resultFor();}}});
  assert.doesNotMatch(text(v.tree()),/Private pattern/);for(let i=0;i<4;i++){by(v.tree(),'GrammarQuestionInput')[0].props.onChange({answer:'',bounds:[0,0],tileIds:[],selectedIndex:1});v.render();by(v.tree(),'Button').find(b=>text(b)===(i<3?'Câu tiếp':'Nộp bài')).props.onClick();if(i<3)v.render();}await settle();v.render();assert.equal(sent[0][1],'v');assert.equal(sent[0][2].length,4);assert.equal(v.reports.length,1);assert.match(text(v.tree()),/Private pattern one/);v.dispose();
 });
 test('boss shortage never presents a playable quiz or awards a crown',()=>{const data=bossData();data.coverage.coveredPatternCount=1;const v=mount('grammar-boss-quiz',{lessonId:'l',storageId:'a2:l',patterns:bossPatterns,onClose(){},onReview(){}},{resource:{data,retry(){}}});assert.equal(by(v.tree(),'GrammarQuestionInput').length,0);assert.equal(v.reports.length,0);assert.match(text(v.tree()),/đang được chuẩn bị/);v.dispose();});
+function resultFor(wrong=false){
+ const items=bossData().items.map((q,i)=>({id:q.id,kind:q.kind,patternId:i<2?'p1':'p2',patternName:i<2?'Private pattern one':'Private pattern two',lessonId:'l',lessonSlug:'lesson',patternSlug:'test',correct:!(wrong&&i===0),correctAnswerDisplay:'is',userAnswerDisplay:wrong&&!i?'are':'is',referenceSentence:'She is ready.',explanationVi:'Giải thích '+i,trap:'SV_AGREEMENT'}));
+ const correct=wrong?3:4;
+ return{lessonId:'l',version:'v',complete:true,passed:!wrong,correct,total:4,items,pointsAwarded:0,crownAwarded:!wrong,byLesson:[{lessonId:'l',correct,total:4}],byTrap:[{trap:'SV_AGREEMENT',correct,total:4}],byPattern:[{patternId:'p1',correct:correct-2,total:2},{patternId:'p2',correct:2,total:2}]}
+}
+function button(v,label){return by(v.tree(),'Button').find(b=>text(b)===label)}
+function finishBoss(v){
+ for(let i=0;i<4;i++){
+ by(v.tree(),'GrammarQuestionInput')[0].props.onChange({answer:'',bounds:[0,0],tileIds:[],selectedIndex:1});v.render();
+ button(v,i<3?'Câu tiếp':'Nộp bài').props.onClick();if(i<3)v.render()
+ }
+}
+test('wrong-first diagnosis, filtered answers, weak drill from missed pattern only',async()=>{
+ const ctx={resource:{data:bossData()},api:{checkBossQuiz:async()=>resultFor(true)}};
+ const v=mount('grammar-boss-quiz',{lessonId:'l',storageId:'a:l',patterns:bossPatterns,onClose(){},onReview(){}},ctx);
+ finishBoss(v);await settle();v.render();
+ assert.match(text(v.tree()),/Giải thích 0/);assert.doesNotMatch(text(v.tree()),/Giải thích 1/);
+ button(v,'Tất cả (4)').props.onClick();v.render();assert.match(text(v.tree()),/Giải thích 1/);
+ button(v,'Luyện ngay 1 mẫu yếu').props.onClick();v.render();
+ assert.deepEqual(ctx.key.review,{mode:'drill',patternIds:['p1']});assert.equal(v.reports.length,0);v.dispose()
+});
+test('exit confirms only touched drafts and MCQ keys use visible order',()=>{
+ let exits=0;const ctx={resource:{data:bossData()},confirm:()=>false};
+ const v=mount('grammar-boss-quiz',{patterns:bossPatterns,onClose(){exits++}},ctx);
+ button(v,'Thoát').props.onClick();assert.equal(exits,1);
+ ctx.keydown({key:'A',preventDefault(){}});v.render();
+ assert.equal(by(v.tree(),'GrammarQuestionInput')[0].props.draft.selectedIndex,3);
+ button(v,'Thoát').props.onClick();assert.equal(exits,1);
+ ctx.keydown({key:'Enter',preventDefault(){}});v.render();assert.match(text(v.tree()),/2\/4/);v.dispose()
+});
+test('uncertain submit retries with identical id, session and duration, account never writes guest stamp',async()=>{
+ const sent=[];let refresh=0;
+ const v=mount('grammar-boss-quiz',{patterns:bossPatterns,signed:true,onChecked(){refresh++}},{resource:{data:bossData()},api:{checkBossQuiz:async(...args)=>{sent.push(args);if(sent.length===1)throw Error('timeout');return resultFor()}}});
+ finishBoss(v);await settle();v.render();button(v,'Thử lại').props.onClick();await settle();v.render();
+ assert.deepEqual(sent[0][4],sent[1][4]);assert.equal(sent[1][4].reviewSessionId,'opaque');assert.equal(sent[1][6],true);
+ assert.equal(v.reports.length,0);assert.equal(refresh,1);v.dispose();
+});
+test('check aligns shuffled diagnoses and rejects duplicate ids or inconsistent breakdown',async()=>{
+ const r=resultFor(),answers=r.items.map(({id})=>({id,selectedIndex:1}));r.items.reverse();
+ const check=()=>api(async()=>ok(r)).checkBossQuiz('l','v',answers,new AbortController().signal,{requestId:'uuid',reviewSessionId:'s',durationMs:1},false,false);
+ assert.equal((await check()).items[0].id,'m0');
+ r.byTrap[0].correct=3;await assert.rejects(check);r.byTrap[0].correct=4;r.items[1]=r.items[0];await assert.rejects(check)
+});
+test('private status uses auth only and errors cannot become empty guest progress',async()=>{
+ const paths=[];const a=load('lib/grammar-studio-api.ts',name=>name==='./auth'?{auth:{fetch:async p=>{paths.push(p);return paths.length===1?ok({lessons:{l:{passed:true,bestPercent:90,weakPatternCount:1}},weakPatternCount:1,traps:[]}):{ok:false,status:503}}}}:{ApiError});
+ const signal=new AbortController().signal;
+ assert.equal((await a.loadBossStatus('c1',signal)).lessons.l.bestPercent,90);
+ await assert.rejects(a.loadBossStatus('c1',signal));assert.equal(paths[0],'/api/grammar/me/boss-status?book=c1');
+});
+test('book accepts fewer questions than requested and submits cloze plus a subset of tiles',async()=>{
+ const data=bossData();data.coverage.itemsPerPattern=0;data.items=[{id:'a',kind:'cloze',question:{}},{id:'b',kind:'tiles',question:{tokens:[{id:'a',text:'is'},{id:'b',text:'are'}]}}];
+ let sent;const v=mount('grammar-boss-quiz',{lessonId:'a2',patterns:[],initial:{mode:'mixed',count:15}},{resource:{data},api:{checkBossQuiz:async(...args)=>{sent=args;throw Error()}}});
+ const input=()=>by(v.tree(),'GrammarQuestionInput')[0].props;
+ input().onChange({...input().draft,answer:' is '});v.render();button(v,'Câu tiếp').props.onClick();v.render();
+ input().onChange({...input().draft,tileIds:['a']});v.render();button(v,'Nộp bài').props.onClick();await settle();
+ assert.equal(sent[5],true);assert.deepEqual(plain(sent[2]),[{id:'a',answer:'is'},{id:'b',answer:'is'}]);v.dispose()
+});
+test('quick, drill and book loaders send separate seeds, scope and body; no answer keys',async()=>{
+ const calls=[];let mode='quick';
+ const a=api(async(url,init)=>{calls.push([url,init.method,init.body&&JSON.parse(init.body)]);return ok({...bossData(),mode})});
+ const signal=new AbortController().signal;
+ for(const review of [{mode:'quick'},{mode:'drill',patternIds:['p2']},{mode:'trap',count:10,trap:'SV_AGREEMENT'}]){
+ mode=review.mode;
+ await a.loadBossQuiz(JSON.stringify({id:'l',signed:false,review,attemptSeed:'seed-'+mode}),signal)
+ }
+ assert.match(calls[0][0],/lessons\/l\/boss-quiz\?mode=quick&attemptSeed=seed-quick/);
+ assert.equal(calls[0][1],'GET');assert.match(calls[1][0],/weak-drill$/);
+ assert.deepEqual(calls[1][2],{patternIds:['p2'],attemptSeed:'seed-drill'});
+ assert.match(calls[2][0],/books\/l\/review-quiz$/);
+ assert.deepEqual(calls[2][2],{mode:'trap',count:10,trap:'SV_AGREEMENT',attemptSeed:'seed-trap'});
+});
+test('ten-pattern quick review cannot award a stamp even with a perfect score',async()=>{
+ const patterns=Array.from({length:10},(_,i)=>({apiId:'p'+i}));
+ const data={...bossData(),coverage:{patternCount:10,coveredPatternCount:10,itemsPerPattern:1,missingPatternIds:[]},items:patterns.map((p,i)=>({id:'m'+i,kind:'mcq',question:mcq}))};
+ const ctx={resource:{data},api:{checkBossQuiz:async()=>({...resultFor(),total:10,correct:10,crownAwarded:false,items:patterns.map((p,i)=>({...resultFor().items[0],id:'m'+i,patternId:p.apiId})),byPattern:patterns.map(p=>({patternId:p.apiId,total:1,correct:1}))})}};
+ const v=mount('grammar-boss-quiz',{patterns,initial:{mode:'quick'}},ctx);
+ for(let i=0;i<10;i++){
+ const input=by(v.tree(),'GrammarQuestionInput')[0].props;
+ input.onChange({...input.draft,selectedIndex:1});v.render();
+ button(v,i===9?'Nộp bài':'Câu tiếp').props.onClick();if(i<9)v.render()
+ }
+ await settle();v.render();assert.match(text(v.tree()),/100%/);assert.doesNotMatch(text(v.tree()),/♛/);assert.equal(v.reports.length,0);v.dispose()
+});

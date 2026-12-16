@@ -182,6 +182,8 @@ export function updatePatternProgress(storageId: string, index: number, patch: P
 /** A browser record of a complete server-graded boss attempt, independent of pattern mastery. */
 export function recordLessonBoss(storageId:string,result:{version:string;complete:boolean;passed:boolean;correct:number;total:number}){
  const progress=readGrammarProgressV2();if(typeof window==='undefined'||!storageId||typeof result.version!=='string'||!result.version||result.complete!==true||result.passed!==true||!integer(result.correct)||!integer(result.total)||!result.total||result.correct>result.total||result.correct/result.total<.8)return false;
+ const previous=progress.boss?.[storageId];
+ if(previous&&previous.correct/previous.total>=result.correct/result.total)return true;
  const next={...progress,boss:{...progress.boss,[storageId]:{version:result.version,correct:result.correct,total:result.total,passed:true as const,updatedAt:Date.now()}}};
  try{window.localStorage.setItem(grammarProgressKeyV2,JSON.stringify(next));}catch{return false;}window.dispatchEvent(new Event(grammarProgressEvent));return true;
 }

@@ -1,15 +1,12 @@
 'use client';
 
+import { UpgradeIcon } from './ui/page-icons';
 import {
-  CalendarDays,
   Check,
   CheckCircle2,
-  ChevronRight,
   Clock,
   Copy,
-  Crown,
   ExternalLink,
-  Flame,
   QrCode,
   RefreshCw,
   ShieldCheck,
@@ -26,15 +23,16 @@ import {
   loadBillingPlans,
   notifyBillingChanged,
   simulatePayOrder,
-  tierLabel,
   type BillingMeResponse,
   type OrderView,
   type PlanView,
 } from '../lib/billing-api';
-import { cx } from '../lib/ui-variants';
+import { PremiumPricing } from './premium-pricing';
+import styles from './premium-pricing.module.css';
 import { useAuthModal } from './auth-modal';
 import { usePreferences } from './preferences-provider';
 import { useProgress } from './progress-provider';
+import { MembershipBadge } from './membership-badge';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { ListSkeleton } from './ui/loading-skeleton';
@@ -206,25 +204,6 @@ export function UpgradePlans() {
     }
   }
 
-  function planIcon(plan: PlanView) {
-    if (plan.tier === 'INTENSIVE') return Flame;
-    if (plan.code === 'PRO_YEARLY') return Crown;
-    return CalendarDays;
-  }
-
-  function planPeriodLabel(days: number) {
-    if (days >= 360) return t('/năm', '/year');
-    if (days >= 85) return t('/3 tháng', '/quarter');
-    return t('/tháng', '/month');
-  }
-
-  function planBadge(plan: PlanView) {
-    if (plan.code === 'PRO_YEARLY') return t('Tiết kiệm nhất', 'Best value');
-    if (plan.tier === 'INTENSIVE') return t('AI Nói & Viết tối đa', 'Max AI Coach');
-    if (plan.code === 'PRO_QUARTERLY') return t('Phổ biến', 'Popular');
-    return null;
-  }
-
   function orderStatusBadge(status: OrderView['status']) {
     if (status === 'PAID') return <Badge tone="success">{t('Đã thanh toán', 'Paid')}</Badge>;
     if (status === 'PENDING') return <Badge tone="accent">{t('Chờ thanh toán', 'Pending')}</Badge>;
@@ -239,254 +218,44 @@ export function UpgradePlans() {
   );
 
   return (
-    <PageContainer className="grid grid-cols-1 gap-8 sm:gap-10">
-      <header className="mx-auto max-w-[46rem] text-center">
-        <Crown size={32} strokeWidth={1.6} className="mx-auto mb-3 text-link" aria-hidden="true" />
-        <h1 className="m-0 text-page font-bold">{t('Nâng cấp TomTOEIC', 'Upgrade TomTOEIC')}</h1>
-        <p className="mb-0 mt-3 text-learning text-ink-muted">
-          {t(
-            'Mở khóa toàn bộ đề thi thử Part 1–7, lộ trình cá nhân hóa và AI Coach chấm Speaking / Writing mỗi ngày.',
-            'Unlock all Part 1–7 mock exams, personalized roadmaps, and daily AI Speaking & Writing coaching.',
-          )}
-        </p>
+    <PageContainer className={styles.page}>
+      <header className={styles.intro}>
+        <h1><UpgradeIcon />TomTOEIC Premium</h1>
+        <p>{t('Chọn thời hạn học phù hợp với ngày thi của bạn.', 'Choose a study period that fits your exam date.')}</p>
       </header>
 
-      {/* Active Subscription Banner */}
       {ready && user && (
-        <Card
-          as="section"
-          aria-labelledby="current-tier-heading"
-          tone={isPaidTier ? 'tint' : 'surface'}
-          padding="md"
-          className="flex flex-wrap items-center justify-between gap-4"
-        >
-          <div className="min-w-0">
+        <section className={styles.account} aria-label={t('Gói hiện tại','Current plan')}>
+          <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span id="current-tier-heading" className="text-caption font-semibold text-ink-muted">
-                {t('Gói hiện tại của bạn', 'Your current plan')}
-              </span>
-              {entitlement ? (
-                <Badge tone={entitlement.tier === 'INTENSIVE' ? 'success' : entitlement.tier === 'PRO' ? 'accent' : 'neutral'} size="md">
-                  {entitlement.tier !== 'FREE' && <Crown size={14} aria-hidden="true" />}
-                  {tierLabel(entitlement.tier, en)}
-                </Badge>
-              ) : (
-                <Badge tone="neutral" size="md">{meLoading ? t('Đang kiểm tra…', 'Checking…') : 'FREE'}</Badge>
-              )}
+              <strong>{t('Gói hiện tại', 'Current plan')}</strong>
+              {entitlement ? <MembershipBadge tier={entitlement.tier} en={en}/> :
+                <span>{meLoading ? t('Đang kiểm tra…','Checking…') : t('Chưa tải được gói học','Plan unavailable')}</span>}
+              {entitlement?.activeUntil && <span>{t('Đến ', 'Until ')}{formatBillingDate(entitlement.activeUntil, en)}</span>}
             </div>
-            <p className="mb-0 mt-1.5 text-ui">
-              {entitlement ? (
-                entitlement.activeUntil ? (
-                  <>
-                    {t('Hiệu lực đến:', 'Active until:')}{' '}
-                    <strong>{formatBillingDate(entitlement.activeUntil, en)}</strong>
-                    {' · '}
-                    {t('Hạn mức AI:', 'AI quota:')} <strong>{entitlement.aiDailyLimit}</strong>{' '}
-                    {t('lượt/ngày', 'turns/day')}
-                  </>
-                ) : (
-                  <>
-                    {t('Bạn đang dùng gói Miễn phí · Hạn mức AI:', 'You are on the Free tier · AI quota:')}{' '}
-                    <strong>{entitlement.aiDailyLimit}</strong> {t('lượt/ngày', 'turns/day')}
-                  </>
-                )
-              ) : (
-                t('Đăng nhập để đồng bộ quyền lợi gói học của bạn.', 'Syncing your plan benefits…')
-              )}
-            </p>
-            {isPaidTier && (
-              <p className="mb-0 mt-1 text-caption text-ink-muted">
-                {t(
-                  'Khi gia hạn thêm, thời hạn mới sẽ được cộng nối tiếp vào ngày hết hạn hiện tại — không mất ngày cũ.',
-                  'Renewals stack directly onto your current expiry date so you never lose remaining days.',
-                )}
-              </p>
-            )}
+            {isPaidTier && <p>{t('Khi gia hạn, thời gian mới được cộng vào cuối kỳ hiện tại.', 'Renewals start after your current plan ends.')}</p>}
           </div>
-          <Button size="sm" variant="secondary" onClick={() => setVersion(v => v + 1)} disabled={meLoading || plansLoading}>
-            <RefreshCw size={15} className={meLoading ? 'animate-spin motion-reduce:animate-none' : undefined} aria-hidden="true" />
-            {t('Cập nhật', 'Refresh')}
+          <Button size="sm" variant="ghost" disabled={meLoading || plansLoading} onClick={() => setVersion(v => v + 1)}>
+            <RefreshCw size={15} aria-hidden/>{t('Cập nhật','Refresh')}
           </Button>
-        </Card>
-      )}
-
-      {plansStubMode && (
-        <aside className="rounded-control border-l-4 border-warning bg-warning/15 px-5 py-4 text-ui">
-          <p className="m-0 font-semibold">
-            {t('Chế độ thanh toán thử nghiệm (Local Dev / Stub)', 'Sandbox test payment mode enabled')}
-          </p>
-          <p className="mb-0 mt-1 text-ink-muted">
-            {t(
-              'Bạn có thể tạo mã VietQR và bấm "Xác nhận thanh toán thử" trong hộp thoại để kiểm thử nâng cấp gói ngay lập tức.',
-              'You can create a VietQR order and click "Simulate test payment" in the checkout dialog to test instant activation.',
-            )}
-          </p>
-        </aside>
-      )}
-
-      {orderError && (
-        <p role="alert" className="m-0 rounded-control border border-danger bg-danger/10 px-4 py-3 text-ui text-danger">
-          {orderError}
-        </p>
-      )}
-
-      {/* Plans Grid */}
-      <section aria-label={t('Chọn gói học', 'Choose a plan')}>
-        {plansLoading && plans.length === 0 ? (
-          <ListSkeleton kind="plans" count={3} />
-        ) : plansError ? (
-          <Card padding="md" className="grid min-h-48 content-center justify-items-center gap-3 text-center">
-            <p role="alert" className="m-0 text-danger">{plansError}</p>
-            <Button onClick={() => setVersion(v => v + 1)}>{t('Thử lại', 'Try again')}</Button>
-          </Card>
-        ) : (
-          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-            {plans.map(plan => {
-              const Icon = planIcon(plan);
-              const badge = planBadge(plan);
-              const highlighted = plan.code === 'PRO_YEARLY' || plan.tier === 'INTENSIVE';
-              const busy = creatingPlanCode === plan.code;
-              const perMonth = Math.round((plan.priceVnd / plan.durationDays) * 30);
-
-              return (
-                <div key={plan.code} className="notebook-card-hit min-w-0">
-                  <article
-                    className={cx(
-                      'notebook-card flex h-full flex-col rounded-card border-2 border-edge bg-surface p-4 shadow-card sm:p-5',
-                      highlighted && 'border-link',
-                    )}
-                  >
-                    <div className="mb-4 flex min-h-7 items-center justify-between gap-2">
-                      <Icon size={23} strokeWidth={1.7} className="text-link" aria-hidden="true" />
-                      {badge && (
-                        <span className="text-caption font-semibold">
-                          <span className="notebook-card-mark">{badge}</span>
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="m-0 text-section font-bold">{en ? plan.nameEn : plan.nameVi}</h2>
-                    </div>
-                    <p className="mb-0 mt-2 min-h-12 text-ui text-ink-muted">
-                      {en ? plan.descriptionEn : plan.descriptionVi}
-                    </p>
-                    <p className="mb-0 mt-5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                      <strong className="text-[clamp(1.65rem,2.6vw,2.1rem)] leading-tight tabular-nums">
-                        {money(plan.priceVnd)}
-                      </strong>
-                      <span className="text-ui text-ink-muted">{planPeriodLabel(plan.durationDays)}</span>
-                    </p>
-                    <p className="mb-5 mt-1.5 min-h-6 text-caption text-ink-muted tabular-nums">
-                      {plan.durationDays > 30
-                        ? t(`≈ ${money(perMonth)}/tháng · ${plan.durationDays} ngày`, `≈ ${money(perMonth)}/mo · ${plan.durationDays} days`)
-                        : t(`Hiệu lực ${plan.durationDays} ngày`, `Valid for ${plan.durationDays} days`)}
-                    </p>
-                    <ul className="m-0 mb-6 grid list-none gap-2.5 border-t border-line pt-5 text-ui">
-                      {[
-                        t(`Hạng ${plan.tier} · ${plan.durationDays} ngày`, `${plan.tier} tier · ${plan.durationDays} days`),
-                        t(`${plan.aiDailyLimit} lượt AI Coach / ngày`, `${plan.aiDailyLimit} AI Coach turns / day`),
-                        t('Mở khóa toàn bộ đề thi thử Part 1–7', 'Unlock all Part 1–7 mock exams'),
-                        plan.tier === 'INTENSIVE'
-                          ? t('Ưu tiên AI Speaking & Writing nâng cao', 'Priority AI Speaking & Writing coaching')
-                          : t('Toàn bộ từ vựng, ngữ pháp & Shadowing', 'All vocabulary, grammar & Shadowing'),
-                      ].map(item => (
-                        <li key={item} className="flex items-start gap-2">
-                          <Check size={17} className="mt-1 shrink-0 text-link" aria-hidden="true" />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <Button
-                      variant={plan.code === 'PRO_YEARLY' ? 'primary' : 'secondary'}
-                      className="mt-auto w-full"
-                      disabled={Boolean(creatingPlanCode)}
-                      busy={busy}
-                      onClick={() => void handleChoosePlan(plan)}
-                      aria-haspopup="dialog"
-                    >
-                      {busy
-                        ? t('Đang tạo mã VietQR…', 'Creating VietQR…')
-                        : user
-                          ? t('Chọn gói này', 'Choose plan')
-                          : t('Đăng nhập để nâng cấp', 'Sign in to upgrade')}
-                      {!busy && <ChevronRight size={17} aria-hidden="true" />}
-                    </Button>
-                  </article>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* Plan Comparison Table */}
-      {plans.length > 0 && (
-        <section aria-labelledby="plan-comparison" className="min-w-0">
-          <h2 id="plan-comparison" className="mb-4 mt-0 text-section font-bold">
-            {t('So sánh quyền lợi các gói', 'Compare plan benefits')}
-          </h2>
-          <div
-            className="max-w-full overflow-x-auto rounded-card border-2 border-edge bg-surface shadow-card focus-visible:outline-2 focus-visible:outline-link"
-            tabIndex={0}
-            role="region"
-            aria-label={t('Bảng so sánh, có thể cuộn ngang', 'Plan comparison, scroll horizontally')}
-          >
-            <table className="w-full min-w-[40rem] border-collapse text-left text-ui">
-              <caption className="sr-only">
-                {t('Quyền lợi giữa gói Miễn phí, Pro và Intensive', 'Benefits across Free, Pro and Intensive plans')}
-              </caption>
-              <thead>
-                <tr className="border-b-2 border-edge bg-accent/35">
-                  <th scope="col" className="px-5 py-4 font-semibold">{t('Quyền lợi', 'Benefits')}</th>
-                  <th scope="col" className="px-4 py-4 text-center font-semibold">FREE</th>
-                  <th scope="col" className="px-4 py-4 text-center font-semibold">PRO</th>
-                  <th scope="col" className="px-4 py-4 text-center font-semibold">INTENSIVE</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[
-                  {
-                    label: t('Lượt AI chấm Speaking / Ngữ pháp mỗi ngày', 'Daily AI coaching turns'),
-                    values: ['5 / ngày', '60 / ngày', '200 / ngày'],
-                    valuesEn: ['5 / day', '60 / day', '200 / day'],
-                  },
-                  {
-                    label: t('Full Mock Tests Part 1–7 (Premium)', 'Premium Part 1–7 Full Mock Tests'),
-                    values: [false, true, true],
-                  },
-                  {
-                    label: t('Từ vựng FSRS, Ngữ pháp & Shadowing', 'FSRS Vocabulary, Grammar & Shadowing'),
-                    values: [true, true, true],
-                  },
-                  {
-                    label: t('Cộng nối tiếp thời hạn khi gia hạn', 'Stackable renewal duration'),
-                    values: [false, true, true],
-                  },
-                ].map(row => (
-                  <tr key={row.label} className="border-b border-line last:border-0">
-                    <th scope="row" className="px-5 py-3.5 font-normal">{row.label}</th>
-                    {(en && row.valuesEn ? row.valuesEn : row.values).map((val, idx) => (
-                      <td key={idx} className="px-4 py-3.5 text-center">
-                        {val === true ? (
-                          <>
-                            <Check size={19} className="mx-auto text-link" aria-hidden="true" />
-                            <span className="sr-only">{t('Có', 'Included')}</span>
-                          </>
-                        ) : val === false ? (
-                          <span className="text-ink-muted">—</span>
-                        ) : (
-                          <strong className="tabular-nums">{val}</strong>
-                        )}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
         </section>
       )}
 
+      {orderError && <p role="alert" className="m-0 text-danger">{orderError}</p>}
+      <section aria-label={t('Chọn gói học', 'Choose a plan')}>
+        {plansLoading && !plans.length ? <ListSkeleton kind="plans" count={3}/> : plansError ? (
+          <Card className="grid justify-items-center gap-3">
+            <p role="alert" className="m-0 text-danger">{plansError}</p>
+            <Button onClick={() => setVersion(v => v + 1)}>{t('Thử lại','Try again')}</Button>
+          </Card>
+        ) : (
+          <PremiumPricing plans={plans} en={en} signedIn={Boolean(user)} busyCode={creatingPlanCode}
+            choose={handleChoosePlan} retry={() => setVersion(v => v + 1)}/>
+        )}
+        {plansStubMode && <p className="mb-0 mt-2 rounded-control bg-warning/15 px-3 py-2 text-center text-caption">
+          {t('Chế độ thử nghiệm · Không chuyển tiền thật.', 'Test checkout · Do not send real money.')}
+        </p>}
+      </section>
       {/* Order History for signed-in users */}
       {user && billingMe && billingMe.orders.length > 0 && (
         <section aria-labelledby="billing-history-heading" className="grid gap-3">
@@ -551,8 +320,8 @@ export function UpgradePlans() {
                 </h3>
                 <p className="m-0 text-ui text-ink">
                   {t(
-                    `Gói ${activeOrder.tier} (${activeOrder.durationDays} ngày) đã được kích hoạt trên tài khoản của bạn.`,
-                    `Your ${activeOrder.tier} plan (${activeOrder.durationDays} days) is now active.`,
+                    `Đã cộng ${activeOrder.durationDays} ngày học vào tài khoản của bạn.`,
+                    `We added ${activeOrder.durationDays} days to your account.`,
                   )}
                 </p>
                 <Button variant="primary" className="mt-2 w-full" onClick={() => setActiveOrder(null)}>

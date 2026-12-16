@@ -25,12 +25,13 @@ function grammarCards(saved={},options={}) {
   if(name==='react')return h.react;if(name==='react/jsx-runtime'||name==='lucide-react')return require(name);
   if(name==='next/link')return {default:function Link(){return null;}};
   if(name==='next/navigation')return {useSearchParams:()=>search};
+  if(name.endsWith('progress-provider'))return {useProgress:()=>({ready:true,user:options.user})};
   if(name.endsWith('preferences-provider'))return {usePreferences:()=>({preferences:{language:'vi'}})};
   if(name.endsWith('last-viewed-card'))return {readLastTopic:()=>null,rememberLastTopic(){}};
   if(name.endsWith('grammar-progress'))return {...load('../lib/grammar-progress.ts'),readGrammarProgressV2:()=>progress.version===2?progress:load('../lib/grammar-progress.ts').migrateGrammarProgressV1(progress)};
   if(name.endsWith('grammar-lesson'))return {...stub('GrammarLessonView'),readGrammarProgress:()=>progress};
   if(name.endsWith('grammar-api'))return {grammarBookPath:book=>'/books/'+book,grammarLessonPath:(book,lesson)=>'/books/'+book+'/lessons/'+lesson,grammarProgressId:(book,id)=>book+':'+id,toGrammarPattern:()=>({}),loadGrammarLearning(){}};
-  if(name.endsWith('use-grammar-resource'))return {useGrammarResource:path=>({data:path==='/books'?[{slug:'a1',title:'A1',patternCount:6},{slug:'a2',title:'A2',patternCount:6},{slug:'c1',title:'C1–C2',patternCount:6}]:path?.endsWith('/lessons')?lessons:path?.endsWith('/patterns')?[{slug:'p1'}]:undefined})};
+  if(name.endsWith('use-grammar-resource'))return {useGrammarResource:path=>({data:path?.startsWith('[')?options.status?.[JSON.parse(path)[1]]:path==='/books'?[{slug:'a1',title:'A1',patternCount:6},{slug:'a2',title:'A2',patternCount:6},{slug:'c1',title:'C1–C2',patternCount:6}]:path?.endsWith('/lessons')?lessons:path?.endsWith('/patterns')?[{slug:'p1'}]:undefined})};
   if(name.endsWith('ui-variants'))return {cx:(...values)=>values.filter(Boolean).join(' ')};
   const last=name.split('/').at(-1),nameCase=last.split('-').map(s=>s[0].toUpperCase()+s.slice(1)).join('');return stub(nameCase);
  },{window:h.window});
@@ -68,4 +69,12 @@ test('C1-C2 direct route defaults to API c1 and keeps the actual book progress n
  assert.equal(byName(v.tree(),'ProgressBar')[1].props.value,50);
  const links=nodes(v.tree()).filter(n=>n.props.href?.includes('lesson=lesson-one'));assert.ok(links.some(n=>n.props.href.startsWith('/ngu-phap/c1-c2/?book=c1&')));
  const explicit=grammarCards({'c1:one':[0,1],'a2:one':[0]}, {level,query:'book=a2'});assert.equal(byName(explicit.tree(),'ProgressBar')[1].props.value,25);v.h.dispose();explicit.h.dispose();
+});
+
+test('account switch removes the previous crown and never borrows browser marks on network failure',()=>{
+ const opts={user:{id:'A'},status:{A:{lessons:{one:{passed:true,bestPercent:95,weakPatternCount:2}}}}};
+ const v=grammarCards({version:2,lessons:{},boss:{'a1:one':{passed:true,total:10,correct:8}}},opts);
+ assert.match(text(v.tree()),/♛ Đã vượt · 95%/);assert.match(text(v.tree()),/Còn 2 mẫu/);
+ opts.user={id:'B'};v.render();assert.doesNotMatch(text(v.tree()),/♛/);
+ opts.user=null;v.render();assert.match(text(v.tree()),/♛ Đã vượt · 80%/);
 });

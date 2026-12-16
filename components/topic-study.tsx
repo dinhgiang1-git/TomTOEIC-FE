@@ -7,7 +7,7 @@ import { studyFeedbackCopy } from '../lib/study-feedback-copy';
 import { StableContent } from './ui/stable-content';
 
 import Image from 'next/image';
-import { Baseline, BookOpen, Check, ChevronLeft, ChevronRight, Keyboard, Layers, Headphones, Play, Pause, Star, X, PencilLine, Puzzle } from 'lucide-react';
+import { Baseline, BookOpen, Check, ChevronLeft, ChevronRight, Keyboard, Layers, Headphones, Play, Pause, Star, X, PencilLine } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { topicCopy, type Topic, type Word } from '../lib/content';
 import { useProgress } from './progress-provider';
@@ -44,7 +44,6 @@ const modes = [
   ['typing', Keyboard, 'Gõ từ', 'Typing'],
   ['fill', PencilLine, 'Điền câu', 'Gap fill'],
   ['listening', Headphones, 'Nghe chép', 'Dictation'],
-  ['match', Puzzle, 'Ghép từ', 'Matching'],
 ] as const;
 type Mode = (typeof modes)[number][0];
 const flashTabClass =
@@ -109,8 +108,6 @@ export function TopicStudyPlayer({ topic, distractorPool = [], distractorPoolLoa
   function stopAutomatic() { autoplayController.current?.abort(); setAutomatic(false); }
   const [answer, setAnswer] = useState('');
   const [result, setResult] = useState<boolean | null>(null);
-  const [matching, setMatching] = useState<number | null>(null);
-  const [matched, setMatched] = useState<number[]>([]);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, boolean>>({});
   const [typingAnswers, setTypingAnswers] = useState<Record<string, boolean>>({});
   const [fillAnswers, setFillAnswers] = useState<Record<string, boolean>>({});
@@ -118,7 +115,6 @@ export function TopicStudyPlayer({ topic, distractorPool = [], distractorPoolLoa
 
   const word = topic.words[order[position]];
   const takeDuration = useAttemptDuration(`${user?.id ?? 'guest'}:${mode}:${position}:${word.id ?? word.term}`, result === null && (mode === 'choice' || mode === 'typing' || mode === 'fill'));
-  const spokenWord = mode === 'match' && matching !== null ? topic.words[matching] : word;
   const knownCount = topic.words.filter(learning.known).length;
   const prompt = fillPrompt(word);
   const fillParts = splitFillExample(word);
@@ -240,7 +236,7 @@ export function TopicStudyPlayer({ topic, distractorPool = [], distractorPoolLoa
           }
         }
       }
-      if (!editing && !control && mode !== 'flash' && mode !== 'match' && mode !== 'listening' && result !== null && (event.key === 'Enter' || event.code === 'Space')) {
+      if (!editing && !control && mode !== 'flash' && mode !== 'listening' && result !== null && (event.key === 'Enter' || event.code === 'Space')) {
         event.preventDefault();
         advance();
         return;
@@ -263,14 +259,14 @@ export function TopicStudyPlayer({ topic, distractorPool = [], distractorPoolLoa
   type TabSession = {
     order: number[]; position: number; roundSeed: string; context: typeof roundContext;
     example: boolean; revealed: boolean; answer: string; result: boolean | null;
-    matching: number | null; matched: number[]; combo: ReturnType<typeof combo.snapshot>;
+    combo: ReturnType<typeof combo.snapshot>;
   };
   const sessions = useRef<Partial<Record<Mode, TabSession>>>({});
   const [listeningVisited, setListeningVisited] = useState(false);
   function changeMode(value: Mode) {
     if (value === mode || dictationBusy || checkLock.current || pendingCheck.current || learning.saving || learning.error) return;
     sessions.current[mode] = { order, position, roundSeed, context: roundContext,
-      example, revealed, answer, result, matching, matched, combo: combo.snapshot() };
+      example, revealed, answer, result, combo: combo.snapshot() };
     feedbackSound.stop();
     stopPronunciation();
     stopAutomatic();
@@ -284,8 +280,6 @@ export function TopicStudyPlayer({ topic, distractorPool = [], distractorPoolLoa
     setRevealed(saved?.revealed ?? false);
     setAnswer(saved?.answer ?? '');
     setResult(saved?.result ?? null);
-    setMatching(saved?.matching ?? null);
-    setMatched(saved?.matched ?? []);
     if (saved) combo.restore(saved.combo); else combo.reset();
     if (value === 'listening') setListeningVisited(true);
     setMode(value);
@@ -321,7 +315,6 @@ export function TopicStudyPlayer({ topic, distractorPool = [], distractorPoolLoa
 
   const toolbar = (
     <div className="vocab-study-toolbar flex min-h-[2.25rem] flex-wrap items-center justify-between gap-1.5">
-      {mode==='match'&&<ComboPill combo={combo} en={en}/>}
       {mode === 'flash' && (
         <SegmentedControl size="sm"
           activeIndex={example ? 1 : 0}
@@ -381,7 +374,7 @@ export function TopicStudyPlayer({ topic, distractorPool = [], distractorPoolLoa
       <div className="ms-auto flex flex-wrap items-center gap-1.5">
         <StudyShortcuts mode={mode} onOpen={stopAutomatic} />
         <span className="px-1 py-1 text-sm tabular-nums" aria-live="polite">
-          {mode === 'match' ? `${matched.length}/${topic.words.length}` : `${position + 1}/${order.length}`}
+          {`${position + 1}/${order.length}`}
         </span>
         {mode === 'flash' && (
           <Button variant="secondary" size="xs" pressed={automatic} aria-haspopup={automatic ? undefined : 'dialog'} className="whitespace-nowrap px-2.5" onClick={() => {
@@ -405,12 +398,12 @@ export function TopicStudyPlayer({ topic, distractorPool = [], distractorPoolLoa
       )}
       <SpeakButton
         onPlay={() => stopAutomatic()}
-        audio={spokenWord.audio}
+        audio={word.audio}
         kind={((mode === 'flash' && example) || mode === 'fill') ? 'EXAMPLE' : 'WORD'}
         shortcut
         size="sm"
         iconOnly
-        text={((mode === 'flash' && example) || mode === 'fill') && spokenWord.example ? spokenWord.example : spokenWord.term}
+        text={((mode === 'flash' && example) || mode === 'fill') && word.example ? word.example : word.term}
       />
     </div>
   );
@@ -451,7 +444,7 @@ export function TopicStudyPlayer({ topic, distractorPool = [], distractorPoolLoa
   const choiceFeedback = result === null ? null : studyFeedbackCopy(result,combo,order.length-position-1,en);
 
   return (
-    <section data-dict-ignore={(mode==='flash'&&!revealed)||(['choice','fill','typing','match'].includes(mode)&&result===null)?'':undefined} className="@container min-w-0" aria-label={label('Lượt học', 'Study round')}>
+    <section data-dict-ignore={(mode==='flash'&&!revealed)||(['choice','fill','typing'].includes(mode)&&result===null)?'':undefined} className="@container min-w-0" aria-label={label('Lượt học', 'Study round')}>
       {pointsError && <div role="alert" className="mb-3 flex flex-wrap items-center gap-3 rounded-control border border-warning bg-warning/10 p-3 text-ui"><span>{vocabularySaveErrorMessage(learning.saveError, en)}</span><Button size="sm" disabled={checking} onClick={() => pendingCheck.current && void syncCheck(pendingCheck.current)}>{label('Thử lưu lại', 'Retry saving')}</Button></div>}
       {checking && <p role="status" className="sr-only">{label('Đang lưu kết quả…', 'Saving answer…')}</p>}
       {autoplayError && <p role="alert" className="text-danger">{label('Không phát được âm thanh. Đã dừng tự động; hãy thử lại hoặc tắt nghe trong cài đặt tự động.', 'Audio could not be played. Auto play stopped; try again or turn off audio in the auto-play settings.')}</p>}
@@ -503,7 +496,7 @@ export function TopicStudyPlayer({ topic, distractorPool = [], distractorPoolLoa
                     spellCheck={false}
                     value={answer}
                     onChange={event => setAnswer(event.target.value)}
-                    className="w-full min-w-0 rounded-[0.45rem] border border-edge bg-surface px-[0.85rem] py-[0.65rem] text-center font-ui text-[clamp(1.1rem,2vw,1.35rem)] font-bold leading-[1.4] text-ink placeholder:text-ink-muted placeholder:opacity-85"
+                    className="w-full min-w-0 rounded-[0.45rem] border-2 border-edge/45 bg-surface px-[0.85rem] py-[0.65rem] text-center font-ui text-[clamp(1.1rem,2vw,1.35rem)] font-bold leading-[1.4] text-ink transition-[border-color,box-shadow] duration-150 placeholder:text-ink-muted placeholder:opacity-85 focus:border-edge focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--app-edge)_10%,transparent),2px_3px_0_color-mix(in_srgb,var(--nh-shadow-color)_20%,transparent)] focus:outline-none focus-visible:outline-none"
                   />
                   <Button type="submit" variant="primary" size="md" disabled={!answer.trim()} className="w-full justify-center">
                     <Keyboard size={18} aria-hidden="true" />
@@ -598,7 +591,7 @@ export function TopicStudyPlayer({ topic, distractorPool = [], distractorPoolLoa
                     ) : fillParts ? (
                       <>
                         {fillParts.before}
-                        <span className="mx-0.5 inline-block rounded-[0.3rem] border-[1.5px] border-dashed border-[var(--app-answer-correct-edge)] bg-[var(--app-answer-correct-bg)] px-2 py-0.5 text-[var(--app-answer-correct-ink)]">
+                        <span className="mx-0.5 inline-block rounded-[0.3rem] border-2 border-dashed border-[var(--app-answer-correct-edge)] bg-[var(--app-answer-correct-bg)] px-2 py-0.5 text-[var(--app-answer-correct-ink)]">
                           {fillParts.target}
                         </span>
                         {fillParts.after}
@@ -704,77 +697,6 @@ export function TopicStudyPlayer({ topic, distractorPool = [], distractorPoolLoa
               correctLabel={label('đúng', 'correct')}
             />
           </div>
-        ) : mode === 'match' ? (
-          <div className="m-auto w-full max-w-[40rem] px-4 py-[0.7rem]">
-            <h2 className="m-0 mb-3 text-[1.15rem] font-bold">{label('Ghép từ với nghĩa', 'Match words to meanings')}</h2>
-            <div className="grid max-h-[13.5rem] grid-cols-2 gap-3 overflow-y-auto p-0.5">
-              <div className="grid gap-[0.7rem]">
-                {topic.words.map((item, index) => (
-                  <Button
-                    key={item.id ?? item.term}
-                    variant="secondary"
-                    size="sm"
-                    disabled={matched.includes(index) || learning.saving}
-                    pressed={matching === index}
-                    onClick={() => {
-                      setMatching(index);
-                      setResult(null);
-                    }}
-                  >
-                    {item.term}
-                  </Button>
-                ))}
-              </div>
-              <div className="grid gap-[0.7rem]">
-                {[...topic.words].reverse().map(item => {
-                  const index = topic.words.indexOf(item);
-                  return (
-                    <Button
-                      key={item.id ?? item.term}
-                      variant="secondary"
-                      size="sm"
-                      disabled={matched.includes(index) || matching === null || learning.saving}
-                      onClick={async () => {
-                        if (learning.saving||checkLock.current||matching===null) return;
-                        checkLock.current=true;
-                        try {
-                        const correct = matching === index;
-                        setResult(correct);
-                        if (correct && !await learning.update([topic.words[index]], { known: true })) return;
-                        const emotional=combo.record(correct);
-                        feedbackSound.play(correct,emotional.streak);
-                        if (matching !== null) onReport(topic.words[matching], correct,emotional.bestStreak);
-                        if (correct) {
-                          setMatched([...matched, index]);
-                          setMatching(null);
-                          if (matched.length + 1 === topic.words.length) onFinish();
-                        }
-                        } finally { checkLock.current=false; }
-                      }}
-                    >
-                      {item.meaning}
-                    </Button>
-                  );
-                })}
-              </div>
-            </div>
-            <p className="mt-3 mb-2" role="status">
-              {matched.length}/{topic.words.length} {label('cặp đã ghép', 'pairs matched')}
-              {result !== null && <> · {ui(result ? 'correct' : 'incorrect')}</>}
-            </p>
-            {matched.length === topic.words.length && (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  setMatched([]);
-                  setResult(null);
-                }}
-              >
-                {label('Chơi lại', 'Play again')}
-              </Button>
-            )}
-          </div>
         ) : mode === 'flash' ? (
           <TopicFlashcard
             key={`${word.id ?? word.term}-${example}`}
@@ -812,7 +734,7 @@ export function TopicStudyPlayer({ topic, distractorPool = [], distractorPoolLoa
                   value={answer}
                   disabled={result !== null}
                   onChange={event => setAnswer(event.target.value)}
-                  className="min-w-0 max-w-full rounded-[0.4rem] border border-edge bg-surface p-[0.55rem] font-inherit text-ink"
+                  className="min-w-0 max-w-full rounded-[0.4rem] border-2 border-edge/45 bg-surface p-[0.55rem] font-inherit text-ink transition-[border-color,box-shadow] duration-150 focus:border-edge focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--app-edge)_10%,transparent)] focus:outline-none focus-visible:outline-none"
                 />
                 <Button type="submit" variant="primary" size="sm" disabled={!answer.trim() || result !== null}>
                   {ui('checkAnswer')}

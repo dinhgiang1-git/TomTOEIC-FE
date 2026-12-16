@@ -38,3 +38,10 @@ export function mergePassageHighlight(text: string, existing: PassageHighlight[]
     return result;
   }, []);
 }
+
+// Repeated audio URLs represent one continuous Listening track, not group clips.
+export function sharedListeningAudio(groups: ExamGroup[]): string | null {
+  const listening = groups.filter(group => group.part <= 4);
+  const url = listening[0]?.audioUrl;
+  return listening.length > 1 && url && listening.every(group => group.audioUrl === url) ? url : null;
+}

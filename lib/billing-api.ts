@@ -4,7 +4,7 @@ import { apiUrl, auth } from './auth';
 import { ApiError } from './vocabulary-api';
 
 export type BillingTier = 'FREE' | 'PRO' | 'INTENSIVE';
-export type PlanCode = 'PRO_MONTHLY' | 'PRO_QUARTERLY' | 'PRO_YEARLY' | 'INTENSIVE_MONTHLY' | (string & {});
+export type PlanCode = 'PREMIUM_MONTHLY' | 'PREMIUM_QUARTERLY' | 'PREMIUM_YEARLY' | 'PRO_MONTHLY' | 'PRO_QUARTERLY' | 'PRO_YEARLY' | 'INTENSIVE_MONTHLY' | (string & {});
 export type OrderStatus = 'PENDING' | 'PAID' | 'CANCELLED' | 'EXPIRED';
 export type SubscriptionStatus = 'ACTIVE' | 'REVOKED';
 
@@ -150,7 +150,7 @@ export function formatBillingDate(iso: string, en: boolean): string {
 }
 
 export function tierLabel(tier: BillingTier, en: boolean): string {
-  if (tier === 'INTENSIVE') return 'INTENSIVE';
-  if (tier === 'PRO') return 'PRO';
-  return en ? 'FREE' : 'MIỄN PHÍ';
+  if (tier === 'INTENSIVE') return 'Premium';
+  if (tier === 'PRO') return 'Plus';
+  return en ? 'Free' : 'Miễn phí';
 }

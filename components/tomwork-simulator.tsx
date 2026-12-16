@@ -1,15 +1,14 @@
 'use client';
 
+import { WorkIcon } from './ui/page-icons';
 import {
   Award,
-  Briefcase,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Copy,
   Flag,
-  History,
   Info,
   MessageSquare,
   Play,
@@ -22,14 +21,11 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { cx } from '../lib/ui-variants';
 import {
   industryLabel,
-  loadMyWorkplaceSessions,
   loadWorkplaceScenarios,
-  loadWorkplaceSession,
   respondWorkplaceSession,
   startWorkplaceSession,
   type ScenarioView,
   type SessionDetail,
-  type SessionSummary,
   type WorkplaceIndustry,
 } from '../lib/workplace-api';
 import { useAuthModal } from './auth-modal';
@@ -82,7 +78,7 @@ function scoreToneClass(score: number): string {
 }
 
 export function TomWorkSimulator() {
-  const { user, ready } = useProgress();
+  const { user } = useProgress();
   const { preferences } = usePreferences();
   const showLogin = useAuthModal();
   const en = preferences.language === 'en';
@@ -99,7 +95,6 @@ export function TomWorkSimulator() {
 
   const [selectedSlug, setSelectedSlug] = useState('');
   const [session, setSession] = useState<SessionDetail | null>(null);
-  const [sessionsHistory, setSessionsHistory] = useState<SessionSummary[]>([]);
   const [starting, setStarting] = useState(false);
   const [sending, setSending] = useState(false);
   const [replyText, setReplyText] = useState('');
@@ -108,7 +103,8 @@ export function TomWorkSimulator() {
   const [showBrief, setShowBrief] = useState(true);
   const [collapsedCoach, setCollapsedCoach] = useState<Record<string, boolean>>({});
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const streamEndRef = useRef<HTMLDivElement>(null);
+  const chatStreamRef = useRef<HTMLDivElement>(null);
+  const chatRoomRef = useRef<HTMLElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -145,23 +141,6 @@ export function TomWorkSimulator() {
     return () => controller.abort();
   }, [industry, version]);
 
-  // Load past sessions when signed in
-  useEffect(() => {
-    if (!ready || !user) {
-      setSessionsHistory([]);
-      return;
-    }
-    const controller = new AbortController();
-    loadMyWorkplaceSessions(20, controller.signal)
-      .then(data => {
-        if (!controller.signal.aborted) setSessionsHistory(data.items);
-      })
-      .catch(() => {
-        // Non-blocking
-      });
-    return () => controller.abort();
-  }, [ready, user?.id, version]);
-
   const selectedScenario =
     (session && session.scenario.slug === selectedSlug ? session.scenario : null) ??
     scenarios.find(s => s.slug === selectedSlug) ??
@@ -169,10 +148,13 @@ export function TomWorkSimulator() {
 
   const activeSession = session && selectedScenario && session.scenario.slug === selectedScenario.slug ? session : null;
 
-  // Smooth auto-scroll chat stream when new messages arrive or typing begins
+  // Smooth auto-scroll strictly inside the chat stream container (never hijack window scroll)
   useEffect(() => {
     if (!activeSession) return;
-    streamEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    const container = chatStreamRef.current;
+    if (!container) return;
+    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    container.scrollTo({ top: container.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
   }, [activeSession?.id, activeSession?.turns.length, sending]);
 
   async function handleStartRoleplay(slug: string) {
@@ -191,26 +173,9 @@ export function TomWorkSimulator() {
       setShowBrief(false);
       setCollapsedCoach({});
       setVersion(v => v + 1);
-      setTimeout(() => inputRef.current?.focus(), 60);
+      setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 60);
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : t('Không thể khởi tạo phiên hội thoại.', 'Could not start session.'));
-    } finally {
-      setStarting(false);
-    }
-  }
-
-  async function handleResumeSession(sessionId: string) {
-    if (starting || sending) return;
-    setStarting(true);
-    setActionError('');
-    try {
-      const loaded = await loadWorkplaceSession(sessionId);
-      setSession(loaded);
-      setSelectedSlug(loaded.scenario.slug);
-      setShowBrief(false);
-      setCollapsedCoach({});
-    } catch (cause) {
-      setActionError(cause instanceof Error ? cause.message : t('Không mở được phiên hội thoại này.', 'Could not open session.'));
     } finally {
       setStarting(false);
     }
@@ -251,7 +216,7 @@ export function TomWorkSimulator() {
 
   function insertPhrase(phrase: string) {
     setReplyText(prev => (prev.trim() ? `${prev.trim()} ${phrase}` : phrase));
-    inputRef.current?.focus();
+    inputRef.current?.focus({ preventScroll: true });
   }
 
   async function copyBetterVersion(turnId: string, text: string) {
@@ -272,27 +237,16 @@ export function TomWorkSimulator() {
       timeZone: 'Asia/Ho_Chi_Minh',
     }).format(new Date(iso));
 
-  const formatShortDate = (iso: string) =>
-    new Intl.DateTimeFormat(en ? 'en-GB' : 'vi-VN', {
-      day: '2-digit',
-      month: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'Asia/Ho_Chi_Minh',
-    }).format(new Date(iso));
-
   const lastUserTurnId = activeSession
     ? [...activeSession.turns].reverse().find(turn => turn.speaker === 'USER')?.id
     : undefined;
 
   return (
-    <PageContainer variant="wide" className="grid gap-3.5 py-2 sm:py-3">
+    <PageContainer variant="wide" className="grid gap-2.5 py-1.5 sm:py-2">
       {/* Compact Command Header */}
       <header className="flex flex-wrap items-center justify-between gap-3 pr-11">
         <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-          <span className="inline-grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-edge/20 bg-surface text-link shadow-[1px_2px_0_color-mix(in_srgb,var(--nh-shadow-color)_12%,transparent)]">
-            <Briefcase size={18} aria-hidden="true" />
-          </span>
+          <span className="shrink-0 text-2xl"><WorkIcon /></span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="m-0 text-[1.15rem] font-bold leading-tight text-ink sm:text-[1.28rem]">
@@ -326,7 +280,7 @@ export function TomWorkSimulator() {
       </header>
 
       {/* Lightweight Industry Filter Strip */}
-      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('Lọc theo ngành nghề', 'Filter by industry')}>
+      <div className="notebook-scroll flex items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0" role="group" aria-label={t('Lọc theo ngành nghề', 'Filter by industry')}>
         {industries.map(ind => {
           const active = industry === ind;
           return (
@@ -336,7 +290,7 @@ export function TomWorkSimulator() {
               aria-pressed={active}
               onClick={() => setIndustry(ind)}
               className={cx(
-                'inline-flex min-h-[30px] cursor-pointer items-center rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
+                'inline-flex min-h-[30px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
                 active
                   ? 'border-edge bg-action text-action-ink shadow-[1px_1px_0_var(--nh-shadow-color)]'
                   : 'border-edge/20 bg-surface text-ink-muted hover:border-edge/45 hover:text-ink',
@@ -356,11 +310,11 @@ export function TomWorkSimulator() {
           <Button onClick={() => setVersion(v => v + 1)}>{t('Thử lại', 'Try again')}</Button>
         </Card>
       ) : (
-        /* Unified Split-Pane Messenger Shell */
-        <div className="grid overflow-hidden rounded-[18px] border-[1.5px] border-edge bg-surface shadow-[2px_3px_0_color-mix(in_srgb,var(--nh-shadow-color)_16%,transparent)] lg:h-[min(calc(100dvh-13.5rem),50rem)] lg:min-h-[36rem] lg:grid-cols-[minmax(17rem,21rem)_minmax(0,1fr)]">
-          {/* LEFT RAIL: Contacts / Scenarios + Recent Chats */}
+        /* Unified Split-Pane Messenger Shell — natural scroll chaining (no overscroll trap) */
+        <div className="grid overflow-hidden rounded-[18px] border-2 border-edge bg-surface shadow-[2px_3px_0_color-mix(in_srgb,var(--nh-shadow-color)_16%,transparent)] lg:h-[clamp(34rem,calc(100dvh-11rem),52rem)] lg:grid-cols-[minmax(17rem,21rem)_minmax(0,1fr)]">
+          {/* LEFT RAIL: Contacts / Scenarios */}
           <aside className="flex min-h-0 flex-col border-b border-line bg-surface-muted/40 lg:border-b-0 lg:border-r">
-            <div className="flex items-center justify-between border-b border-line px-4 py-3">
+            <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
               <span className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink-muted">
                 {t('Tình huống nhập vai', 'Scenarios')}
               </span>
@@ -369,7 +323,7 @@ export function TomWorkSimulator() {
               </span>
             </div>
 
-            <div className="flex-1 overflow-y-auto overscroll-contain">
+            <div className="notebook-scroll max-h-56 flex-1 overflow-y-auto lg:max-h-none">
               <div className="divide-y divide-line/70" aria-label={t('Chọn tình huống', 'Choose scenario')}>
                 {scenarios.map(item => {
                   const selected = item.slug === selectedSlug;
@@ -382,6 +336,10 @@ export function TomWorkSimulator() {
                         if (session && session.scenario.slug !== item.slug) {
                           setSession(null);
                           setShowBrief(true);
+                        }
+                        if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+                          const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+                          chatRoomRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
                         }
                       }}
                       aria-current={selected ? 'true' : undefined}
@@ -415,55 +373,11 @@ export function TomWorkSimulator() {
                   );
                 })}
               </div>
-
-              {user && sessionsHistory.length > 0 && (
-                <section aria-labelledby="tomwork-history-heading" className="border-t border-line">
-                  <div className="flex items-center gap-1.5 bg-surface-muted/60 px-4 py-2">
-                    <History size={13} className="text-ink-muted" aria-hidden="true" />
-                    <h2 id="tomwork-history-heading" className="m-0 text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink-muted">
-                      {t('Đoạn chat gần đây', 'Recent chats')}
-                    </h2>
-                  </div>
-                  <div className="divide-y divide-line/60">
-                    {sessionsHistory.slice(0, 8).map(item => {
-                      const isCurrent = activeSession?.id === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => void handleResumeSession(item.id)}
-                          className={cx(
-                            'flex w-full cursor-pointer items-center justify-between gap-2.5 border-0 px-3.5 py-2.5 text-left font-inherit transition-colors',
-                            isCurrent ? 'bg-accent/40 text-ink' : 'bg-transparent text-ink hover:bg-surface/75',
-                          )}
-                        >
-                          <div className="min-w-0">
-                            <p className="m-0 truncate text-xs font-bold text-ink">{item.scenarioTitle}</p>
-                            <p className="m-0 mt-0.5 text-[11px] tabular-nums text-ink-muted">
-                              {item.turnCount}/{item.maxTurns} {t('lượt', 'turns')} · {formatShortDate(item.updatedAt)}
-                            </p>
-                          </div>
-                          <span
-                            className={cx(
-                              'inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-bold tabular-nums',
-                              item.avgScore > 0
-                                ? scoreToneClass(item.avgScore)
-                                : 'border-line bg-surface text-ink-muted',
-                            )}
-                          >
-                            {item.avgScore > 0 ? item.avgScore : item.status === 'ACTIVE' ? t('Mở', 'Live') : '—'}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </section>
-              )}
             </div>
           </aside>
 
           {/* RIGHT PANE: Real Workplace Chat Room */}
-          <section className="flex min-h-[34rem] min-w-0 flex-col bg-surface lg:min-h-0">
+          <section ref={chatRoomRef} className="flex min-h-[28rem] min-w-0 flex-col bg-surface lg:min-h-0">
             {selectedScenario ? (
               <>
                 {/* Sticky Chat Header */}
@@ -557,7 +471,7 @@ export function TomWorkSimulator() {
 
                 {/* Collapsible Mission Brief Strip */}
                 {showBrief && (
-                  <div className="grid gap-1.5 border-b border-line bg-surface-muted/55 px-4 py-3 text-[13px] leading-relaxed sm:px-5">
+                  <div className="notebook-scroll grid max-h-36 gap-1.5 overflow-y-auto border-b border-line bg-surface-muted/55 px-4 py-2.5 text-[13px] leading-relaxed sm:px-5">
                     <p className="m-0 text-ink-muted">
                       <strong className="text-ink">{t('Bối cảnh:', 'Context:')}</strong> {selectedScenario.situationVi}
                     </p>
@@ -577,7 +491,7 @@ export function TomWorkSimulator() {
                 )}
 
                 {/* Scrollable Chat Message Stream */}
-                <div className="flex-1 overflow-y-auto overscroll-contain bg-surface-muted/20 px-4 py-4 sm:px-6 sm:py-5">
+                <div ref={chatStreamRef} className="notebook-scroll flex-1 overflow-y-auto bg-surface-muted/20 px-4 py-4 sm:px-6 sm:py-5">
                   {activeSession ? (
                     <div className="mx-auto grid max-w-[48rem] gap-4">
                       {/* System pill */}
@@ -723,7 +637,6 @@ export function TomWorkSimulator() {
                         </div>
                       )}
 
-                      <div ref={streamEndRef} />
                     </div>
                   ) : (
                     /* Pre-Start Incoming Message Preview inside the Chat Canvas */
@@ -805,7 +718,7 @@ export function TomWorkSimulator() {
                         <label htmlFor="tomwork-reply-input" className="sr-only">
                           {t('Câu trả lời tiếng Anh của bạn', 'Your English workplace response')}
                         </label>
-                        <div className="overflow-hidden rounded-2xl border-[1.5px] border-edge/30 bg-surface-muted/40 transition-colors focus-within:border-action focus-within:bg-surface">
+                        <div className="overflow-hidden rounded-2xl border-2 border-edge/30 bg-surface-muted/40 transition-colors focus-within:border-action focus-within:bg-surface">
                           <textarea
                             ref={inputRef}
                             id="tomwork-reply-input"

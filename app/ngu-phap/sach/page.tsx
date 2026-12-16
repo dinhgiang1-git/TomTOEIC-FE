@@ -1,5 +1,5 @@
+import { GrammarIcon } from '../../../components/ui/page-icons';
 import type { Metadata } from 'next';
-import { BookOpen } from 'lucide-react';
 import { GrammarShelf } from '../../../components/grammar-shelf';
 import { CatalogHeader } from '../../../components/ui/catalog-header';
 import { PageContainer } from '../../../components/ui/page-container';
@@ -13,7 +13,7 @@ export default function GrammarCatalogPage() {
     <CatalogHeader
       title={<UiText id="grammarNotebook" />}
       description={<UiText id="grammarIntro" />}
-      icon={<BookOpen className="size-8 shrink-0 text-ink" aria-hidden="true" />}
+      icon={<GrammarIcon />}
     />
     <GrammarShelf heading="h2" />
   </PageContainer>;

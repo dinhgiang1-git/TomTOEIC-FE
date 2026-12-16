@@ -13,7 +13,7 @@ export function formatBookProgress(knownCount:number,totalCount:number):BookProg
 }
 export function bookProgressPresentation(progress?:BookProgressDisplay) {
   if(!progress)return;
-  const view=(state:BookProgressState,label:string,arcPercent:number,percent:number,stripPercent=arcPercent,subLabel?:string)=>({state,tier:state,label,primaryLabel:label,subLabel,arcPercent,stripPercent,percent});
+  const view=(state:BookProgressState,label:string,arcPercent:number,percent:number,subLabel?:string)=>({state,tier:state,label,primaryLabel:label,subLabel,arcPercent,percent});
   if(progress.loading)return view('loading','',0,0);
   if(!Number.isFinite(progress.percent)||progress.percent<0)return;
   if(progress.completed)return view('complete','✓',100,100);
@@ -21,7 +21,7 @@ export function bookProgressPresentation(progress?:BookProgressDisplay) {
   if(!started)return view('idle','0%',0,0);
   const spark=raw<1,known=progress.knownCount;
   const useCount=spark&&count(known)&&known>0&&known<1000;
-  return view(spark?'spark':raw<50?'active':'momentum',useCount?String(known):spark?'<1%':`${Math.min(99,Math.round(raw))}%`,Math.max(12,raw),raw,Math.max(6,raw),useCount?progress.unitShort:undefined);
+  return view(spark?'spark':raw<50?'active':'momentum',useCount?String(known):spark?'<1%':`${Math.min(99,Math.round(raw))}%`,Math.max(12,raw),raw,useCount?progress.unitShort:undefined);
 }
 /** All catalog books must have valid snapshots; partial series are unknown. */
 export function summarizeShelfProgress(books:(BookProgressDisplay|undefined)[]) {
