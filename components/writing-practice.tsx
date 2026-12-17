@@ -1,6 +1,6 @@
 'use client';
 
-import {TurnHint} from './turn-hint';
+import { TurnHint } from './turn-hint';
 import { WritingIcon } from './ui/page-icons';
 import { StableContent } from './ui/stable-content';
 import Link from 'next/link';
@@ -88,17 +88,29 @@ const PHRASE_GROUPS: Record<
     {
       labelVi: 'Mở đầu chuyên nghiệp',
       labelEn: 'Opening',
-      phrases: ['Thank you for reaching out regarding', 'I am writing in response to', 'I appreciate your prompt update.'],
+      phrases: [
+        'Thank you for reaching out regarding',
+        'I am writing in response to',
+        'I appreciate your prompt update.',
+      ],
     },
     {
       labelVi: 'Trình bày & Đề xuất',
       labelEn: 'Proposals & Details',
-      phrases: ['I would like to propose', 'Please find attached', 'Could you please confirm whether'],
+      phrases: [
+        'I would like to propose',
+        'Please find attached',
+        'Could you please confirm whether',
+      ],
     },
     {
       labelVi: 'Kết thúc email',
       labelEn: 'Closing',
-      phrases: ['Please let me know if you need any further details.', 'I look forward to hearing from you.', 'Best regards,'],
+      phrases: [
+        'Please let me know if you need any further details.',
+        'I look forward to hearing from you.',
+        'Best regards,',
+      ],
     },
   ],
   PHOTO_SENTENCE: [
@@ -123,15 +135,22 @@ export function WritingPractice() {
         <WritingRoomSkeleton label={en ? 'Loading account…' : 'Đang tải tài khoản…'} />
       ) : !user ? (
         <Card className="mx-auto grid max-w-lg gap-3">
-          <p className="m-0">{en ? 'Sign in to open your writing.' : 'Đăng nhập để mở bài viết của bạn.'}</p>
+          <p className="m-0">
+            {en ? 'Sign in to open your writing.' : 'Đăng nhập để mở bài viết của bạn.'}
+          </p>
           <Button variant="primary" className="justify-self-start" onClick={login}>
             {en ? 'Sign in' : 'Đăng nhập'}
           </Button>
         </Card>
       ) : !id ? (
         <Card className="mx-auto grid max-w-lg gap-3">
-          <p className="m-0">{en ? 'Choose a writing task to begin.' : 'Chọn một bài viết để bắt đầu.'}</p>
-          <Link href="/luyen-viet/" className="text-ui font-semibold text-link underline underline-offset-4">
+          <p className="m-0">
+            {en ? 'Choose a writing task to begin.' : 'Chọn một bài viết để bắt đầu.'}
+          </p>
+          <Link
+            href="/luyen-viet/"
+            className="text-ui font-semibold text-link underline underline-offset-4"
+          >
             {en ? 'Go to writing catalog' : 'Mở danh sách bài viết'}
           </Link>
         </Card>
@@ -154,7 +173,9 @@ function WritingLoader({ id, en }: { id: string; en: boolean }) {
     loadWritingAttempt(id, controller.signal)
       .then(value => {
         if (controller.signal.aborted) return;
-        current = createWritingSession(value, { save: saveWriting, submit: submitWriting }, () => crypto.randomUUID());
+        current = createWritingSession(value, { save: saveWriting, submit: submitWriting }, () =>
+          crypto.randomUUID()
+        );
         setSession(current);
       })
       .catch(() => {
@@ -168,7 +189,12 @@ function WritingLoader({ id, en }: { id: string; en: boolean }) {
   return (
     <StableContent pending={!session && !error}>
       {session ? (
-        <WritingRoom key={revision} session={session} en={en} reload={() => setRevision(value => value + 1)} />
+        <WritingRoom
+          key={revision}
+          session={session}
+          en={en}
+          reload={() => setRevision(value => value + 1)}
+        />
       ) : !error ? (
         <WritingRoomSkeleton label={en ? 'Loading your writing…' : 'Đang tải bài viết…'} />
       ) : (
@@ -178,14 +204,24 @@ function WritingLoader({ id, en }: { id: string; en: boolean }) {
               ? 'This attempt could not load. Check your account or try again.'
               : 'Chưa tải được bài viết. Hãy kiểm tra tài khoản hoặc thử lại.'}
           </p>
-          <Button onClick={() => setRevision(value => value + 1)}>{en ? 'Try again' : 'Thử lại'}</Button>
+          <Button onClick={() => setRevision(value => value + 1)}>
+            {en ? 'Try again' : 'Thử lại'}
+          </Button>
         </Card>
       )}
     </StableContent>
   );
 }
 
-function WritingRoom({ session, en, reload }: { session: Session; en: boolean; reload: () => void }) {
+function WritingRoom({
+  session,
+  en,
+  reload,
+}: {
+  session: Session;
+  en: boolean;
+  reload: () => void;
+}) {
   const t = (vi: string, english: string) => (en ? english : vi);
   const router = useRouter();
   const state = useSyncExternalStore(session.subscribe, session.getState, session.getState);
@@ -211,7 +247,8 @@ function WritingRoom({ session, en, reload }: { session: Session; en: boolean; r
   const expired = remaining === 0 || attempt.status === 'EXPIRED';
   const submitted = attempt.status === 'SUBMITTED';
   const expiredEmpty = expired && !submitted && !state.text.trim() && !attempt.text.trim();
-  const blocked = expired || submitted || state.submitting || state.pendingSubmit || state.error === 'conflict';
+  const blocked =
+    expired || submitted || state.submitting || state.pendingSubmit || state.error === 'conflict';
 
   useEffect(() => () => restartReq.current?.abort(), []);
 
@@ -223,7 +260,8 @@ function WritingRoom({ session, en, reload }: { session: Session; en: boolean; r
     restartReq.current = controller;
     try {
       const next = await startWriting(prompt.slug, crypto.randomUUID(), controller.signal);
-      if (!controller.signal.aborted) router.replace('/luyen-viet/lam-bai/?attempt=' + encodeURIComponent(next.id));
+      if (!controller.signal.aborted)
+        router.replace('/luyen-viet/lam-bai/?attempt=' + encodeURIComponent(next.id));
     } catch {
       if (!controller.signal.aborted) setRestartError(true);
     } finally {
@@ -240,7 +278,13 @@ function WritingRoom({ session, en, reload }: { session: Session; en: boolean; r
   }, [state.text, state.dirty, state.error, state.submitting, expired, submitted, session]);
 
   useEffect(() => {
-    if (expired && !submitted && !state.submitting && !autoTried.current && (state.text.trim() || attempt.text.trim())) {
+    if (
+      expired &&
+      !submitted &&
+      !state.submitting &&
+      !autoTried.current &&
+      (state.text.trim() || attempt.text.trim())
+    ) {
       autoTried.current = true;
       setConfirm(false);
       void session.submit(en ? 'en' : 'vi', true).catch(() => {});
@@ -314,38 +358,41 @@ function WritingRoom({ session, en, reload }: { session: Session; en: boolean; r
 
   const phraseGroups = PHRASE_GROUPS[prompt.taskType];
 
-  const footerActions = !submitted && !expiredEmpty ? (
-    <>
-      <Button
-        size="sm"
-        variant="ghost"
-        disabled={blocked || state.saving || !state.dirty || Boolean(state.error)}
-        onClick={() => {
-          void session.save().catch(() => {});
-        }}
-      >
-        <Save size={15} aria-hidden="true" />
-        {t('Lưu nháp', 'Save draft')}
-      </Button>
-      <Button
-        size="sm"
-        variant="primary"
-        disabled={
-          state.submitting ||
-          state.error === 'conflict' ||
-          state.error === 'validation' ||
-          state.pendingSubmit ||
-          expired ||
-          !state.text.trim()
-        }
-        busy={state.submitting}
-        onClick={() => setConfirm(true)}
-      >
-        <Send size={15} aria-hidden="true" />
-        {state.submitting ? t('Đang chấm bài…', 'Grading…') : t('Nộp bài & chấm điểm', 'Submit & grade')}
-      </Button>
-    </>
-  ) : null;
+  const footerActions =
+    !submitted && !expiredEmpty ? (
+      <>
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={blocked || state.saving || !state.dirty || Boolean(state.error)}
+          onClick={() => {
+            void session.save().catch(() => {});
+          }}
+        >
+          <Save size={15} aria-hidden="true" />
+          {t('Lưu nháp', 'Save draft')}
+        </Button>
+        <Button
+          size="sm"
+          variant="primary"
+          disabled={
+            state.submitting ||
+            state.error === 'conflict' ||
+            state.error === 'validation' ||
+            state.pendingSubmit ||
+            expired ||
+            !state.text.trim()
+          }
+          busy={state.submitting}
+          onClick={() => setConfirm(true)}
+        >
+          <Send size={15} aria-hidden="true" />
+          {state.submitting
+            ? t('Đang chấm bài…', 'Grading…')
+            : t('Nộp bài & chấm điểm', 'Submit & grade')}
+        </Button>
+      </>
+    ) : null;
 
   return (
     <div className="grid min-w-0 gap-4">
@@ -376,7 +423,7 @@ function WritingRoom({ session, en, reload }: { session: Session; en: boolean; r
             aria-label={t('Thời gian còn lại', 'Time remaining')}
             className={cx(
               'inline-flex h-9 min-w-[5.75rem] shrink-0 items-center justify-center gap-1.5 rounded-[10px] border px-3 text-xs font-bold tabular-nums',
-              timerTone,
+              timerTone
             )}
           >
             <Clock3 size={14} className="shrink-0" aria-hidden="true" />
@@ -387,7 +434,11 @@ function WritingRoom({ session, en, reload }: { session: Session; en: boolean; r
                   {timerText.split('').map((ch, idx) => (
                     <span
                       key={idx}
-                      className={ch === ':' ? 'inline-block w-[0.35em] text-center' : 'inline-block w-[0.65em] text-center'}
+                      className={
+                        ch === ':'
+                          ? 'inline-block w-[0.35em] text-center'
+                          : 'inline-block w-[0.65em] text-center'
+                      }
                     >
                       {ch}
                     </span>
@@ -406,10 +457,14 @@ function WritingRoom({ session, en, reload }: { session: Session; en: boolean; r
               'hidden h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] border px-3 text-xs font-semibold transition-colors lg:inline-flex',
               focusMode
                 ? 'border-link/50 bg-accent/55 text-link'
-                : 'border-edge/25 bg-surface text-ink hover:border-edge/55 hover:bg-surface-muted/50',
+                : 'border-edge/25 bg-surface text-ink hover:border-edge/55 hover:bg-surface-muted/50'
             )}
           >
-            {focusMode ? <Minimize2 size={14} aria-hidden="true" /> : <Maximize2 size={14} aria-hidden="true" />}
+            {focusMode ? (
+              <Minimize2 size={14} aria-hidden="true" />
+            ) : (
+              <Maximize2 size={14} aria-hidden="true" />
+            )}
             <span>{focusMode ? t('Hiện đề bài', 'Show brief') : t('Tập trung', 'Focus')}</span>
           </button>
         </div>
@@ -419,7 +474,9 @@ function WritingRoom({ session, en, reload }: { session: Session; en: boolean; r
       <div
         className={cx(
           'grid items-start gap-5',
-          focusMode ? 'mx-auto w-full max-w-[54rem] grid-cols-1' : 'lg:grid-cols-[minmax(19rem,24.5rem)_minmax(0,1fr)]',
+          focusMode
+            ? 'mx-auto w-full max-w-[54rem] grid-cols-1'
+            : 'lg:grid-cols-[minmax(19rem,24.5rem)_minmax(0,1fr)]'
         )}
       >
         {/* LEFT PANEL: Task Prompt (always visible) + Interactive Outline & Phrase Bank */}
@@ -438,7 +495,10 @@ function WritingRoom({ session, en, reload }: { session: Session; en: boolean; r
                 </span>
               </div>
               <div className="rounded-xl border border-line bg-surface-muted/40 p-4">
-                <p lang="en" className="m-0 whitespace-pre-wrap text-[0.96rem] font-medium leading-[1.72] text-ink">
+                <p
+                  lang="en"
+                  className="m-0 whitespace-pre-wrap text-[0.96rem] font-medium leading-[1.72] text-ink"
+                >
                   {prompt.instructions}
                 </p>
               </div>
@@ -483,13 +543,16 @@ function WritingRoom({ session, en, reload }: { session: Session; en: boolean; r
                 inert={!showPhrases}
                 className={cx(
                   'grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none',
-                  showPhrases ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+                  showPhrases ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
                 )}
               >
                 <div className="min-h-0 overflow-hidden">
                   <div className="grid gap-3 border-t border-line px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
                     <p className="m-0 text-[11.5px] text-ink-muted">
-                      {t('Bấm để chèn trực tiếp vào vị trí con trỏ.', 'Click any phrase to insert at cursor.')}
+                      {t(
+                        'Bấm để chèn trực tiếp vào vị trí con trỏ.',
+                        'Click any phrase to insert at cursor.'
+                      )}
                     </p>
                     <div className="grid gap-2.5">
                       {phraseGroups.map(group => (
@@ -540,7 +603,10 @@ function WritingRoom({ session, en, reload }: { session: Session; en: boolean; r
                     <ChevronDown
                       size={15}
                       aria-hidden="true"
-                      className={cx('transition-transform duration-150', showRubric && 'rotate-180')}
+                      className={cx(
+                        'transition-transform duration-150',
+                        showRubric && 'rotate-180'
+                      )}
                     />
                   </span>
                 </button>
@@ -549,21 +615,30 @@ function WritingRoom({ session, en, reload }: { session: Session; en: boolean; r
                   inert={!showRubric}
                   className={cx(
                     'grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none',
-                    showRubric ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+                    showRubric ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
                   )}
                 >
                   <div className="min-h-0 overflow-hidden">
                     <ul className="m-0 grid list-none gap-2.5 border-t border-line px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
                       {prompt.rubric.map(item => (
-                        <li key={item.key} className="grid gap-1.5 rounded-xl border border-line/85 bg-surface-muted/30 p-3">
+                        <li
+                          key={item.key}
+                          className="grid gap-1.5 rounded-xl border border-line/85 bg-surface-muted/30 p-3"
+                        >
                           <div className="flex items-center justify-between gap-2">
                             <strong className="text-[13px] font-bold text-ink">{item.label}</strong>
                             <span className="rounded-full border border-link/25 bg-accent/45 px-2 py-0.5 text-[11px] font-bold tabular-nums text-link">
                               {item.weight}%
                             </span>
                           </div>
-                          <div className="h-1 w-full overflow-hidden rounded-full bg-line/65" aria-hidden="true">
-                            <div className="h-full rounded-full bg-action/75" style={{ width: `${Math.min(100, item.weight)}%` }} />
+                          <div
+                            className="h-1 w-full overflow-hidden rounded-full bg-line/65"
+                            aria-hidden="true"
+                          >
+                            <div
+                              className="h-full rounded-full bg-action/75"
+                              style={{ width: `${Math.min(100, item.weight)}%` }}
+                            />
                           </div>
                           <p className="m-0 whitespace-pre-wrap text-xs leading-relaxed text-ink-muted">
                             {item.description}
@@ -602,24 +677,47 @@ function WritingRoom({ session, en, reload }: { session: Session; en: boolean; r
 
           {/* Contextual Error / Expiry Alerts (only rendered when actually relevant) */}
           {!submitted && expiredEmpty && (
-            <div className="grid gap-3 rounded-[14px] border border-[hsl(var(--warning-border))] bg-[hsl(var(--warning-bg))] p-4" role="status">
+            <div
+              className="grid gap-3 rounded-[14px] border border-[hsl(var(--warning-border))] bg-[hsl(var(--warning-bg))] p-4"
+              role="status"
+            >
               <h2 className="m-0 text-base font-bold text-ink">
-                {t('Lượt viết này đã hết giờ và chưa có nội dung', 'This attempt expired with no saved writing')}
+                {t(
+                  'Lượt viết này đã hết giờ và chưa có nội dung',
+                  'This attempt expired with no saved writing'
+                )}
               </h2>
               <p className="m-0 text-ui text-ink-muted">
-                {t('Bạn có thể bắt đầu một lượt mới cho đề này bất cứ lúc nào.', 'You can start a fresh attempt for this prompt right away.')}
+                {t(
+                  'Bạn có thể bắt đầu một lượt mới cho đề này bất cứ lúc nào.',
+                  'You can start a fresh attempt for this prompt right away.'
+                )}
               </p>
               {restartError && (
                 <p role="alert" className="m-0 text-caption text-danger">
-                  {t('Chưa tạo được lượt viết mới. Hãy thử lại.', 'Could not start a new attempt. Please try again.')}
+                  {t(
+                    'Chưa tạo được lượt viết mới. Hãy thử lại.',
+                    'Could not start a new attempt. Please try again.'
+                  )}
                 </p>
               )}
               <div className="flex flex-wrap items-center gap-2">
-                <Button variant="primary" size="sm" disabled={restarting} busy={restarting} onClick={() => void startFreshAttempt()}>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  disabled={restarting}
+                  busy={restarting}
+                  onClick={() => void startFreshAttempt()}
+                >
                   <RotateCcw size={15} aria-hidden="true" />
-                  {restarting ? t('Đang tạo lượt mới…', 'Starting new attempt…') : t('Bắt đầu lượt viết mới', 'Start new attempt')}
+                  {restarting
+                    ? t('Đang tạo lượt mới…', 'Starting new attempt…')
+                    : t('Bắt đầu lượt viết mới', 'Start new attempt')}
                 </Button>
-                <Link href="/luyen-viet/" className="px-2 text-ui font-semibold text-link underline underline-offset-4">
+                <Link
+                  href="/luyen-viet/"
+                  className="px-2 text-ui font-semibold text-link underline underline-offset-4"
+                >
                   {t('Về danh sách bài viết', 'Back to writing')}
                 </Link>
               </div>
@@ -639,20 +737,20 @@ function WritingRoom({ session, en, reload }: { session: Session; en: boolean; r
                       ? expired
                         ? t(
                             'Không thể nộp: máy chủ chưa có bản nháp hợp lệ trước hạn. Bạn có thể sao chép bài đã viết và bắt đầu lượt mới.',
-                            'Submission is unavailable: no valid draft was saved before the deadline. You can copy your writing and start a new attempt.',
+                            'Submission is unavailable: no valid draft was saved before the deadline. You can copy your writing and start a new attempt.'
                           )
                         : t(
                             'Bản viết chưa được máy chủ chấp nhận. Hãy giữ lại nội dung và kiểm tra trước khi sửa hoặc tải lại.',
-                            'The response was not accepted. Keep your text and check it before editing or reloading.',
+                            'The response was not accepted. Keep your text and check it before editing or reloading.'
                           )
                       : state.error === 'conflict'
                         ? t(
                             'Bài đã thay đổi ở phiên khác hoặc không còn được sửa. Giữ bản viết hiện tại trước khi tải lại.',
-                            'This attempt changed elsewhere or is no longer editable. Keep your current text before reloading.',
+                            'This attempt changed elsewhere or is no longer editable. Keep your current text before reloading.'
                           )
                         : t(
                             'Chưa xác nhận thao tác. Thử lại sẽ dùng đúng yêu cầu vừa gửi.',
-                            'The operation is unconfirmed. Retry will send the same request.',
+                            'The operation is unconfirmed. Retry will send the same request.'
                           )}
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -660,7 +758,11 @@ function WritingRoom({ session, en, reload }: { session: Session; en: boolean; r
                       <Button
                         size="sm"
                         onClick={() => {
-                          void (state.pendingSubmit || expired ? session.submit(en ? 'en' : 'vi', expired) : session.save()).catch(() => {});
+                          void (
+                            state.pendingSubmit || expired
+                              ? session.submit(en ? 'en' : 'vi', expired)
+                              : session.save()
+                          ).catch(() => {});
                         }}
                       >
                         {t('Thử lại', 'Retry')}
@@ -670,7 +772,12 @@ function WritingRoom({ session, en, reload }: { session: Session; en: boolean; r
                       {t('Giữ bản viết hiện tại', 'Keep current writing')}
                     </Button>
                     {state.error === 'validation' && expired ? (
-                      <Button size="sm" variant="primary" disabled={restarting} onClick={() => void startFreshAttempt()}>
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        disabled={restarting}
+                        onClick={() => void startFreshAttempt()}
+                      >
                         <RotateCcw size={15} aria-hidden="true" />
                         {t('Bắt đầu lượt mới', 'Start new attempt')}
                       </Button>
@@ -683,38 +790,60 @@ function WritingRoom({ session, en, reload }: { session: Session; en: boolean; r
                 </>
               ) : (
                 <p className="m-0 text-sm">
-                  {t('Đã hết thời gian. Hệ thống đang chấm bản nháp đã lưu trước hạn.', 'Time has ended. Grading the draft saved before the deadline.')}
+                  {t(
+                    'Đã hết thời gian. Hệ thống đang chấm bản nháp đã lưu trước hạn.',
+                    'Time has ended. Grading the draft saved before the deadline.'
+                  )}
                 </p>
               )}
             </div>
           )}
 
           {/* Post-Submission Evaluation Report */}
-          {submitted && (
-            attempt.job?.status === 'COMPLETED' && attempt.job.result ? (
-              <WritingResultCard result={attempt.job.result} en={en} restarting={restarting} onRestart={() => void startFreshAttempt()} />
+          {submitted &&
+            (attempt.job?.status === 'COMPLETED' && attempt.job.result ? (
+              <WritingResultCard
+                result={attempt.job.result}
+                en={en}
+                restarting={restarting}
+                onRestart={() => void startFreshAttempt()}
+              />
             ) : (
-              <WritingSaved attempt={attempt} en={en} restarting={restarting} onRestart={() => void startFreshAttempt()} />
-            )
-          )}
+              <WritingSaved
+                attempt={attempt}
+                en={en}
+                restarting={restarting}
+                onRestart={() => void startFreshAttempt()}
+              />
+            ))}
         </div>
       </div>
 
       {/* Modals */}
-      <Dialog open={confirm} onClose={() => setConfirm(false)} ariaLabelledBy="submit-writing-title" closeLabel={t('Đóng', 'Close')}>
+      <Dialog
+        open={confirm}
+        onClose={() => setConfirm(false)}
+        ariaLabelledBy="submit-writing-title"
+        closeLabel={t('Đóng', 'Close')}
+      >
         <div className="grid gap-4 p-6">
           <h2 id="submit-writing-title" className="m-0 pr-8 text-section font-bold">
             {t('Nộp bài viết để chấm điểm?', 'Submit writing for grading?')}
           </h2>
-          {confirm && !expired && <TurnHint en={en}/>}
-          {!expired && <label className="flex items-center gap-2 text-caption">
-              <input type="checkbox" checked={useAi} onChange={e => setUseAi(e.target.checked)}/>
-              {t('Chấm AI khi có thể · 1 lượt. Bỏ chọn để chấm cơ bản miễn phí.', 'Use AI if available · 1 turn. Uncheck for free basic grading.')}
-            </label>}
+          {confirm && !expired && <TurnHint en={en} />}
+          {!expired && (
+            <label className="flex items-center gap-2 text-caption">
+              <input type="checkbox" checked={useAi} onChange={e => setUseAi(e.target.checked)} />
+              {t(
+                'Chấm AI khi có thể · 1 lượt. Bỏ chọn để chấm cơ bản miễn phí.',
+                'Use AI if available · 1 turn. Uncheck for free basic grading.'
+              )}
+            </label>
+          )}
           <p className="m-0 text-ui text-ink-muted">
             {t(
               'Sau khi nộp, bài viết sẽ chuyển sang chế độ chỉ đọc và được chấm điểm theo thang TOEIC Writing (0–200) cùng 4 tiêu chí chi tiết.',
-              'Once submitted, your writing becomes read-only and is scored on the TOEIC Writing (0–200) scale across 4 rubric criteria.',
+              'Once submitted, your writing becomes read-only and is scored on the TOEIC Writing (0–200) scale across 4 rubric criteria.'
             )}
           </p>
           <div className="flex flex-wrap justify-end gap-2">
@@ -735,13 +864,21 @@ function WritingRoom({ session, en, reload }: { session: Session; en: boolean; r
         </div>
       </Dialog>
 
-      <Dialog open={showCopy} onClose={() => setShowCopy(false)} ariaLabelledBy="copy-writing-title" closeLabel={t('Đóng', 'Close')}>
+      <Dialog
+        open={showCopy}
+        onClose={() => setShowCopy(false)}
+        ariaLabelledBy="copy-writing-title"
+        closeLabel={t('Đóng', 'Close')}
+      >
         <div className="grid gap-4 p-6">
           <h2 id="copy-writing-title" className="m-0 pr-8 text-section font-bold">
             {t('Giữ bản viết hiện tại', 'Keep current writing')}
           </h2>
           <label className="grid gap-2 text-caption">
-            {t('Sao chép và lưu riêng bản này trước khi tải lại', 'Copy and keep this text before reloading')}
+            {t(
+              'Sao chép và lưu riêng bản này trước khi tải lại',
+              'Copy and keep this text before reloading'
+            )}
             <textarea
               readOnly
               value={state.text}
@@ -752,7 +889,12 @@ function WritingRoom({ session, en, reload }: { session: Session; en: boolean; r
         </div>
       </Dialog>
 
-      <Dialog open={reloadConfirm} onClose={() => setReloadConfirm(false)} ariaLabelledBy="reload-writing-title" closeLabel={t('Đóng', 'Close')}>
+      <Dialog
+        open={reloadConfirm}
+        onClose={() => setReloadConfirm(false)}
+        ariaLabelledBy="reload-writing-title"
+        closeLabel={t('Đóng', 'Close')}
+      >
         <div className="grid gap-4 p-6">
           <h2 id="reload-writing-title" className="m-0 pr-8 text-section font-bold">
             {t('Thay bằng bản đã lưu trên máy chủ?', 'Replace with the saved server copy?')}
@@ -760,10 +902,12 @@ function WritingRoom({ session, en, reload }: { session: Session; en: boolean; r
           <p className="m-0 text-ui text-ink-muted">
             {t(
               'Phần chưa lưu ở màn hình này sẽ bị thay thế. Hãy sao chép riêng nếu cần giữ lại.',
-              'Unsaved text on this screen will be replaced. Copy it first if you need to keep it.',
+              'Unsaved text on this screen will be replaced. Copy it first if you need to keep it.'
             )}
           </p>
-          <Button onClick={reload}>{t('Đã giữ bản viết, tải lại', 'I kept my text — reload')}</Button>
+          <Button onClick={reload}>
+            {t('Đã giữ bản viết, tải lại', 'I kept my text — reload')}
+          </Button>
         </div>
       </Dialog>
     </div>
@@ -790,7 +934,12 @@ function WritingResultCard({
       : result.wordCountStatus === 'OVER'
         ? t('Vượt mức tối đa', 'Above maximum')
         : t('Đạt chuẩn độ dài', 'Within target range');
-  const wordBadgeTone = result.wordCountStatus === 'IN_RANGE' ? 'success' : result.wordCountStatus === 'OVER' ? 'danger' : 'neutral';
+  const wordBadgeTone =
+    result.wordCountStatus === 'IN_RANGE'
+      ? 'success'
+      : result.wordCountStatus === 'OVER'
+        ? 'danger'
+        : 'neutral';
 
   async function copySample() {
     if (!result.improvedSample) return;
@@ -833,7 +982,9 @@ function WritingResultCard({
         </div>
 
         <div className="rounded-xl border-2 border-edge bg-surface-muted/50 px-5 py-3 text-center">
-          <p className="m-0 text-[11px] font-bold uppercase tracking-wider text-ink-muted">TOEIC Score</p>
+          <p className="m-0 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+            TOEIC Score
+          </p>
           <p className="m-0 mt-0.5 text-[2.2rem] font-extrabold leading-none tabular-nums text-link">
             {result.overallScore}
             <span className="text-sm font-medium text-ink-muted">/200</span>
@@ -846,9 +997,15 @@ function WritingResultCard({
           { label: t('Hoàn thành yêu cầu (Task)', 'Task completion'), value: result.taskScore },
           { label: t('Ngữ pháp (Grammar)', 'Grammar'), value: result.grammarScore },
           { label: t('Từ vựng (Vocabulary)', 'Vocabulary'), value: result.vocabularyScore },
-          { label: t('Bố cục & mạch lạc (Organization)', 'Organization'), value: result.organizationScore },
+          {
+            label: t('Bố cục & mạch lạc (Organization)', 'Organization'),
+            value: result.organizationScore,
+          },
         ].map(metric => (
-          <div key={metric.label} className="rounded-xl border border-line bg-surface-muted/30 p-3.5">
+          <div
+            key={metric.label}
+            className="rounded-xl border border-line bg-surface-muted/30 p-3.5"
+          >
             <div className="mb-1.5 flex items-baseline justify-between gap-2">
               <span className="text-xs font-semibold text-ink">{metric.label}</span>
               <strong className="text-sm tabular-nums text-ink">{metric.value}/100</strong>
@@ -860,7 +1017,9 @@ function WritingResultCard({
 
       {result.feedbackVi && (
         <div className="rounded-xl border border-line bg-surface-muted/30 p-4">
-          <h3 className="mb-1.5 mt-0 text-sm font-bold text-ink">{t('Nhận xét tổng quan', 'Overall feedback')}</h3>
+          <h3 className="mb-1.5 mt-0 text-sm font-bold text-ink">
+            {t('Nhận xét tổng quan', 'Overall feedback')}
+          </h3>
           <p lang="vi" className="m-0 whitespace-pre-wrap text-[0.94rem] leading-relaxed text-ink">
             {result.feedbackVi}
           </p>
@@ -908,7 +1067,11 @@ function WritingResultCard({
               onClick={() => void copySample()}
               className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-xs font-semibold text-ink transition-colors hover:bg-surface-muted"
             >
-              {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+              {copied ? (
+                <Check size={13} aria-hidden="true" />
+              ) : (
+                <Copy size={13} aria-hidden="true" />
+              )}
               {copied ? t('Đã chép', 'Copied') : t('Chép bài mẫu', 'Copy sample')}
             </button>
           </div>
@@ -919,12 +1082,23 @@ function WritingResultCard({
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-        <Link href="/luyen-viet/" className="text-ui font-semibold text-link underline underline-offset-4">
+        <Link
+          href="/luyen-viet/"
+          className="text-ui font-semibold text-link underline underline-offset-4"
+        >
           {t('← Về danh sách bài viết', '← Back to catalog')}
         </Link>
-        <Button variant="primary" size="sm" disabled={restarting} busy={restarting} onClick={onRestart}>
+        <Button
+          variant="primary"
+          size="sm"
+          disabled={restarting}
+          busy={restarting}
+          onClick={onRestart}
+        >
           <RotateCcw size={15} aria-hidden="true" />
-          {restarting ? t('Đang mở lượt mới…', 'Starting new attempt…') : t('Viết lại đề này', 'Try this prompt again')}
+          {restarting
+            ? t('Đang mở lượt mới…', 'Starting new attempt…')
+            : t('Viết lại đề này', 'Try this prompt again')}
         </Button>
       </div>
     </section>
@@ -950,16 +1124,28 @@ function WritingSaved({
         {attempt.job?.status === 'FAILED'
           ? t(
               'Chưa hoàn tất chấm điểm cho lượt này. Bài viết vẫn được lưu trong lịch sử.',
-              'Grading did not finish for this attempt. Your writing is still saved in history.',
+              'Grading did not finish for this attempt. Your writing is still saved in history.'
             )
-          : t('Bài viết đã được lưu trong lịch sử luyện tập của bạn.', 'Your response has been saved in your practice history.')}
+          : t(
+              'Bài viết đã được lưu trong lịch sử luyện tập của bạn.',
+              'Your response has been saved in your practice history.'
+            )}
       </p>
       <div className="flex flex-wrap items-center gap-3">
-        <Button size="sm" variant="primary" disabled={restarting} busy={restarting} onClick={onRestart}>
+        <Button
+          size="sm"
+          variant="primary"
+          disabled={restarting}
+          busy={restarting}
+          onClick={onRestart}
+        >
           <RotateCcw size={15} aria-hidden="true" />
           {t('Viết lượt mới', 'Start new attempt')}
         </Button>
-        <Link href="/luyen-viet/" className="text-ui font-semibold text-link underline underline-offset-4">
+        <Link
+          href="/luyen-viet/"
+          className="text-ui font-semibold text-link underline underline-offset-4"
+        >
           {t('Về danh sách bài viết', 'Back to writing')}
         </Link>
       </div>

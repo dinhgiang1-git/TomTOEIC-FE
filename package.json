@@ -6,7 +6,10 @@
     "port": "next dev --webpack --hostname 0.0.0.0 --port 3000",
     "build": "next build --webpack",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/support-api.test.cjs tests/analytics.test.cjs tests/review-api.test.cjs tests/assessment.test.cjs tests/exams.test.cjs tests/exam-room.test.cjs tests/writing.test.cjs tests/return-highlight.test.cjs tests/api-origin.test.cjs tests/loading-skeleton.test.cjs tests/stable-height.test.cjs tests/stable-content.test.cjs tests/grammar-resource.test.cjs tests/vocabulary-completion.test.cjs tests/distractor-engine.test.cjs tests/grammar-mcq.test.cjs tests/emotional-feedback.test.cjs tests/grammar-emotional.test.cjs tests/quiz-mode.test.cjs tests/dictation-ui.test.cjs tests/grammar-card-progress.test.cjs tests/grammar-progress.test.cjs tests/grammar-progress-ui.test.cjs tests/book-shelf-progress.test.cjs tests/grammar-studio.test.cjs tests/listening-studio.test.cjs tests/dictionary.test.cjs tests/density.test.cjs"
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "node --test tests/support-api.test.cjs tests/analytics.test.cjs tests/review-api.test.cjs tests/assessment.test.cjs tests/exams.test.cjs tests/exam-room.test.cjs tests/writing.test.cjs tests/return-highlight.test.cjs tests/api-origin.test.cjs tests/loading-skeleton.test.cjs tests/stable-height.test.cjs tests/stable-content.test.cjs tests/grammar-resource.test.cjs tests/vocabulary-completion.test.cjs tests/distractor-engine.test.cjs tests/grammar-mcq.test.cjs tests/emotional-feedback.test.cjs tests/grammar-emotional.test.cjs tests/quiz-mode.test.cjs tests/dictation-ui.test.cjs tests/grammar-card-progress.test.cjs tests/grammar-progress.test.cjs tests/grammar-progress-ui.test.cjs tests/book-shelf-progress.test.cjs tests/grammar-studio.test.cjs tests/listening-studio.test.cjs tests/dictionary.test.cjs tests/density.test.cjs tests/leaderboard.test.cjs tests/fe-core-hardening.test.cjs"
   },
   "dependencies": {
     "@fontsource/lora": "^5.3.0",
@@ -15,7 +18,6 @@
     "qrcode.react": "^4.2.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
-    "react-markdown": "^10.1.0",
     "react-textarea-autosize": "^8.5.9"
   },
   "devDependencies": {
@@ -23,6 +25,9 @@
     "@types/node": "^24.10.13",
     "@types/react": "^19.2.9",
     "@types/react-dom": "^19.2.3",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "prettier": "^3.10.3",
     "tailwindcss": "^4.1.18",
     "typescript": "^5.9.3"
   }

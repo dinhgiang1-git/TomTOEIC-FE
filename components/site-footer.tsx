@@ -23,8 +23,14 @@ export function SiteFooter() {
       links: [
         { href: '/luyen-nghe/', label: t.listening },
         { href: '/thi-thu/', label: preferences.language === 'en' ? 'Practice tests' : 'Thi thử' },
-        { href: '/luyen-viet/', label: preferences.language === 'en' ? 'Writing practice' : 'Luyện viết' },
-        { href: '/bang-xep-hang/', label: preferences.language === 'en' ? 'Leaderboard' : 'Bảng xếp hạng' },
+        {
+          href: '/luyen-viet/',
+          label: preferences.language === 'en' ? 'Writing practice' : 'Luyện viết',
+        },
+        {
+          href: '/bang-xep-hang/',
+          label: preferences.language === 'en' ? 'Leaderboard' : 'Bảng xếp hạng',
+        },
       ],
     },
     {
@@ -51,7 +57,9 @@ export function SiteFooter() {
         <div className="grid gap-x-[clamp(1rem,3vw,2.5rem)] gap-y-6 px-[var(--app-main-inset)] py-[clamp(1.25rem,3.5vw,2rem)] @[25rem]:grid-cols-2 @[46rem]:grid-cols-[minmax(0,1.55fr)_repeat(3,minmax(0,1fr))]">
           <div>
             <BrandLink compact />
-            <p className="mt-[0.55rem] mb-0 max-w-[24rem] text-ink-muted">{ui('footerDescription')}</p>
+            <p className="mt-[0.55rem] mb-0 max-w-[24rem] text-ink-muted">
+              {ui('footerDescription')}
+            </p>
           </div>
           {footerGroups.map(({ title, links }) => (
             <nav key={title} aria-label={title}>

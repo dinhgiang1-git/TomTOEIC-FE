@@ -6,20 +6,14 @@ export type BadgeProps = HTMLAttributes<HTMLSpanElement> & {
   size?: BadgeSize;
 };
 
-export function Badge({
-  tone = 'neutral',
-  size = 'sm',
-  className,
-  children,
-  ...rest
-}: BadgeProps) {
+export function Badge({ tone = 'neutral', size = 'sm', className, children, ...rest }: BadgeProps) {
   return (
     <span
       className={cx(
         'inline-flex items-center justify-center gap-1.5 rounded-[0.3rem] border font-semibold',
         badgeTones[tone],
         badgeSizes[size],
-        className,
+        className
       )}
       {...rest}
     >

@@ -28,7 +28,11 @@ export function StudyModeSwitcher<T extends string>({
 }) {
   if (variant === 'inline') {
     return (
-      <div className={cx("flex flex-wrap items-center gap-[0.65rem]", className)} role="group" aria-label={ariaLabel}>
+      <div
+        className={cx('flex flex-wrap items-center gap-[0.65rem]', className)}
+        role="group"
+        aria-label={ariaLabel}
+      >
         {modes.map(({ id, label, disabled }) => (
           <Button
             key={id}
@@ -47,14 +51,14 @@ export function StudyModeSwitcher<T extends string>({
   }
 
   return (
-    <section className={cx("my-3.5", className)} aria-label={ariaLabel}>
+    <section className={cx('my-3.5', className)} aria-label={ariaLabel}>
       {title && <h2 className="m-0 mb-2.5 text-[1rem] font-bold">{title}</h2>}
       <div
         className={cx(
           'grid grid-cols-2 gap-2',
           modes.length === 5
             ? '@[42rem]:grid-cols-3 @[64rem]:grid-cols-5'
-            : '@[42rem]:grid-cols-3 @[64rem]:grid-cols-6',
+            : '@[42rem]:grid-cols-3 @[64rem]:grid-cols-6'
         )}
       >
         {modes.map(({ id, label, icon: Icon, disabled }) => (

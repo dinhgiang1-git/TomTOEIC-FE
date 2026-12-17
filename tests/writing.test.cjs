@@ -8,6 +8,7 @@ function load(file, fetch = () => { throw new Error('Unexpected transport'); }) 
     exports, AbortController, AbortSignal, URL, URLSearchParams,
     require: name => {
       if (name === './auth') return { apiUrl: 'https://api.example.test', auth: { fetch } };
+      if (name === './http-client') return load('lib/http-client.ts', fetch);
       if (name === './vocabulary-api') return { ApiError };
       if (name === './assessment-api') return load('lib/assessment-api.ts', fetch);
       if (name.startsWith('react')) return require(name);

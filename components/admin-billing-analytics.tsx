@@ -57,7 +57,9 @@ export function AdminBillingAnalytics({
   const t = (vi: string, english: string) => (en ? english : vi);
   const money = (v: number) => formatVnd(v, en);
 
-  const [internalData, setInternalData] = useState<AdminGrowthAnalytics | 'loading' | 'error'>('loading');
+  const [internalData, setInternalData] = useState<AdminGrowthAnalytics | 'loading' | 'error'>(
+    'loading'
+  );
   const managed = externalData !== undefined;
 
   useEffect(() => {
@@ -88,7 +90,10 @@ export function AdminBillingAnalytics({
   if (data === 'error') {
     return (
       <p role="alert" className="rounded-[0.95rem] border border-edge bg-surface p-5 text-danger">
-        {t('Không tải được báo cáo doanh thu lúc này.', 'Could not load billing analytics right now.')}
+        {t(
+          'Không tải được báo cáo doanh thu lúc này.',
+          'Could not load billing analytics right now.'
+        )}
       </p>
     );
   }
@@ -96,7 +101,10 @@ export function AdminBillingAnalytics({
   const maxAiPoints = Math.max(1, ...data.aiUsageByFeature.map(r => r.pointsUsed));
 
   return (
-    <section className="grid gap-4" aria-label={t('Thống kê Doanh thu và Tăng trưởng', 'Revenue & Growth Analytics')}>
+    <section
+      className="grid gap-4"
+      aria-label={t('Thống kê Doanh thu và Tăng trưởng', 'Revenue & Growth Analytics')}
+    >
       {/* Core Revenue & AI Margin KPIs */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <article className="rounded-[0.95rem] border border-edge bg-surface p-4">
@@ -123,7 +131,9 @@ export function AdminBillingAnalytics({
           </strong>
           <span className="mt-1 block text-caption text-ink-muted">
             Sprint → Quý/Năm: {data.sprintUpgraders}/{data.sprintBuyers}
-            {data.sprintBuyers > 0 ? ` (${Math.round((data.sprintUpgraders * 100) / data.sprintBuyers)}%)` : ''}
+            {data.sprintBuyers > 0
+              ? ` (${Math.round((data.sprintUpgraders * 100) / data.sprintBuyers)}%)`
+              : ''}
           </span>
         </article>
 
@@ -210,10 +220,15 @@ export function AdminBillingAnalytics({
       {/* Plan Revenue & AI Feature Usage */}
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="overflow-x-auto rounded-[0.95rem] border border-edge bg-surface p-4">
-          <h3 className="mb-3 mt-0 text-learning font-bold">{t('Doanh thu theo gói', 'Revenue by plan')}</h3>
+          <h3 className="mb-3 mt-0 text-learning font-bold">
+            {t('Doanh thu theo gói', 'Revenue by plan')}
+          </h3>
           {data.revenueByPlan.length === 0 ? (
             <p className="m-0 text-caption text-ink-muted">
-              {t('Chưa có đơn hàng đã thanh toán trong khoảng thời gian này.', 'No paid orders in this window.')}
+              {t(
+                'Chưa có đơn hàng đã thanh toán trong khoảng thời gian này.',
+                'No paid orders in this window.'
+              )}
             </p>
           ) : (
             <table className="w-full border-collapse text-left text-ui">
@@ -232,7 +247,9 @@ export function AdminBillingAnalytics({
                       <span className="ml-1.5 text-caption text-ink-muted">({row.planType})</span>
                     </td>
                     <td className="py-2.5 text-right tabular-nums">{row.paidOrders}</td>
-                    <td className="py-2.5 text-right font-semibold tabular-nums">{money(row.grossVnd)}</td>
+                    <td className="py-2.5 text-right font-semibold tabular-nums">
+                      {money(row.grossVnd)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -257,12 +274,16 @@ export function AdminBillingAnalytics({
                     <div className="flex items-center justify-between gap-2 text-caption">
                       <span className="font-mono font-semibold text-ink">{row.feature}</span>
                       <span className="tabular-nums text-ink-muted">
-                        <strong className="text-ink">{row.pointsUsed}</strong> {t('điểm', 'pts')} · {row.usedCalls}{' '}
-                        {t('lượt', 'calls')} · <strong className="text-ink">{money(row.estimatedVnd)}</strong>
+                        <strong className="text-ink">{row.pointsUsed}</strong> {t('điểm', 'pts')} ·{' '}
+                        {row.usedCalls} {t('lượt', 'calls')} ·{' '}
+                        <strong className="text-ink">{money(row.estimatedVnd)}</strong>
                       </span>
                     </div>
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
-                      <div className="h-full rounded-full bg-violet-400" style={{ width: `${widthPct}%` }} />
+                      <div
+                        className="h-full rounded-full bg-violet-400"
+                        style={{ width: `${widthPct}%` }}
+                      />
                     </div>
                   </div>
                 );
@@ -309,10 +330,19 @@ export function AdminBillingAnalytics({
                       <span className="text-caption text-ink-muted">{order.email}</span>
                     </td>
                     <td className="py-2.5 text-caption font-semibold">{order.planNameVi}</td>
-                    <td className="py-2.5 font-mono text-caption text-ink-muted">{order.provider}</td>
-                    <td className="py-2.5 text-right font-semibold tabular-nums">{money(order.amountVnd)}</td>
+                    <td className="py-2.5 font-mono text-caption text-ink-muted">
+                      {order.provider}
+                    </td>
+                    <td className="py-2.5 text-right font-semibold tabular-nums">
+                      {money(order.amountVnd)}
+                    </td>
                     <td className="py-2.5 text-right">
-                      <span className={cx('inline-block rounded-full border px-2 py-0.5 text-xs font-semibold', badge.cls)}>
+                      <span
+                        className={cx(
+                          'inline-block rounded-full border px-2 py-0.5 text-xs font-semibold',
+                          badge.cls
+                        )}
+                      >
                         {badge.label}
                       </span>
                     </td>

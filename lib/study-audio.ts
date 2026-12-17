@@ -14,9 +14,27 @@ type ProfileSpec = {
 };
 
 export const SOUND_PROFILES: Record<SoundProfile, ProfileSpec> = {
-  warm: { deHarshDb: -4.5, lowpassHz: 3400, warmthShelfDb: 1.8, profileGain: 1.0, overtoneScale: 1.0 },
-  crisp: { deHarshDb: -2.2, lowpassHz: 5200, warmthShelfDb: 0.5, profileGain: 0.96, overtoneScale: 1.22 },
-  soft: { deHarshDb: -6.0, lowpassHz: 2200, warmthShelfDb: 1.2, profileGain: 0.72, overtoneScale: 0.65 },
+  warm: {
+    deHarshDb: -4.5,
+    lowpassHz: 3400,
+    warmthShelfDb: 1.8,
+    profileGain: 1.0,
+    overtoneScale: 1.0,
+  },
+  crisp: {
+    deHarshDb: -2.2,
+    lowpassHz: 5200,
+    warmthShelfDb: 0.5,
+    profileGain: 0.96,
+    overtoneScale: 1.22,
+  },
+  soft: {
+    deHarshDb: -6.0,
+    lowpassHz: 2200,
+    warmthShelfDb: 1.2,
+    profileGain: 0.72,
+    overtoneScale: 0.65,
+  },
 };
 
 export const SOUND_VOLUME_GAIN: Record<SoundVolume, number> = {
@@ -65,7 +83,7 @@ export function preloadStudyAudio() {
         fetch(`/sounds/answer-${kind}.wav?v=${ASSET_VERSION}`).then(r => {
           if (!r.ok) throw Error('SFX unavailable');
           return r.arrayBuffer();
-        }),
+        })
       );
     }
   }
@@ -187,7 +205,12 @@ function ensureMasterBus(ctx: AudioContext, profile: SoundProfile, volume: Sound
   return masterBus.input;
 }
 
-function connectWithPan(ctx: AudioContext, node: AudioNode, destination: AudioNode, pan: number): AudioNode {
+function connectWithPan(
+  ctx: AudioContext,
+  node: AudioNode,
+  destination: AudioNode,
+  pan: number
+): AudioNode {
   if (pan !== 0 && typeof ctx.createStereoPanner === 'function') {
     const panner = ctx.createStereoPanner();
     panner.pan.value = Math.max(-0.5, Math.min(0.5, pan));
@@ -210,7 +233,7 @@ function warmNote(
   offset: number,
   gain: number,
   duration = 0.28,
-  options: { pan?: number; wave?: OscillatorType; attack?: number; overtone?: number } = {},
+  options: { pan?: number; wave?: OscillatorType; attack?: number; overtone?: number } = {}
 ) {
   const { pan = 0, wave = 'sine', attack = 0.014, overtone = 0 } = options;
   const start = ctx.currentTime + offset;
@@ -251,7 +274,9 @@ function warmNote(
 
 async function readyContext() {
   if (typeof window === 'undefined') return;
-  const Constructor = window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  const Constructor =
+    window.AudioContext ??
+    (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Constructor) return;
   context ??= new Constructor();
   if (context.state === 'suspended') await context.resume();
@@ -261,7 +286,7 @@ async function readyContext() {
 export async function playStudySound(
   kind: StudySoundKind,
   combo = 1,
-  options: StudySoundOptions = {},
+  options: StudySoundOptions = {}
 ) {
   stopStudyAudio();
   const operation = generation;
@@ -269,7 +294,9 @@ export async function playStudySound(
   const volume: SoundVolume = options.volume ?? 'medium';
   const spec = SOUND_PROFILES[profile] ?? SOUND_PROFILES.warm;
 
-  const isBigMilestone = kind === 'correct' && (combo === 3 || combo === 5 || combo === 10 || (combo > 10 && combo % 5 === 0));
+  const isBigMilestone =
+    kind === 'correct' &&
+    (combo === 3 || combo === 5 || combo === 10 || (combo > 10 && combo % 5 === 0));
   if (kind !== 'partial') {
     triggerHaptic(
       kind === 'redemption'
@@ -280,7 +307,7 @@ export async function playStudySound(
             : 'correct'
           : kind === 'incorrect'
             ? 'incorrect'
-            : 'complete',
+            : 'complete'
     );
   }
 
@@ -292,7 +319,10 @@ export async function playStudySound(
     // Partial: gentle warm D5 -> E5 (sus2) acoustic chime — encouraging, never punitive.
     if (kind === 'partial') {
       warmNote(ctx, bus, 587.33, 0, 0.11, 0.22, { pan: -0.1, overtone: 0.12 * spec.overtoneScale });
-      warmNote(ctx, bus, 659.25, 0.075, 0.115, 0.28, { pan: 0.1, overtone: 0.12 * spec.overtoneScale });
+      warmNote(ctx, bus, 659.25, 0.075, 0.115, 0.28, {
+        pan: 0.1,
+        overtone: 0.12 * spec.overtoneScale,
+      });
       return;
     }
 
@@ -328,7 +358,7 @@ export async function playStudySound(
 
       // Dynamic Combo Brightness Compensation: as playbackRate climbs, trim high-end proportionally
       // so high combos feel musically uplifted without ever getting sharp or bright.
-      let tail: AudioNode = gain;
+      const tail: AudioNode = gain;
       if (kind !== 'incorrect' && rate > 1.03 && typeof ctx.createBiquadFilter === 'function') {
         const comp = ctx.createBiquadFilter();
         comp.type = 'lowpass';
@@ -346,7 +376,10 @@ export async function playStudySound(
 
       // Redemption: warm rising D-major resolution (F#5 -> A5 -> D6 soft halo).
       if (kind === 'redemption') {
-        warmNote(ctx, bus, 739.99, 0.11, 0.068 * fatigue, 0.26, { pan: -0.14, overtone: 0.1 * spec.overtoneScale });
+        warmNote(ctx, bus, 739.99, 0.11, 0.068 * fatigue, 0.26, {
+          pan: -0.14,
+          overtone: 0.1 * spec.overtoneScale,
+        });
         warmNote(ctx, bus, 1174.66, 0.18, 0.052 * fatigue, 0.34, { pan: 0.16, attack: 0.022 });
       }
 
@@ -354,19 +387,37 @@ export async function playStudySound(
       if (isBigMilestone) {
         if (combo >= 10) {
           // 10+ streak: lush D-major harp cascade (F#5 -> A5 -> B5 -> D6) spreading wide in stereo
-          warmNote(ctx, bus, 739.99, 0.09, 0.055 * fatigue, 0.28, { pan: -0.22, overtone: 0.1 * spec.overtoneScale });
-          warmNote(ctx, bus, 880.0, 0.145, 0.058 * fatigue, 0.32, { pan: -0.06, overtone: 0.08 * spec.overtoneScale });
+          warmNote(ctx, bus, 739.99, 0.09, 0.055 * fatigue, 0.28, {
+            pan: -0.22,
+            overtone: 0.1 * spec.overtoneScale,
+          });
+          warmNote(ctx, bus, 880.0, 0.145, 0.058 * fatigue, 0.32, {
+            pan: -0.06,
+            overtone: 0.08 * spec.overtoneScale,
+          });
           warmNote(ctx, bus, 987.77, 0.2, 0.05 * fatigue, 0.34, { pan: 0.1 });
           warmNote(ctx, bus, 1174.66, 0.255, 0.058 * fatigue, 0.42, { pan: 0.24, attack: 0.02 });
         } else if (combo >= 5) {
           // 5 streak: radiant D-major triad glow (F#5 -> A5 -> D6)
-          warmNote(ctx, bus, 739.99, 0.1, 0.056 * fatigue, 0.26, { pan: -0.18, overtone: 0.1 * spec.overtoneScale });
-          warmNote(ctx, bus, 880.0, 0.165, 0.06 * fatigue, 0.3, { pan: 0.04, overtone: 0.08 * spec.overtoneScale });
+          warmNote(ctx, bus, 739.99, 0.1, 0.056 * fatigue, 0.26, {
+            pan: -0.18,
+            overtone: 0.1 * spec.overtoneScale,
+          });
+          warmNote(ctx, bus, 880.0, 0.165, 0.06 * fatigue, 0.3, {
+            pan: 0.04,
+            overtone: 0.08 * spec.overtoneScale,
+          });
           warmNote(ctx, bus, 1174.66, 0.23, 0.052 * fatigue, 0.36, { pan: 0.2, attack: 0.02 });
         } else {
           // 3 streak: warm affirming major 3rd + 5th bloom (F#5 -> A5)
-          warmNote(ctx, bus, 739.99, 0.105, 0.056 * fatigue, 0.25, { pan: -0.15, overtone: 0.1 * spec.overtoneScale });
-          warmNote(ctx, bus, 880.0, 0.18, 0.06 * fatigue, 0.31, { pan: 0.15, overtone: 0.08 * spec.overtoneScale });
+          warmNote(ctx, bus, 739.99, 0.105, 0.056 * fatigue, 0.25, {
+            pan: -0.15,
+            overtone: 0.1 * spec.overtoneScale,
+          });
+          warmNote(ctx, bus, 880.0, 0.18, 0.06 * fatigue, 0.31, {
+            pan: 0.15,
+            overtone: 0.08 * spec.overtoneScale,
+          });
         }
       }
       return;
@@ -375,8 +426,14 @@ export async function playStudySound(
     // Completion fanfares harmonized in D-Major with warm bass cushion and stereo bloom.
     if (kind === 'encourage') {
       warmNote(ctx, bus, 293.66, 0, 0.055, 0.42, { pan: 0, attack: 0.024 }); // Warm D4 bed
-      warmNote(ctx, bus, 440.0, 0, 0.095, 0.28, { pan: -0.12, overtone: 0.14 * spec.overtoneScale });
-      warmNote(ctx, bus, 587.33, 0.105, 0.105, 0.44, { pan: 0.12, overtone: 0.12 * spec.overtoneScale });
+      warmNote(ctx, bus, 440.0, 0, 0.095, 0.28, {
+        pan: -0.12,
+        overtone: 0.14 * spec.overtoneScale,
+      });
+      warmNote(ctx, bus, 587.33, 0.105, 0.105, 0.44, {
+        pan: 0.12,
+        overtone: 0.12 * spec.overtoneScale,
+      });
     } else if (kind === 'great') {
       warmNote(ctx, bus, 293.66, 0, 0.06, 0.56, { pan: -0.06, attack: 0.026 }); // Warm D4 bed
       const notes = [587.33, 739.99, 880.0]; // D5 -> F#5 -> A5
@@ -394,11 +451,19 @@ export async function playStudySound(
       const notes = [587.33, 739.99, 880.0, 1174.66]; // D5 -> F#5 -> A5 -> D6
       const pans = [-0.24, -0.08, 0.1, 0.24];
       notes.forEach((note, i) => {
-        warmNote(ctx, bus, note, i * 0.108, i === notes.length - 1 ? 0.092 : 0.098, i === notes.length - 1 ? 0.56 : 0.32, {
-          pan: pans[i],
-          attack: i === notes.length - 1 ? 0.02 : 0.014,
-          overtone: i < 3 ? 0.12 * spec.overtoneScale : 0,
-        });
+        warmNote(
+          ctx,
+          bus,
+          note,
+          i * 0.108,
+          i === notes.length - 1 ? 0.092 : 0.098,
+          i === notes.length - 1 ? 0.56 : 0.32,
+          {
+            pan: pans[i],
+            attack: i === notes.length - 1 ? 0.02 : 0.014,
+            overtone: i < 3 ? 0.12 * spec.overtoneScale : 0,
+          }
+        );
       });
     }
   } catch {

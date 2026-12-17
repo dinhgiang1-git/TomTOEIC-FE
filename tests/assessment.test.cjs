@@ -10,7 +10,7 @@ function load(file, privateFetch = () => { throw new Error('unexpected private r
   const exports = {};
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
     exports, AbortController, AbortSignal, URL, URLSearchParams, fetch: publicFetch,
-    require: name => { if (['./learning-levels', './book-progress', './grammar-progress'].includes(name)) return load(name.slice(2) + '.ts'); if (name === './answer-session') return load('answer-session.ts'); if (name === './auth') return { apiUrl: 'https://api.example.test', auth: { fetch: privateFetch } }; if (name === './vocabulary-api') return { ApiError }; throw new Error(`Unexpected dependency ${name}`); },
+    require: name => { if (['./learning-levels', './book-progress', './grammar-progress'].includes(name)) return load(name.slice(2) + '.ts'); if (name === './answer-session') return load('answer-session.ts'); if (name === './http-client') return load('http-client.ts', privateFetch, publicFetch); if (name === './auth') return { apiUrl: 'https://api.example.test', auth: { fetch: privateFetch } }; if (name === './vocabulary-api') return { ApiError }; throw new Error(`Unexpected dependency ${name}`); },
   }, { filename });
   return exports;
 }

@@ -1,0 +1,13 @@
+.next/
+out/
+node_modules/
+public/
+tests/
+content/
+package-lock.json
+tsconfig.tsbuildinfo
+components/sample-toeic*.json
+lib/listening-ipa-us.json
+# Exact selector / media-query strings asserted by tests/density.test.cjs & tests/book-shelf-progress.test.cjs
+styles/touch-controls.css
+styles/effects.css

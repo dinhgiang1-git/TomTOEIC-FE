@@ -53,7 +53,8 @@ export function DropdownSelect({
     const top = item.offsetTop;
     const bottom = top + item.offsetHeight;
     if (top < list.scrollTop) list.scrollTop = top;
-    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+    else if (bottom > list.scrollTop + list.clientHeight)
+      list.scrollTop = bottom - list.clientHeight;
   }, [open, activeIndex]);
 
   const selectedIndex = options.findIndex(opt => opt.value === value);
@@ -165,14 +166,17 @@ export function DropdownSelect({
           open
             ? 'border-edge shadow-[1.5px_1.5px_0_var(--nh-shadow-color)]'
             : 'border-edge/35 hover:border-edge/65',
-          triggerClassName,
+          triggerClassName
         )}
       >
         <span className="truncate">{selected?.label ?? placeholder ?? ''}</span>
         <ChevronDown
           size={17}
           aria-hidden="true"
-          className={cx('shrink-0 text-ink-muted transition-transform duration-150', open && 'rotate-180 text-ink')}
+          className={cx(
+            'shrink-0 text-ink-muted transition-transform duration-150',
+            open && 'rotate-180 text-ink'
+          )}
         />
       </button>
 
@@ -186,7 +190,7 @@ export function DropdownSelect({
           className={cx(
             'ui-dropdown-menu notebook-scroll absolute z-50 m-0 max-h-64 min-w-full list-none overflow-y-auto overscroll-contain rounded-card border-2 border-edge bg-surface p-1.5 shadow-[2px_3px_0_color-mix(in_srgb,var(--nh-shadow-color)_22%,transparent)]',
             above ? 'bottom-[calc(100%+6px)]' : 'top-[calc(100%+6px)]',
-            align === 'right' ? 'right-0' : 'left-0',
+            align === 'right' ? 'right-0' : 'left-0'
           )}
         >
           {options.map((option, index) => {
@@ -209,11 +213,13 @@ export function DropdownSelect({
                       ? 'bg-link/10 font-semibold text-link'
                       : isActive
                         ? 'bg-surface-muted font-medium text-ink'
-                        : 'bg-transparent font-medium text-ink hover:bg-surface-muted',
+                        : 'bg-transparent font-medium text-ink hover:bg-surface-muted'
                   )}
                 >
                   <span className="truncate">{option.label}</span>
-                  {isSelected && <Check size={14} className="shrink-0 text-link" aria-hidden="true" />}
+                  {isSelected && (
+                    <Check size={14} className="shrink-0 text-link" aria-hidden="true" />
+                  )}
                 </button>
               </li>
             );

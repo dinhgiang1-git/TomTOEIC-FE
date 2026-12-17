@@ -1,13 +1,9 @@
 'use client';
 
-import { apiUrl, auth } from './auth';
-import { ApiError } from './vocabulary-api';
+import { httpRequest } from './http-client';
 
 export type SpeakingTaskType =
-  | 'READ_ALOUD'
-  | 'DESCRIBE_PICTURE'
-  | 'RESPOND_QUESTIONS'
-  | 'EXPRESS_OPINION';
+  'READ_ALOUD' | 'DESCRIBE_PICTURE' | 'RESPOND_QUESTIONS' | 'EXPRESS_OPINION';
 
 export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
 export type GradingMode = 'ai' | 'heuristic';
@@ -73,30 +69,21 @@ export type SpeakingHistoryResponse = {
 
 async function speakingRequest<T>(
   path: string,
-  options: { private?: boolean; method?: string; body?: object; signal?: AbortSignal } = {},
+  options: { private?: boolean; method?: string; body?: object; signal?: AbortSignal } = {}
 ): Promise<T> {
-  const signal = options.signal
-    ? AbortSignal.any([options.signal, AbortSignal.timeout(30000)])
-    : AbortSignal.timeout(30000);
-  const init: RequestInit = {
-    method: options.method ?? 'GET',
-    cache: 'no-store',
-    signal,
-    headers: options.body ? { 'Content-Type': 'application/json' } : undefined,
-    body: options.body ? JSON.stringify(options.body) : undefined,
-  };
-  const response = options.private ? await auth.fetch(path, init) : await auth.learning(path, init);
-  if (!response.ok) {
-    const problem = await response.json().catch(() => null);
-    const detail = typeof problem?.detail === 'string' ? problem.detail : `Không thể xử lý yêu cầu luyện nói (${response.status}).`;
-    throw new ApiError(response.status, detail);
-  }
-  return response.status === 204 ? (undefined as T) : (await response.json() as T);
+  return httpRequest<T>(path, {
+    authMode: options.private ? 'private' : 'learning',
+    method: options.method,
+    body: options.body,
+    signal: options.signal,
+    timeoutMs: 30000,
+    fallbackError: status => `Không thể xử lý yêu cầu luyện nói (${status}).`,
+  });
 }
 
 export function loadSpeakingPrompts(
   taskType?: SpeakingTaskType | 'ALL',
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<SpeakingPromptListResponse> {
   const query = taskType && taskType !== 'ALL' ? `?taskType=${encodeURIComponent(taskType)}` : '';
   return speakingRequest<SpeakingPromptListResponse>(`/api/speaking/prompts${query}`, {
@@ -105,37 +92,49 @@ export function loadSpeakingPrompts(
   });
 }
 
-export function loadSpeakingPromptDetail(slug: string, signal?: AbortSignal): Promise<SpeakingPromptDetail> {
-  return speakingRequest<SpeakingPromptDetail>(`/api/speaking/prompts/${encodeURIComponent(slug)}`, {
-    private: false,
-    signal,
-  });
+export function loadSpeakingPromptDetail(
+  slug: string,
+  signal?: AbortSignal
+): Promise<SpeakingPromptDetail> {
+  return speakingRequest<SpeakingPromptDetail>(
+    `/api/speaking/prompts/${encodeURIComponent(slug)}`,
+    {
+      private: false,
+      signal,
+    }
+  );
 }
 
 export function submitSpeakingAttempt(
   slug: string,
   input: { transcript: string; durationSeconds: number; useAi?: boolean; requestId?: string },
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<SpeakingAttempt> {
-  return speakingRequest<SpeakingAttempt>(`/api/speaking/prompts/${encodeURIComponent(slug)}/attempts`, {
-    private: true,
-    method: 'POST',
-    body: input,
-    signal,
-  });
+  return speakingRequest<SpeakingAttempt>(
+    `/api/speaking/prompts/${encodeURIComponent(slug)}/attempts`,
+    {
+      private: true,
+      method: 'POST',
+      body: input,
+      signal,
+    }
+  );
 }
 
 export function loadSpeakingHistory(
-  options: { slug?: string; limit?: number; signal?: AbortSignal } = {},
+  options: { slug?: string; limit?: number; signal?: AbortSignal } = {}
 ): Promise<SpeakingHistoryResponse> {
   const params = new URLSearchParams();
   if (options.slug) params.set('slug', options.slug);
   if (options.limit) params.set('limit', String(options.limit));
   const query = params.toString();
-  return speakingRequest<SpeakingHistoryResponse>(`/api/speaking/attempts/me${query ? `?${query}` : ''}`, {
-    private: true,
-    signal: options.signal,
-  });
+  return speakingRequest<SpeakingHistoryResponse>(
+    `/api/speaking/attempts/me${query ? `?${query}` : ''}`,
+    {
+      private: true,
+      signal: options.signal,
+    }
+  );
 }
 
 export function speakingTaskLabel(taskType: SpeakingTaskType, en: boolean): string {

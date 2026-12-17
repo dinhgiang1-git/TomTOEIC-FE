@@ -10,14 +10,26 @@ export function SentencePractice({ id, term, en }: { id: string; term: string; e
   const [sentence, setSentence] = useState('');
   const [pending, setPending] = useState(false);
   const [verdict, setVerdict] = useState('');
-  const t = (vi: string, english: string) => en ? english : vi;
+  const t = (vi: string, english: string) => (en ? english : vi);
   const messages: Record<string, string> = {
-    correct: t('Bạn dùng từ đúng nghĩa trong câu này.', 'You used the word correctly in this sentence.'),
-    incorrect: t('Thử viết lại một câu hoàn chỉnh và kiểm tra nghĩa của từ.', 'Try a complete sentence and check the meaning of the word.'),
-    uncertain: t('AI chưa chắc chắn. Hãy thêm ngữ cảnh.', 'The result is uncertain. Try adding context.'),
+    correct: t(
+      'Bạn dùng từ đúng nghĩa trong câu này.',
+      'You used the word correctly in this sentence.'
+    ),
+    incorrect: t(
+      'Thử viết lại một câu hoàn chỉnh và kiểm tra nghĩa của từ.',
+      'Try a complete sentence and check the meaning of the word.'
+    ),
+    uncertain: t(
+      'AI chưa chắc chắn. Hãy thêm ngữ cảnh.',
+      'The result is uncertain. Try adding context.'
+    ),
     limit: t('Bạn đã hết lượt AI.', 'You have no AI checks left.'),
     busy: t('AI đang bận. Hãy thử lại sau.', 'AI is busy. Please try again later.'),
-    unavailable: t('Chưa thể chấm câu này. Hãy thử lại sau.', 'Unable to check this sentence. Please try again later.'),
+    unavailable: t(
+      'Chưa thể chấm câu này. Hãy thử lại sau.',
+      'Unable to check this sentence. Please try again later.'
+    ),
   };
 
   async function check() {
@@ -27,7 +39,10 @@ export function SentencePractice({ id, term, en }: { id: string; term: string; e
     try {
       const result = await assessmentRequest<{ verdict: string }>(
         '/api/vocabulary/words/' + encodeURIComponent(id) + '/sentence',
-        new AbortController().signal, 'POST', { sentence: sentence.trim() });
+        new AbortController().signal,
+        'POST',
+        { sentence: sentence.trim() }
+      );
       setVerdict(result.verdict);
     } catch (error) {
       setVerdict(error instanceof ApiError && error.status === 429 ? 'limit' : 'unavailable');
@@ -36,29 +51,70 @@ export function SentencePractice({ id, term, en }: { id: string; term: string; e
     }
   }
 
-  return <>
-    <Button type="button" variant="secondary" size="sm" onClick={() => dialog.current?.showModal()}>
-      {t('Đặt câu với AI', 'Practise with AI')}
-    </Button>
-    <dialog ref={dialog} aria-label={t('Tự đặt câu', 'Write a sentence')}
-      onKeyDown={event => event.stopPropagation()}
-      className="fixed inset-0 m-auto w-[min(28rem,92vw)] rounded-2xl border border-line bg-surface p-5 text-ink shadow-xl backdrop:bg-black/40">
-      <form className="grid gap-3" onSubmit={event => { event.preventDefault(); void check(); }}>
-        <label className="grid gap-3 font-semibold">
-          <span>{t('Đặt câu tiếng Anh với', 'Write a sentence using')} <strong className="text-link">{term}</strong></span>
-          <textarea lang="en" required maxLength={500} rows={3} value={sentence} disabled={pending}
-            className="w-full rounded-lg border border-line bg-transparent p-3 font-normal"
-            onChange={event => { setSentence(event.target.value); setVerdict(''); }} />
-        </label>
-        <p className="m-0 text-sm text-ink-muted">{t('Câu được gửi đến Google. Mỗi lần chấm có kết luận dùng 1 lượt AI.', 'Sent to Google. Each conclusive check uses one AI credit.')}</p>
-        <div role="status" className={verdict === 'correct' ? 'text-success' : 'text-ink'}>{messages[verdict]}</div>
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={() => dialog.current?.close()}>{t('Đóng', 'Close')}</Button>
-          <Button type="submit" disabled={pending || !sentence.trim() || ['correct','incorrect'].includes(verdict)}>
-            {pending ? t('Đang chấm…', 'Checking…') : t('Kiểm tra', 'Check')}
-          </Button>
-        </div>
-      </form>
-    </dialog>
-  </>;
+  return (
+    <>
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        onClick={() => dialog.current?.showModal()}
+      >
+        {t('Đặt câu với AI', 'Practise with AI')}
+      </Button>
+      <dialog
+        ref={dialog}
+        aria-label={t('Tự đặt câu', 'Write a sentence')}
+        onKeyDown={event => event.stopPropagation()}
+        className="fixed inset-0 m-auto w-[min(28rem,92vw)] rounded-2xl border border-line bg-surface p-5 text-ink shadow-xl backdrop:bg-black/40"
+      >
+        <form
+          className="grid gap-3"
+          onSubmit={event => {
+            event.preventDefault();
+            void check();
+          }}
+        >
+          <label className="grid gap-3 font-semibold">
+            <span>
+              {t('Đặt câu tiếng Anh với', 'Write a sentence using')}{' '}
+              <strong className="text-link">{term}</strong>
+            </span>
+            <textarea
+              lang="en"
+              required
+              maxLength={500}
+              rows={3}
+              value={sentence}
+              disabled={pending}
+              className="w-full rounded-lg border border-line bg-transparent p-3 font-normal"
+              onChange={event => {
+                setSentence(event.target.value);
+                setVerdict('');
+              }}
+            />
+          </label>
+          <p className="m-0 text-sm text-ink-muted">
+            {t(
+              'Câu được gửi đến Google. Mỗi lần chấm có kết luận dùng 1 lượt AI.',
+              'Sent to Google. Each conclusive check uses one AI credit.'
+            )}
+          </p>
+          <div role="status" className={verdict === 'correct' ? 'text-success' : 'text-ink'}>
+            {messages[verdict]}
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => dialog.current?.close()}>
+              {t('Đóng', 'Close')}
+            </Button>
+            <Button
+              type="submit"
+              disabled={pending || !sentence.trim() || ['correct', 'incorrect'].includes(verdict)}
+            >
+              {pending ? t('Đang chấm…', 'Checking…') : t('Kiểm tra', 'Check')}
+            </Button>
+          </div>
+        </form>
+      </dialog>
+    </>
+  );
 }

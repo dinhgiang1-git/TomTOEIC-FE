@@ -1,6 +1,15 @@
 'use client';
 
-import { ArrowLeft, Bell, Inbox, LayoutDashboard, RefreshCw, ShieldCheck, TrendingUp, Users } from 'lucide-react';
+import {
+  ArrowLeft,
+  Bell,
+  Inbox,
+  LayoutDashboard,
+  RefreshCw,
+  ShieldCheck,
+  TrendingUp,
+  Users,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { loadAdminMonitoring, type AdminMonitoringSnapshot } from '../lib/admin-api';
@@ -68,12 +77,16 @@ function AdminWorkspace({ displayName, role }: { displayName: string; role: Auth
   const isEditorOnly = role === 'EDITOR';
   const canMonitor = role === 'ADMIN' || role === 'OWNER';
 
-  const tabs: MonitorTab[] = canMonitor ? ['overview', 'accounts', 'revenue', 'support'] : ['support'];
+  const tabs: MonitorTab[] = canMonitor
+    ? ['overview', 'accounts', 'revenue', 'support']
+    : ['support'];
   const [tab, setTab] = useState<MonitorTab>(tabs[0]);
   const [days, setDays] = useState<7 | 30 | 90>(30);
   const [revision, setRevision] = useState(0);
 
-  const [monitoring, setMonitoring] = useState<AdminMonitoringSnapshot | 'loading' | 'denied' | 'error'>('loading');
+  const [monitoring, setMonitoring] = useState<
+    AdminMonitoringSnapshot | 'loading' | 'denied' | 'error'
+  >('loading');
   const [billing, setBilling] = useState<AdminGrowthAnalytics | 'loading' | 'error'>('loading');
 
   const inboxEnabled = canMonitor || isSupportOnly;
@@ -117,11 +130,13 @@ function AdminWorkspace({ displayName, role }: { displayName: string; role: Auth
   if (isEditorOnly) {
     return (
       <section className="rounded-[0.95rem] border border-edge bg-surface p-5">
-        <h1 className="m-0 text-page font-bold">{copy('Quản lý nội dung qua AI / CLI', 'Content managed via AI & CLI')}</h1>
+        <h1 className="m-0 text-page font-bold">
+          {copy('Quản lý nội dung qua AI / CLI', 'Content managed via AI & CLI')}
+        </h1>
         <p className="mb-0 mt-2 text-ink-muted">
           {copy(
             'Dashboard hiện chỉ tập trung theo dõi vận hành. Bài tập và học liệu đa dạng được đồng bộ trực tiếp bằng công cụ AI & script nhập liệu.',
-            'This dashboard is now focused on operational monitoring. Multi-format exercises are synced directly via AI & import scripts.',
+            'This dashboard is now focused on operational monitoring. Multi-format exercises are synced directly via AI & import scripts.'
           )}
         </p>
       </section>
@@ -140,11 +155,18 @@ function AdminWorkspace({ displayName, role }: { displayName: string; role: Auth
 
   const isBusy = monitoring === 'loading' || billing === 'loading';
 
-  const tabMeta: Record<MonitorTab, { label: string; icon: typeof LayoutDashboard; badge?: number }> = {
+  const tabMeta: Record<
+    MonitorTab,
+    { label: string; icon: typeof LayoutDashboard; badge?: number }
+  > = {
     overview: { label: copy('Tổng quan', 'Overview'), icon: LayoutDashboard },
     accounts: { label: copy('Người dùng', 'Users'), icon: Users },
     revenue: { label: copy('Doanh thu & AI', 'Revenue & AI'), icon: TrendingUp },
-    support: { label: copy('Hộp thư', 'Inbox'), icon: Inbox, badge: unreadCount > 0 ? unreadCount : undefined },
+    support: {
+      label: copy('Hộp thư', 'Inbox'),
+      icon: Inbox,
+      badge: unreadCount > 0 ? unreadCount : undefined,
+    },
   };
 
   return (
@@ -170,7 +192,7 @@ function AdminWorkspace({ displayName, role }: { displayName: string; role: Auth
           <p className="mb-0 mt-0.5 text-caption text-ink-muted">
             {copy(
               `Xin chào, ${displayName}. Theo dõi người dùng, hoạt động học, doanh thu & kho nội dung.`,
-              `Welcome, ${displayName}. Track learners, engagement, revenue & live content health.`,
+              `Welcome, ${displayName}. Track learners, engagement, revenue & live content health.`
             )}
           </p>
         </div>
@@ -185,7 +207,7 @@ function AdminWorkspace({ displayName, role }: { displayName: string; role: Auth
               'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-caption font-semibold transition-colors cursor-pointer',
               unreadCount > 0
                 ? 'border-action bg-action/15 text-link hover:bg-action/25'
-                : 'border-line bg-surface/90 text-ink-muted hover:border-edge hover:text-ink',
+                : 'border-line bg-surface/90 text-ink-muted hover:border-edge hover:text-ink'
             )}
           >
             <Bell size={14} aria-hidden="true" />
@@ -211,7 +233,9 @@ function AdminWorkspace({ displayName, role }: { displayName: string; role: Auth
                   aria-pressed={days === w}
                   className={cx(
                     'rounded-md border-0 px-2.5 py-1 text-xs font-bold transition-colors cursor-pointer',
-                    days === w ? 'bg-action text-action-ink' : 'bg-transparent text-ink-muted hover:text-ink',
+                    days === w
+                      ? 'bg-action text-action-ink'
+                      : 'bg-transparent text-ink-muted hover:text-ink'
                   )}
                 >
                   {w}
@@ -253,7 +277,11 @@ function AdminWorkspace({ displayName, role }: { displayName: string; role: Auth
               type="button"
               aria-pressed={active}
               onClick={() => setTab(value)}
-              className={cx(segmentButtonClass, 'inline-flex items-center gap-1.5', active && 'text-action-ink')}
+              className={cx(
+                segmentButtonClass,
+                'inline-flex items-center gap-1.5',
+                active && 'text-action-ink'
+              )}
             >
               <Icon size={15} aria-hidden="true" />
               <span>{meta.label}</span>
@@ -261,7 +289,7 @@ function AdminWorkspace({ displayName, role }: { displayName: string; role: Auth
                 <span
                   className={cx(
                     'rounded-full px-1.5 py-0 text-[11px] font-bold leading-5 tabular-nums',
-                    active ? 'bg-action-ink/20 text-action-ink' : 'bg-action text-action-ink',
+                    active ? 'bg-action-ink/20 text-action-ink' : 'bg-action text-action-ink'
                   )}
                 >
                   {meta.badge}
@@ -284,7 +312,10 @@ function AdminWorkspace({ displayName, role }: { displayName: string; role: Auth
             <ListSkeleton kind="rows" count={5} />
           </div>
         ) : monitoring === 'error' ? (
-          <p className="rounded-[0.95rem] border border-edge bg-surface p-5 text-danger" role="alert">
+          <p
+            className="rounded-[0.95rem] border border-edge bg-surface p-5 text-danger"
+            role="alert"
+          >
             {ui('adminLoadError')}
           </p>
         ) : (
@@ -301,8 +332,16 @@ function AdminWorkspace({ displayName, role }: { displayName: string; role: Auth
         <AdminBillingAnalytics
           days={days}
           externalData={billing}
-          dailySeries={monitoring !== 'loading' && monitoring !== 'error' && monitoring !== 'denied' ? monitoring.dailySeries : []}
-          recentOrders={monitoring !== 'loading' && monitoring !== 'error' && monitoring !== 'denied' ? monitoring.recentOrders : []}
+          dailySeries={
+            monitoring !== 'loading' && monitoring !== 'error' && monitoring !== 'denied'
+              ? monitoring.dailySeries
+              : []
+          }
+          recentOrders={
+            monitoring !== 'loading' && monitoring !== 'error' && monitoring !== 'denied'
+              ? monitoring.recentOrders
+              : []
+          }
           revision={revision}
         />
       ) : (

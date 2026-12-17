@@ -2,7 +2,13 @@
 
 import { X } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { cx, dialogSizes, dialogTones, type DialogSize, type DialogTone } from '../../lib/ui-variants';
+import {
+  cx,
+  dialogSizes,
+  dialogTones,
+  type DialogSize,
+  type DialogTone,
+} from '../../lib/ui-variants';
 
 export type DialogProps = {
   open: boolean;
@@ -37,7 +43,8 @@ export function Dialog({
       if (el.open) el.close();
       return;
     }
-    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    openerRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     if (!el.open) el.showModal();
@@ -83,7 +90,7 @@ export function Dialog({
         'fixed inset-0 m-auto max-w-none max-h-[var(--modal-max-height)] overflow-y-auto overscroll-contain font-ui',
         dialogSizes[size],
         dialogTones[tone],
-        className,
+        className
       )}
     >
       {open && (
@@ -95,7 +102,7 @@ export function Dialog({
               onClick={onClose}
               className={cx(
                 'press-effect absolute top-2.5 right-2.5 ui-dialog-close grid place-items-center rounded border-0 bg-transparent p-0',
-                closeButtonTone,
+                closeButtonTone
               )}
             >
               <X size={18} aria-hidden="true" />

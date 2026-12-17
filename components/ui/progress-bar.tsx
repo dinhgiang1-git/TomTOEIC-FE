@@ -13,7 +13,7 @@ export type ProgressBarProps = {
 export function ProgressBar({ value, max, className, ...rest }: ProgressBarProps) {
   const limit = Number.isFinite(max) && max > 0 ? max : 1;
   const current = Number.isFinite(value) ? Math.min(limit, Math.max(0, value)) : 0;
-  const percent = current / limit * 100;
+  const percent = (current / limit) * 100;
   const complete = current === limit;
   const previouslyComplete = useRef(complete);
   const [celebrating, setCelebrating] = useState(false);

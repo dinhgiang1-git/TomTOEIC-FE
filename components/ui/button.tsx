@@ -1,5 +1,12 @@
 import type { ButtonHTMLAttributes, Ref } from 'react';
-import { buttonBaseClass, buttonSizes, buttonVariants, cx, type ButtonSize, type ButtonVariant } from '../../lib/ui-variants';
+import {
+  buttonBaseClass,
+  buttonSizes,
+  buttonVariants,
+  cx,
+  type ButtonSize,
+  type ButtonVariant,
+} from '../../lib/ui-variants';
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;

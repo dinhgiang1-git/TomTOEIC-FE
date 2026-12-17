@@ -8,7 +8,11 @@ export type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'ari
   ref?: Ref<HTMLButtonElement>;
 };
 
-const iconSizes = { xs:'ui-icon-button ctrl-size-xs', sm:'ui-icon-button ctrl-size-sm', md:'ui-icon-button ctrl-size-md' } as const;
+const iconSizes = {
+  xs: 'ui-icon-button ctrl-size-xs',
+  sm: 'ui-icon-button ctrl-size-sm',
+  md: 'ui-icon-button ctrl-size-md',
+} as const;
 
 export function IconButton({
   variant = 'secondary',

@@ -1,7 +1,6 @@
 'use client';
 
-import { apiUrl, auth } from './auth';
-import { ApiError } from './vocabulary-api';
+import { httpRequest } from './http-client';
 
 export type BillingTier = 'FREE' | 'PRO' | 'INTENSIVE';
 export type PlanCode =
@@ -22,8 +21,12 @@ export type OrderStatus = 'PENDING' | 'PAID' | 'CANCELLED' | 'EXPIRED';
 export type SubscriptionStatus = 'ACTIVE' | 'REVOKED';
 
 type Balance = {
-  dailyLimit: number; dailyUsed: number; periodLimit: number | null; periodUsed: number;
-  remaining: number; nextResetAt: string;
+  dailyLimit: number;
+  dailyUsed: number;
+  periodLimit: number | null;
+  periodUsed: number;
+  remaining: number;
+  nextResetAt: string;
 };
 export type CreditBalance = {
   dailyLimit: number;
@@ -62,17 +65,30 @@ export type EarlyRenewalStatus = {
   yearlyBonusDays: number;
 };
 export type Usage = {
-  dictionaryAvailable?: boolean; studyAvailable?: boolean;
-  policyVersion: number; planCode: string; activeUntil?: string; paidThrough?: string;
-  dayResetAt: string; periodResetAt?: string; study: Balance; translation: Balance;
+  dictionaryAvailable?: boolean;
+  studyAvailable?: boolean;
+  policyVersion: number;
+  planCode: string;
+  activeUntil?: string;
+  paidThrough?: string;
+  dayResetAt: string;
+  periodResetAt?: string;
+  study: Balance;
+  translation: Balance;
   credits?: CreditBalance;
 };
 export type PlanView = {
-  dictionaryAvailable?: boolean; studyAvailable?: boolean;
+  dictionaryAvailable?: boolean;
+  studyAvailable?: boolean;
   terms?: {
-    policyVersion: number; studyDaily: number; translationDaily: number;
-    studyPeriod: number | null; translationPeriod: number | null; periodDays: number;
-    creditDaily?: number; creditPeriod?: number | null;
+    policyVersion: number;
+    studyDaily: number;
+    translationDaily: number;
+    studyPeriod: number | null;
+    translationPeriod: number | null;
+    periodDays: number;
+    creditDaily?: number;
+    creditPeriod?: number | null;
   };
   code: PlanCode;
   nameVi: string;
@@ -92,7 +108,7 @@ export type PlanView = {
 };
 
 export type BillingPlansResponse = {
-  library?: {kind:string; free:number; premium:number}[];
+  library?: { kind: string; free: number; premium: number }[];
   freeTerms?: PlanView['terms'];
   plans: PlanView[];
   stubMode: boolean;
@@ -168,33 +184,27 @@ export function subscribeBillingChanged(listener: () => void): () => void {
 
 async function billingRequest<T>(
   path: string,
-  options: { private?: boolean; method?: string; body?: object; signal?: AbortSignal } = {},
+  options: { private?: boolean; method?: string; body?: object; signal?: AbortSignal } = {}
 ): Promise<T> {
-  const signal = options.signal
-    ? AbortSignal.any([options.signal, AbortSignal.timeout(20000)])
-    : AbortSignal.timeout(20000);
-  const init: RequestInit = {
-    method: options.method ?? 'GET',
-    cache: 'no-store',
-    signal,
-    headers: options.body ? { 'Content-Type': 'application/json' } : undefined,
-    body: options.body ? JSON.stringify(options.body) : undefined,
-  };
-  const response = options.private ? await auth.fetch(path, init) : await fetch(`${apiUrl}${path}`, init);
-  if (!response.ok) {
-    const problem = await response.json().catch(() => null);
-    const detail = typeof problem?.detail === 'string' ? problem.detail : `Không thể xử lý yêu cầu thanh toán (${response.status}).`;
-    throw new ApiError(response.status, detail);
-  }
-  return response.status === 204 ? (undefined as T) : (await response.json() as T);
+  return httpRequest<T>(path, {
+    authMode: options.private ? 'private' : 'public',
+    method: options.method,
+    body: options.body,
+    signal: options.signal,
+    timeoutMs: 20000,
+    fallbackError: status => `Không thể xử lý yêu cầu thanh toán (${status}).`,
+  });
 }
 
-export function loadBillingPlans(signal?: AbortSignal, signedIn = false): Promise<BillingPlansResponse> {
+export function loadBillingPlans(
+  signal?: AbortSignal,
+  signedIn = false
+): Promise<BillingPlansResponse> {
   return billingRequest<BillingPlansResponse>('/api/billing/plans', { private: signedIn, signal });
 }
 
 export function loadUsage(signal: AbortSignal): Promise<Usage> {
-  return billingRequest<Usage>('/api/billing/usage',{private:true,signal});
+  return billingRequest<Usage>('/api/billing/usage', { private: true, signal });
 }
 
 export function loadBillingMe(signal?: AbortSignal): Promise<BillingMeResponse> {
@@ -218,11 +228,14 @@ export function loadBillingOrder(orderId: string, signal?: AbortSignal): Promise
 }
 
 export function simulatePayOrder(orderId: string, signal?: AbortSignal): Promise<OrderView> {
-  return billingRequest<OrderView>(`/api/billing/orders/${encodeURIComponent(orderId)}/simulate-pay`, {
-    private: true,
-    method: 'POST',
-    signal,
-  });
+  return billingRequest<OrderView>(
+    `/api/billing/orders/${encodeURIComponent(orderId)}/simulate-pay`,
+    {
+      private: true,
+      method: 'POST',
+      signal,
+    }
+  );
 }
 
 export function cancelBillingOrder(orderId: string, signal?: AbortSignal): Promise<OrderView> {
@@ -240,7 +253,7 @@ export function loadDailyPasses(signal?: AbortSignal): Promise<DailyPassStatus> 
 export function unlockWithDailyPass(
   kind: string,
   contentId: string,
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<UnlockPassResponse> {
   return billingRequest<UnlockPassResponse>('/api/billing/passes/unlock', {
     private: true,
@@ -320,13 +333,19 @@ export function loadGrowthSummary(signal?: AbortSignal): Promise<GrowthSummary> 
 }
 
 export function previewReferralCode(code: string, signal?: AbortSignal): Promise<ReferralPreview> {
-  return billingRequest<ReferralPreview>(`/api/growth/referrals/preview?code=${encodeURIComponent(code)}`, {
-    private: false,
-    signal,
-  });
+  return billingRequest<ReferralPreview>(
+    `/api/growth/referrals/preview?code=${encodeURIComponent(code)}`,
+    {
+      private: false,
+      signal,
+    }
+  );
 }
 
-export function applyReferralCode(code: string, signal?: AbortSignal): Promise<ReferralActionResponse> {
+export function applyReferralCode(
+  code: string,
+  signal?: AbortSignal
+): Promise<ReferralActionResponse> {
   return billingRequest<ReferralActionResponse>('/api/growth/referrals/apply', {
     private: true,
     method: 'POST',
@@ -399,11 +418,17 @@ export type AdminGrowthAnalytics = {
   aiUsageByFeature: FeatureUsageRow[];
 };
 
-export function loadAdminBillingAnalytics(days = 30, signal?: AbortSignal): Promise<AdminGrowthAnalytics> {
-  return billingRequest<AdminGrowthAnalytics>(`/api/admin/billing/analytics?days=${encodeURIComponent(days)}`, {
-    private: true,
-    signal,
-  });
+export function loadAdminBillingAnalytics(
+  days = 30,
+  signal?: AbortSignal
+): Promise<AdminGrowthAnalytics> {
+  return billingRequest<AdminGrowthAnalytics>(
+    `/api/admin/billing/analytics?days=${encodeURIComponent(days)}`,
+    {
+      private: true,
+      signal,
+    }
+  );
 }
 
 export function formatVnd(amount: number, en: boolean): string {

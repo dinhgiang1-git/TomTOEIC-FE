@@ -1,0 +1,196 @@
+/* Grammar studio role colors remain semantic, with text labels as well as color. */
+.grammar-formula-token,
+.grammar-slot-mark {
+  --slot-ink: var(--app-link);
+  --slot-wash: color-mix(in srgb, var(--app-action) 16%, var(--app-surface));
+  color: var(--slot-ink);
+  background: var(--slot-wash);
+}
+:is(.grammar-formula-token, .grammar-slot-mark)[data-role='noun'] {
+  --slot-ink: var(--app-success);
+  --slot-wash: color-mix(in srgb, var(--app-success) 13%, var(--app-surface));
+}
+:is(.grammar-formula-token, .grammar-slot-mark)[data-role='aux'],
+:is(.grammar-formula-token, .grammar-slot-mark)[data-role='verb'] {
+  --slot-ink: #78500a;
+  --slot-wash: #fbf1d2;
+}
+.dark :is(.grammar-formula-token, .grammar-slot-mark)[data-role='aux'],
+.dark :is(.grammar-formula-token, .grammar-slot-mark)[data-role='verb'] {
+  --slot-ink: #f8df86;
+  --slot-wash: color-mix(in srgb, var(--app-warning) 20%, var(--app-surface));
+}
+:is(.grammar-formula-token, .grammar-slot-mark)[data-role='subject'],
+:is(.grammar-formula-token, .grammar-slot-mark)[data-role='complement'] {
+  --slot-ink: #4e3b68;
+  --slot-wash: #efeaf7;
+}
+.dark :is(.grammar-formula-token, .grammar-slot-mark)[data-role='subject'],
+.dark :is(.grammar-formula-token, .grammar-slot-mark)[data-role='complement'] {
+  --slot-ink: #d8c8f5;
+  --slot-wash: color-mix(in srgb, #a78bfa 20%, var(--app-surface));
+}
+.grammar-formula-token {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid color-mix(in srgb, var(--slot-ink) 38%, transparent);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--slot-ink) 18%, transparent);
+  padding: 0.5rem 0.8rem;
+  border-radius: 0.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms ease,
+    opacity 160ms ease,
+    border-color 160ms ease;
+}
+button.grammar-formula-token {
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  button.grammar-formula-token:enabled:hover {
+    transform: translateY(-2px);
+    border-color: var(--slot-ink);
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--slot-ink) 30%, transparent);
+  }
+}
+.grammar-formula-token[aria-pressed='true'] {
+  transform: translateY(-1px);
+  border-color: var(--slot-ink);
+  box-shadow:
+    0 3px 0 color-mix(in srgb, var(--slot-ink) 35%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--slot-ink) 20%, transparent);
+}
+.grammar-formula-token[data-dimmed='true'] {
+  opacity: 0.45;
+}
+.grammar-slot-mark {
+  padding: 0.06em 0.24em;
+  border-radius: 0.28em;
+  border-bottom: 2px solid color-mix(in srgb, var(--slot-ink) 45%, transparent);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease;
+}
+.grammar-slot-mark[data-emphasis='false'] {
+  background: transparent;
+  color: inherit;
+  border-bottom-color: transparent;
+}
+
+/* Signature warm notebook gold CTA for the Lesson Boss capstone quiz. */
+.grammar-boss-cta {
+  color: #332c26;
+  border-color: #7d6229;
+  background-color: #f5de8a;
+  background-image:
+    radial-gradient(circle, rgb(87 65 27 / 0.12) 0.7px, transparent 0.9px),
+    linear-gradient(125deg, #fff4c7, #f5de8a 75%);
+  background-size:
+    9px 9px,
+    100% 100%;
+  box-shadow: 2px 3px 0 color-mix(in srgb, var(--app-edge) 70%, transparent);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease;
+}
+.dark .grammar-boss-cta {
+  color: #fff2c2;
+  border-color: #e4c468;
+  background-color: #3a3120;
+  background-image:
+    radial-gradient(circle, rgb(245 222 138 / 0.12) 0.7px, transparent 0.9px),
+    linear-gradient(125deg, #463a24, #332a1b 75%);
+  box-shadow: 2px 3px 0 #141017;
+}
+@media (hover: hover) and (pointer: fine) {
+  .grammar-boss-cta:hover {
+    transform: translateY(-2px);
+    border-color: var(--app-link);
+    box-shadow: 3px 5px 0 color-mix(in srgb, var(--app-edge) 75%, transparent);
+  }
+}
+.grammar-boss-cta:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--app-edge);
+  transition-duration: 95ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .grammar-formula-token,
+  .grammar-slot-mark,
+  .grammar-boss-cta {
+    transition: none;
+  }
+  button.grammar-formula-token:enabled:hover,
+  .grammar-formula-token[aria-pressed='true'],
+  .grammar-boss-cta:hover,
+  .grammar-boss-cta:active {
+    transform: none;
+  }
+}
+
+/* Custom TomTOEIC duotone stationery navigation icons. */
+.tom-icon {
+  flex: none;
+  overflow: visible;
+  transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.tom-icon-fill {
+  fill: var(--icon-tint, var(--app-action));
+  opacity: 0.28;
+  transition:
+    opacity 180ms ease,
+    fill 180ms ease;
+}
+.tom-icon-accent {
+  fill: var(--icon-accent, var(--app-warning));
+  opacity: 0.52;
+  transition:
+    opacity 180ms ease,
+    fill 180ms ease;
+}
+.dark .tom-icon-fill {
+  opacity: 0.34;
+}
+.dark .tom-icon-accent {
+  opacity: 0.62;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tom-nav-item:hover .tom-icon {
+    transform: scale(1.09) rotate(-3.5deg);
+  }
+  .tom-nav-item:hover .tom-icon-fill {
+    opacity: 0.44;
+  }
+  .tom-nav-item:hover .tom-icon-accent {
+    opacity: 0.78;
+  }
+}
+.tom-nav-item[aria-current] .tom-icon-fill {
+  fill: #ffffff;
+  opacity: 0.42;
+}
+.tom-nav-item[aria-current] .tom-icon-accent {
+  fill: #fff3b8;
+  opacity: 0.88;
+}
+.nav-upgrade .tom-icon-fill {
+  fill: #b87414;
+  opacity: 0.28;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tom-icon,
+  .tom-icon-fill,
+  .tom-icon-accent {
+    transition: none;
+  }
+  .tom-nav-item:hover .tom-icon {
+    transform: none;
+  }
+}

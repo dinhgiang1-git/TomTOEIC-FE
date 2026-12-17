@@ -4,7 +4,14 @@ export type NotebookWord = Word & { id: string; folder: string };
 export const sharedPrefix = '#bo-tu=';
 export const sharedMaxWords = 12;
 const sharedMaxLength = 12000;
-const sharedFields = { term: 120, meaning: 250, ipa: 100, part: 70, example: 500, translation: 500 } as const;
+const sharedFields = {
+  term: 120,
+  meaning: 250,
+  ipa: 100,
+  part: 70,
+  example: 500,
+  translation: 500,
+} as const;
 
 const partSymbols: Record<string, string> = {
   'danh từ': 'n',
@@ -36,7 +43,9 @@ export function normalizeAnswer(value: string) {
   return value.normalize('NFKC').toLowerCase().replaceAll('’', "'").trim().replace(/\s+/g, ' ');
 }
 
-export function splitFillExample(word: Word): { before: string; target: string; after: string } | null {
+export function splitFillExample(
+  word: Word
+): { before: string; target: string; after: string } | null {
   if (!word.term || !word.example) return null;
   const escape = word.term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const pattern = new RegExp(`(?<![a-z0-9])(${escape})(?![a-z0-9])`, 'i');
@@ -55,9 +64,18 @@ export function fillPrompt(word: Word) {
 }
 
 export function shareWords(words: Word[]) {
-  const content = words.map(({ term, meaning, ipa, part, example, translation }) => ({ term, meaning, ipa, part, example, translation }));
+  const content = words.map(({ term, meaning, ipa, part, example, translation }) => ({
+    term,
+    meaning,
+    ipa,
+    part,
+    example,
+    translation,
+  }));
   const hash = sharedPrefix + encodeURIComponent(JSON.stringify(content));
-  return words.length > 0 && words.length <= sharedMaxWords && hash.length <= sharedMaxLength ? hash : null;
+  return words.length > 0 && words.length <= sharedMaxWords && hash.length <= sharedMaxLength
+    ? hash
+    : null;
 }
 
 export function readSharedWords(hash: string): Word[] | null {
@@ -65,9 +83,27 @@ export function readSharedWords(hash: string): Word[] | null {
   try {
     const data: unknown = JSON.parse(decodeURIComponent(hash.slice(sharedPrefix.length)));
     if (!Array.isArray(data) || data.length < 1 || data.length > sharedMaxWords) return null;
-    if (!data.every(word => word && typeof word === 'object' && Object.entries(sharedFields).every(([key, max]) =>
-      typeof word[key] === 'string' && word[key].length <= max) && word.term.trim() && word.meaning.trim())) return null;
-    return data.map(({ term, meaning, ipa, part, example, translation }) => ({ term, meaning, ipa, part, example, translation }));
+    if (
+      !data.every(
+        word =>
+          word &&
+          typeof word === 'object' &&
+          Object.entries(sharedFields).every(
+            ([key, max]) => typeof word[key] === 'string' && word[key].length <= max
+          ) &&
+          word.term.trim() &&
+          word.meaning.trim()
+      )
+    )
+      return null;
+    return data.map(({ term, meaning, ipa, part, example, translation }) => ({
+      term,
+      meaning,
+      ipa,
+      part,
+      example,
+      translation,
+    }));
   } catch {
     return null;
   }

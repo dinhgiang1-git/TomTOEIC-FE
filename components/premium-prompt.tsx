@@ -1,11 +1,11 @@
 'use client';
 
-import {createContext, useCallback, useContext, useState, type ReactNode} from 'react';
-import {notifyBillingChanged, unlockWithDailyPass} from '../lib/billing-api';
-import {useAuthModal} from './auth-modal';
-import {useProgress} from './progress-provider';
-import {PremiumDialog} from './roadmap-premium';
-import {useContentAccess} from './use-content-access';
+import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import { notifyBillingChanged, unlockWithDailyPass } from '../lib/billing-api';
+import { useAuthModal } from './auth-modal';
+import { useProgress } from './progress-provider';
+import { PremiumDialog } from './roadmap-premium';
+import { useContentAccess } from './use-content-access';
 
 const labels = {
   vocabulary: ['chủ đề từ vựng', 'vocabulary topic'],
@@ -35,8 +35,8 @@ type Request = {
 type Prompt = (
   source: Source,
   title?: string,
-  event?: {preventDefault(): void},
-  options?: PremiumPromptOptions,
+  event?: { preventDefault(): void },
+  options?: PremiumPromptOptions
 ) => void;
 
 const Context = createContext<Prompt | null>(null);
@@ -73,8 +73,8 @@ export function usePremiumPrompt() {
   return show;
 }
 
-export function PremiumPromptProvider({children, en}: {children: ReactNode; en: boolean}) {
-  const {user} = useProgress();
+export function PremiumPromptProvider({ children, en }: { children: ReactNode; en: boolean }) {
+  const { user } = useProgress();
   const showLogin = useAuthModal();
   const access = useContentAccess(user?.id);
 
@@ -85,9 +85,10 @@ export function PremiumPromptProvider({children, en}: {children: ReactNode; en: 
   const show = useCallback<Prompt>((source, title, event, options) => {
     event?.preventDefault();
     setUnlockError('');
-    const returnTo = typeof window !== 'undefined'
-      ? `${window.location.pathname}${window.location.search}`
-      : undefined;
+    const returnTo =
+      typeof window !== 'undefined'
+        ? `${window.location.pathname}${window.location.search}`
+        : undefined;
     setRequest({
       source,
       title,
@@ -106,8 +107,13 @@ export function PremiumPromptProvider({children, en}: {children: ReactNode; en: 
   const canPassUnlock = Boolean(request?.contentId && source !== 'coach' && user);
   const remainingPasses = access.passes?.remainingToday ?? 0;
 
-  const params = new URLSearchParams({from: source});
-  if (request?.returnTo && request.returnTo.startsWith('/') && !request.returnTo.startsWith('//') && !request.returnTo.startsWith('/nang-cap')) {
+  const params = new URLSearchParams({ from: source });
+  if (
+    request?.returnTo &&
+    request.returnTo.startsWith('/') &&
+    !request.returnTo.startsWith('//') &&
+    !request.returnTo.startsWith('/nang-cap')
+  ) {
     params.set('returnTo', request.returnTo);
   }
   const upgradeHref = `/nang-cap/?${params.toString()}`;
@@ -126,29 +132,46 @@ export function PremiumPromptProvider({children, en}: {children: ReactNode; en: 
       setUnlockError(
         cause instanceof Error
           ? cause.message
-          : (en ? 'Could not redeem your Daily Pass right now.' : 'Chưa thể dùng Chìa khóa ngày lúc này.'),
+          : en
+            ? 'Could not redeem your Daily Pass right now.'
+            : 'Chưa thể dùng Chìa khóa ngày lúc này.'
       );
     } finally {
       setUnlocking(false);
     }
   }
 
-  return <Context.Provider value={show}>
-    {children}
-    <PremiumDialog
-      open={Boolean(request)}
-      close={() => { setRequest(null); setUnlockError(''); }}
-      en={en}
-      href={upgradeHref}
-      description={en
-        ? 'Unlock the ' + label + title + ' — or try all Premium content from 19,000₫ for 7 days.'
-        : 'Mở khóa ' + label + title + ' — hoặc trải nghiệm trọn bộ Premium chỉ từ 19.000₫ cho 7 ngày.'}
-      remainingPasses={canPassUnlock ? remainingPasses : 0}
-      unlocking={unlocking}
-      unlockError={unlockError}
-      onUnlockWithPass={canPassUnlock && remainingPasses > 0 ? () => void handleUnlockWithPass() : undefined}
-      onSignInForPass={!user && request?.contentId && source !== 'coach' ? showLogin : undefined}
-      freeAlternativeHref={freeAltHref}
-    />
-  </Context.Provider>;
+  return (
+    <Context.Provider value={show}>
+      {children}
+      <PremiumDialog
+        open={Boolean(request)}
+        close={() => {
+          setRequest(null);
+          setUnlockError('');
+        }}
+        en={en}
+        href={upgradeHref}
+        description={
+          en
+            ? 'Unlock the ' +
+              label +
+              title +
+              ' — or try all Premium content from 19,000₫ for 7 days.'
+            : 'Mở khóa ' +
+              label +
+              title +
+              ' — hoặc trải nghiệm trọn bộ Premium chỉ từ 19.000₫ cho 7 ngày.'
+        }
+        remainingPasses={canPassUnlock ? remainingPasses : 0}
+        unlocking={unlocking}
+        unlockError={unlockError}
+        onUnlockWithPass={
+          canPassUnlock && remainingPasses > 0 ? () => void handleUnlockWithPass() : undefined
+        }
+        onSignInForPass={!user && request?.contentId && source !== 'coach' ? showLogin : undefined}
+        freeAlternativeHref={freeAltHref}
+      />
+    </Context.Provider>
+  );
 }

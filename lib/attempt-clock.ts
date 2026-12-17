@@ -7,8 +7,13 @@ export function createAttemptClock(now: () => number) {
     started = null;
   }
   return {
-    resume() { if (started === null) started = now(); },
+    resume() {
+      if (started === null) started = now();
+    },
     pause,
-    take() { pause(); return Math.min(3600000, Math.max(0, Math.round(elapsed))); },
+    take() {
+      pause();
+      return Math.min(3600000, Math.max(0, Math.round(elapsed)));
+    },
   };
 }

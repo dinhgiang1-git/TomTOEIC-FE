@@ -341,7 +341,9 @@
 }
 
 .dictionary-selection-pill.is-open {
-  box-shadow: 3px 4px 0 var(--app-edge), 0 12px 28px rgb(0 0 0 / 0.18);
+  box-shadow:
+    3px 4px 0 var(--app-edge),
+    0 12px 28px rgb(0 0 0 / 0.18);
 }
 
 .dictionary-selection-bar {
@@ -374,7 +376,9 @@
   line-height: 1.2;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 140ms ease, color 140ms ease;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
 }
 
 .dictionary-selection-bar > button:hover {

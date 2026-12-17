@@ -13,7 +13,10 @@ import { useProgress } from './progress-provider';
 type GoogleApi = {
   accounts: {
     id: {
-      initialize: (options: { client_id: string; callback: (response: { credential: string }) => void }) => void;
+      initialize: (options: {
+        client_id: string;
+        callback: (response: { credential: string }) => void;
+      }) => void;
       renderButton: (
         element: HTMLElement,
         options: {
@@ -25,7 +28,7 @@ type GoogleApi = {
           width: number;
           locale: string;
           click_listener: () => void;
-        },
+        }
       ) => void;
     };
   };
@@ -208,7 +211,11 @@ export function AuthForm({ onSuccess }: { onSuccess: () => void }) {
               <GoogleMark />
               {t.googleLogin}
             </button>
-            <p className="mt-[0.65rem] mb-0 text-center text-ui text-[#536e82]" id={`${id}-google-note`} role="status">
+            <p
+              className="mt-[0.65rem] mb-0 text-center text-ui text-[#536e82]"
+              id={`${id}-google-note`}
+              role="status"
+            >
               {providersLoading
                 ? ui('googleChecking')
                 : providersError
@@ -291,7 +298,10 @@ export function AuthForm({ onSuccess }: { onSuccess: () => void }) {
           </button>
         </fieldset>
         {message && (
-          <p className="mt-[0.9rem] mb-0 rounded border border-[#a03c33] bg-[#fff0e9] p-[0.7rem] text-ui text-[#8b3029]" role="alert">
+          <p
+            className="mt-[0.9rem] mb-0 rounded border border-[#a03c33] bg-[#fff0e9] p-[0.7rem] text-ui text-[#8b3029]"
+            role="alert"
+          >
             {ui(message)}
           </p>
         )}

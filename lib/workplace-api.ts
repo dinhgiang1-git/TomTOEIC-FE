@@ -1,9 +1,9 @@
 'use client';
 
-import { apiUrl, auth } from './auth';
-import { ApiError } from './vocabulary-api';
+import { httpRequest } from './http-client';
 
-export type WorkplaceIndustry = 'IT' | 'FINANCE' | 'MARKETING' | 'LOGISTICS' | 'INTERVIEW' | 'MEETING';
+export type WorkplaceIndustry =
+  'IT' | 'FINANCE' | 'MARKETING' | 'LOGISTICS' | 'INTERVIEW' | 'MEETING';
 export type WorkplaceDifficulty = 'B1' | 'B2' | 'C1';
 export type TutorGradingMode = 'ai' | 'heuristic';
 
@@ -99,41 +99,32 @@ export type RespondSessionResponse = {
 
 async function workplaceRequest<T>(
   path: string,
-  options: { private?: boolean; method?: string; body?: object; signal?: AbortSignal } = {},
+  options: { private?: boolean; method?: string; body?: object; signal?: AbortSignal } = {}
 ): Promise<T> {
-  const signal = options.signal
-    ? AbortSignal.any([options.signal, AbortSignal.timeout(30000)])
-    : AbortSignal.timeout(30000);
-  const init: RequestInit = {
-    method: options.method ?? 'GET',
-    cache: 'no-store',
-    signal,
-    headers: options.body ? { 'Content-Type': 'application/json' } : undefined,
-    body: options.body ? JSON.stringify(options.body) : undefined,
-  };
-  const response = options.private ? await auth.fetch(path, init) : await fetch(`${apiUrl}${path}`, init);
-  if (!response.ok) {
-    const problem = await response.json().catch(() => null);
-    const detail = typeof problem?.detail === 'string' ? problem.detail : `Không thể xử lý yêu cầu AI (${response.status}).`;
-    throw new ApiError(response.status, detail);
-  }
-  return response.status === 204 ? (undefined as T) : (await response.json() as T);
+  return httpRequest<T>(path, {
+    authMode: options.private ? 'private' : 'public',
+    method: options.method,
+    body: options.body,
+    signal: options.signal,
+    timeoutMs: 30000,
+    fallbackError: status => `Không thể xử lý yêu cầu AI (${status}).`,
+  });
 }
 
 export function explainExamQuestion(
   attemptId: string,
   questionId: string,
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<ExamAiExplanation> {
   return workplaceRequest<ExamAiExplanation>(
     `/api/exams/attempts/${encodeURIComponent(attemptId)}/questions/${encodeURIComponent(questionId)}/explain`,
-    { private: true, method: 'POST', signal },
+    { private: true, method: 'POST', signal }
   );
 }
 
 export function loadWorkplaceScenarios(
   industry?: WorkplaceIndustry | 'ALL',
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<ScenarioListResponse> {
   const query = industry && industry !== 'ALL' ? `?industry=${encodeURIComponent(industry)}` : '';
   return workplaceRequest<ScenarioListResponse>(`/api/workplace/scenarios${query}`, {
@@ -142,7 +133,10 @@ export function loadWorkplaceScenarios(
   });
 }
 
-export function startWorkplaceSession(scenarioSlug: string, signal?: AbortSignal): Promise<SessionDetail> {
+export function startWorkplaceSession(
+  scenarioSlug: string,
+  signal?: AbortSignal
+): Promise<SessionDetail> {
   return workplaceRequest<SessionDetail>('/api/workplace/sessions', {
     private: true,
     method: 'POST',
@@ -154,26 +148,38 @@ export function startWorkplaceSession(scenarioSlug: string, signal?: AbortSignal
 export function respondWorkplaceSession(
   sessionId: string,
   input: { message: string; finish?: boolean; requestId?: string },
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<RespondSessionResponse> {
   return workplaceRequest<RespondSessionResponse>(
     `/api/workplace/sessions/${encodeURIComponent(sessionId)}/respond`,
-    { private: true, method: 'POST', body: input, signal },
+    { private: true, method: 'POST', body: input, signal }
   );
 }
 
-export function loadMyWorkplaceSessions(limit = 20, signal?: AbortSignal): Promise<{ items: SessionSummary[] }> {
-  return workplaceRequest<{ items: SessionSummary[] }>(`/api/workplace/sessions/me?limit=${limit}`, {
-    private: true,
-    signal,
-  });
+export function loadMyWorkplaceSessions(
+  limit = 20,
+  signal?: AbortSignal
+): Promise<{ items: SessionSummary[] }> {
+  return workplaceRequest<{ items: SessionSummary[] }>(
+    `/api/workplace/sessions/me?limit=${limit}`,
+    {
+      private: true,
+      signal,
+    }
+  );
 }
 
-export function loadWorkplaceSession(sessionId: string, signal?: AbortSignal): Promise<SessionDetail> {
-  return workplaceRequest<SessionDetail>(`/api/workplace/sessions/${encodeURIComponent(sessionId)}`, {
-    private: true,
-    signal,
-  });
+export function loadWorkplaceSession(
+  sessionId: string,
+  signal?: AbortSignal
+): Promise<SessionDetail> {
+  return workplaceRequest<SessionDetail>(
+    `/api/workplace/sessions/${encodeURIComponent(sessionId)}`,
+    {
+      private: true,
+      signal,
+    }
+  );
 }
 
 export function industryLabel(industry: WorkplaceIndustry, en: boolean): string {

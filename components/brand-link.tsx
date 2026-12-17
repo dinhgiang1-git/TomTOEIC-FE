@@ -13,7 +13,7 @@ export function BrandLink({ compact = false }: { compact?: boolean }) {
       aria-label={`TomTOEIC, ${t.home}`}
       className={cx(
         'brand-link inline-flex w-fit items-center gap-[0.53rem] whitespace-nowrap rounded-[0.35rem] font-ui font-bold leading-none tracking-[-0.035em] text-ink no-underline',
-        compact ? 'text-2xl' : 'text-[1.72rem] max-[540px]:text-[1.45rem]',
+        compact ? 'text-2xl' : 'text-[1.72rem] max-[540px]:text-[1.45rem]'
       )}
     >
       <Image
@@ -24,7 +24,7 @@ export function BrandLink({ compact = false }: { compact?: boolean }) {
         unoptimized
         className={cx(
           'flex-none bg-[radial-gradient(closest-side,light-dark(#dce9f2,#40566b)_18%,transparent)]',
-          compact ? 'h-auto w-9' : 'max-[540px]:h-auto max-[540px]:w-[2.1rem]',
+          compact ? 'h-auto w-9' : 'max-[540px]:h-auto max-[540px]:w-[2.1rem]'
         )}
       />
       <span>

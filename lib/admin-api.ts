@@ -127,18 +127,26 @@ export type AdminAccountsQuery = {
 };
 
 async function adminGet<T>(path: string, signal?: AbortSignal): Promise<T | 'denied'> {
-  const merged = signal ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000);
+  const merged = signal
+    ? AbortSignal.any([signal, AbortSignal.timeout(20000)])
+    : AbortSignal.timeout(20000);
   const res = await auth.fetch(path, { signal: merged });
   if (res.status === 401 || res.status === 403) return 'denied';
   if (!res.ok) throw new Error(`Admin request failed (${res.status})`);
   return (await res.json()) as T;
 }
 
-export function loadAdminMonitoring(days: 7 | 30 | 90, signal?: AbortSignal): Promise<AdminMonitoringSnapshot | 'denied'> {
+export function loadAdminMonitoring(
+  days: 7 | 30 | 90,
+  signal?: AbortSignal
+): Promise<AdminMonitoringSnapshot | 'denied'> {
   return adminGet<AdminMonitoringSnapshot>(`/api/admin/monitoring?days=${days}`, signal);
 }
 
-export function loadAdminAccounts(query: AdminAccountsQuery, signal?: AbortSignal): Promise<AdminAccountsResponse | 'denied'> {
+export function loadAdminAccounts(
+  query: AdminAccountsQuery,
+  signal?: AbortSignal
+): Promise<AdminAccountsResponse | 'denied'> {
   const params = new URLSearchParams();
   params.set('page', String(query.page ?? 0));
   params.set('size', String(query.size ?? 12));
@@ -149,9 +157,16 @@ export function loadAdminAccounts(query: AdminAccountsQuery, signal?: AbortSigna
   return adminGet<AdminAccountsResponse>(`/api/admin/overview?${params.toString()}`, signal);
 }
 
-export async function loadAdminUserBilling(userId: string, signal?: AbortSignal): Promise<BillingMeResponse> {
-  const merged = signal ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000);
-  const res = await auth.fetch(`/api/admin/billing/users/${encodeURIComponent(userId)}`, { signal: merged });
+export async function loadAdminUserBilling(
+  userId: string,
+  signal?: AbortSignal
+): Promise<BillingMeResponse> {
+  const merged = signal
+    ? AbortSignal.any([signal, AbortSignal.timeout(20000)])
+    : AbortSignal.timeout(20000);
+  const res = await auth.fetch(`/api/admin/billing/users/${encodeURIComponent(userId)}`, {
+    signal: merged,
+  });
   if (!res.ok) throw new Error(`Could not load user billing (${res.status})`);
   return (await res.json()) as BillingMeResponse;
 }

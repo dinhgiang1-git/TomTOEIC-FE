@@ -22,7 +22,12 @@ import {
   type AdminAccountsResponse,
 } from '../../lib/admin-api';
 import { auth, type AuthUser } from '../../lib/auth';
-import { formatBillingDate, formatVnd, tierLabel, type BillingMeResponse } from '../../lib/billing-api';
+import {
+  formatBillingDate,
+  formatVnd,
+  tierLabel,
+  type BillingMeResponse,
+} from '../../lib/billing-api';
 import { cx } from '../../lib/ui-variants';
 import { RoleBadge, roleLabel } from '../role-badge';
 import { Button } from '../ui/button';
@@ -69,13 +74,17 @@ export function AccountsTab({
   const [page, setPage] = useState(0);
   const [localRevision, setLocalRevision] = useState(0);
 
-  const [data, setData] = useState<AdminAccountsResponse | 'loading' | 'denied' | 'error'>('loading');
+  const [data, setData] = useState<AdminAccountsResponse | 'loading' | 'denied' | 'error'>(
+    'loading'
+  );
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
 
   // Read-only user inspector modal state
   const [inspected, setInspected] = useState<AdminAccountItem | null>(null);
-  const [inspectData, setInspectData] = useState<BillingMeResponse | 'loading' | 'error' | null>(null);
+  const [inspectData, setInspectData] = useState<BillingMeResponse | 'loading' | 'error' | null>(
+    null
+  );
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -97,7 +106,7 @@ export function AccountsTab({
         status: statusFilter,
         tier: tierFilter,
       },
-      controller.signal,
+      controller.signal
     )
       .then(result => {
         if (!controller.signal.aborted) setData(result);
@@ -106,7 +115,15 @@ export function AccountsTab({
         if (!controller.signal.aborted) setData('error');
       });
     return () => controller.abort();
-  }, [page, debouncedSearch, roleFilter, statusFilter, tierFilter, localRevision, externalRevision]);
+  }, [
+    page,
+    debouncedSearch,
+    roleFilter,
+    statusFilter,
+    tierFilter,
+    localRevision,
+    externalRevision,
+  ]);
 
   useEffect(() => {
     if (!inspected) {
@@ -132,7 +149,7 @@ export function AccountsTab({
       !window.confirm(
         en
           ? `Change ${account.email} to ${label}?`
-          : `Đổi vai trò của ${account.email} thành ${label}?`,
+          : `Đổi vai trò của ${account.email} thành ${label}?`
       )
     ) {
       return;
@@ -140,22 +157,32 @@ export function AccountsTab({
     setSaving(true);
     setNotice('');
     try {
-      const response = await auth.fetch(`/api/admin/accounts/${encodeURIComponent(account.id)}/role`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ previous: account.role, role: next }),
-      });
+      const response = await auth.fetch(
+        `/api/admin/accounts/${encodeURIComponent(account.id)}/role`,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ previous: account.role, role: next }),
+        }
+      );
       if (!response.ok) throw new Error();
       setNotice(t('Đã cập nhật vai trò.', 'Role updated.'));
       setLocalRevision(r => r + 1);
     } catch {
-      setNotice(t('Chưa đổi được vai trò. Hãy làm mới và thử lại.', 'Could not update role. Refresh and retry.'));
+      setNotice(
+        t(
+          'Chưa đổi được vai trò. Hãy làm mới và thử lại.',
+          'Could not update role. Refresh and retry.'
+        )
+      );
     } finally {
       setSaving(false);
     }
   }
 
-  const hasFilters = Boolean(debouncedSearch || roleFilter !== 'ALL' || statusFilter !== 'ALL' || tierFilter !== 'ALL');
+  const hasFilters = Boolean(
+    debouncedSearch || roleFilter !== 'ALL' || statusFilter !== 'ALL' || tierFilter !== 'ALL'
+  );
 
   function clearFilters() {
     setSearchInput('');
@@ -169,7 +196,10 @@ export function AccountsTab({
   if (data === 'denied') {
     return (
       <p className="rounded-[0.9rem] border border-edge bg-surface p-5" role="alert">
-        {t('Bạn không có quyền xem danh sách tài khoản.', 'You do not have permission to view accounts.')}
+        {t(
+          'Bạn không có quyền xem danh sách tài khoản.',
+          'You do not have permission to view accounts.'
+        )}
       </p>
     );
   }
@@ -183,12 +213,18 @@ export function AccountsTab({
     <div className="grid gap-4">
       {/* Compact Accounts KPI strip */}
       {data !== 'loading' && data !== 'error' ? (
-        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label={t('Thống kê tài khoản', 'Account stats')}>
+        <section
+          className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+          aria-label={t('Thống kê tài khoản', 'Account stats')}
+        >
           {[
             {
               label: t('Tổng tài khoản', 'Total accounts'),
               value: num.format(data.accounts.total),
-              sub: t(`${num.format(data.accounts.google)} liên kết Google`, `${num.format(data.accounts.google)} linked Google`),
+              sub: t(
+                `${num.format(data.accounts.google)} liên kết Google`,
+                `${num.format(data.accounts.google)} linked Google`
+              ),
               icon: Users,
               tone: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
             },
@@ -216,14 +252,19 @@ export function AccountsTab({
           ].map(card => {
             const Icon = card.icon;
             return (
-              <div key={card.label} className="rounded-[0.95rem] border border-line bg-surface p-3.5">
+              <div
+                key={card.label}
+                className="rounded-[0.95rem] border border-line bg-surface p-3.5"
+              >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-caption font-semibold text-ink-muted">{card.label}</span>
                   <span className={cx('grid h-7 w-7 place-items-center rounded-lg', card.tone)}>
                     <Icon size={15} aria-hidden="true" />
                   </span>
                 </div>
-                <strong className="mt-1.5 block text-2xl font-extrabold tabular-nums">{card.value}</strong>
+                <strong className="mt-1.5 block text-2xl font-extrabold tabular-nums">
+                  {card.value}
+                </strong>
                 <span className="text-[11px] text-ink-muted">{card.sub}</span>
               </div>
             );
@@ -234,7 +275,10 @@ export function AccountsTab({
       ) : null}
 
       {/* Search + Filters + Accounts Table */}
-      <section className="rounded-[0.95rem] border border-edge bg-surface" aria-labelledby="admin-accounts-heading">
+      <section
+        className="rounded-[0.95rem] border border-edge bg-surface"
+        aria-labelledby="admin-accounts-heading"
+      >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
           <div>
             <h2 id="admin-accounts-heading" className="m-0 text-learning font-bold">
@@ -245,11 +289,11 @@ export function AccountsTab({
                 {hasFilters
                   ? t(
                       `Tìm thấy ${num.format(data.totalFiltered)} / ${num.format(data.accounts.total)} tài khoản`,
-                      `Showing ${num.format(data.totalFiltered)} of ${num.format(data.accounts.total)} accounts`,
+                      `Showing ${num.format(data.totalFiltered)} of ${num.format(data.accounts.total)} accounts`
                     )
                   : t(
                       `${num.format(data.accounts.total)} tài khoản · sắp xếp mới nhất`,
-                      `${num.format(data.accounts.total)} accounts · newest first`,
+                      `${num.format(data.accounts.total)} accounts · newest first`
                     )}
               </p>
             )}
@@ -334,7 +378,10 @@ export function AccountsTab({
         </div>
 
         {notice && (
-          <p role="status" className="m-0 border-b border-line bg-accent/25 px-4 py-2 text-caption font-semibold">
+          <p
+            role="status"
+            className="m-0 border-b border-line bg-accent/25 px-4 py-2 text-caption font-semibold"
+          >
             {notice}
           </p>
         )}
@@ -345,11 +392,16 @@ export function AccountsTab({
           </div>
         ) : data === 'error' ? (
           <p role="alert" className="m-0 p-5 text-danger">
-            {t('Không tải được danh sách tài khoản. Hãy thử làm mới.', 'Could not load accounts. Please refresh.')}
+            {t(
+              'Không tải được danh sách tài khoản. Hãy thử làm mới.',
+              'Could not load accounts. Please refresh.'
+            )}
           </p>
         ) : data.recent.length === 0 ? (
           <div className="p-8 text-center text-ink-muted">
-            <p className="m-0 font-semibold">{t('Không tìm thấy tài khoản phù hợp.', 'No matching accounts found.')}</p>
+            <p className="m-0 font-semibold">
+              {t('Không tìm thấy tài khoản phù hợp.', 'No matching accounts found.')}
+            </p>
             {hasFilters && (
               <Button size="sm" variant="secondary" className="mt-3" onClick={clearFilters}>
                 {t('Xem tất cả tài khoản', 'Show all accounts')}
@@ -362,13 +414,27 @@ export function AccountsTab({
               <table className="w-full min-w-[44rem] border-collapse text-left text-ui">
                 <thead className="bg-surface-muted/70 text-caption text-ink-muted">
                   <tr>
-                    <th scope="col" className="px-4 py-2.5 font-semibold">{t('Người dùng', 'User')}</th>
-                    <th scope="col" className="px-3 py-2.5 font-semibold">{t('Gói', 'Plan')}</th>
-                    <th scope="col" className="px-3 py-2.5 font-semibold">{t('Học 30 ngày', '30d Activity')}</th>
-                    <th scope="col" className="px-3 py-2.5 font-semibold">{t('Vai trò', 'Role')}</th>
-                    <th scope="col" className="px-3 py-2.5 font-semibold">{t('Trạng thái', 'Status')}</th>
-                    <th scope="col" className="px-3 py-2.5 font-semibold">{t('Ngày tạo', 'Created')}</th>
-                    <th scope="col" className="px-4 py-2.5 text-right font-semibold">{t('Theo dõi', 'Inspect')}</th>
+                    <th scope="col" className="px-4 py-2.5 font-semibold">
+                      {t('Người dùng', 'User')}
+                    </th>
+                    <th scope="col" className="px-3 py-2.5 font-semibold">
+                      {t('Gói', 'Plan')}
+                    </th>
+                    <th scope="col" className="px-3 py-2.5 font-semibold">
+                      {t('Học 30 ngày', '30d Activity')}
+                    </th>
+                    <th scope="col" className="px-3 py-2.5 font-semibold">
+                      {t('Vai trò', 'Role')}
+                    </th>
+                    <th scope="col" className="px-3 py-2.5 font-semibold">
+                      {t('Trạng thái', 'Status')}
+                    </th>
+                    <th scope="col" className="px-3 py-2.5 font-semibold">
+                      {t('Ngày tạo', 'Created')}
+                    </th>
+                    <th scope="col" className="px-4 py-2.5 text-right font-semibold">
+                      {t('Theo dõi', 'Inspect')}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -384,7 +450,9 @@ export function AccountsTab({
                           </span>
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
-                              <strong className="truncate font-semibold text-ink">{account.displayName}</strong>
+                              <strong className="truncate font-semibold text-ink">
+                                {account.displayName}
+                              </strong>
                               {account.googleLinked && (
                                 <span
                                   title={t('Liên kết Google', 'Google linked')}
@@ -394,7 +462,9 @@ export function AccountsTab({
                                 </span>
                               )}
                             </div>
-                            <span className="block truncate text-caption text-ink-muted">{account.email}</span>
+                            <span className="block truncate text-caption text-ink-muted">
+                              {account.email}
+                            </span>
                           </div>
                         </div>
                       </th>
@@ -405,14 +475,18 @@ export function AccountsTab({
                             {tierLabel(account.tier, en)}
                           </span>
                         ) : (
-                          <span className="text-caption text-ink-muted">{t('Miễn phí', 'Free')}</span>
+                          <span className="text-caption text-ink-muted">
+                            {t('Miễn phí', 'Free')}
+                          </span>
                         )}
                       </td>
                       <td className="px-3 py-2.5 tabular-nums">
                         <strong className="block text-ui font-semibold">
                           {num.format(account.events30d)} {t('lượt', 'act.')}
                         </strong>
-                        <span className="text-[11px] text-ink-muted">{formatLastActive(account.lastActiveAt, en)}</span>
+                        <span className="text-[11px] text-ink-muted">
+                          {formatLastActive(account.lastActiveAt, en)}
+                        </span>
                       </td>
                       <td className="px-3 py-2.5">
                         {viewerRole === 'OWNER' &&
@@ -423,7 +497,9 @@ export function AccountsTab({
                             aria-label={`${t('Vai trò', 'Role')} · ${account.email}`}
                             value={account.role}
                             disabled={saving}
-                            onChange={e => void changeRole(account, e.target.value as AuthUser['role'])}
+                            onChange={e =>
+                              void changeRole(account, e.target.value as AuthUser['role'])
+                            }
                           >
                             {(['USER', 'SUPPORT', 'EDITOR'] as const).map(value => (
                               <option key={value} value={value}>
@@ -432,7 +508,9 @@ export function AccountsTab({
                             ))}
                           </select>
                         ) : account.role === 'USER' ? (
-                          <span className="text-caption text-ink-muted">{t('Học viên', 'Learner')}</span>
+                          <span className="text-caption text-ink-muted">
+                            {t('Học viên', 'Learner')}
+                          </span>
                         ) : (
                           <RoleBadge role={account.role} en={en} />
                         )}
@@ -442,22 +520,29 @@ export function AccountsTab({
                           <span
                             className={cx(
                               'h-2 w-2 rounded-full',
-                              account.status === 'ACTIVE' ? 'bg-emerald-500' : 'bg-rose-400',
+                              account.status === 'ACTIVE' ? 'bg-emerald-500' : 'bg-rose-400'
                             )}
                             aria-hidden="true"
                           />
-                          {account.status === 'ACTIVE' ? t('Hoạt động', 'Active') : t('Vô hiệu hóa', 'Deactivated')}
+                          {account.status === 'ACTIVE'
+                            ? t('Hoạt động', 'Active')
+                            : t('Vô hiệu hóa', 'Deactivated')}
                         </span>
                       </td>
                       <td className="px-3 py-2.5 text-caption text-ink-muted tabular-nums">
-                        <time dateTime={account.createdAt}>{formatShortDate(account.createdAt, en)}</time>
+                        <time dateTime={account.createdAt}>
+                          {formatShortDate(account.createdAt, en)}
+                        </time>
                       </td>
                       <td className="px-4 py-2.5 text-right">
                         <Button
                           size="xs"
                           variant="ghost"
                           onClick={() => setInspected(account)}
-                          aria-label={t(`Xem chi tiết ${account.displayName}`, `Inspect ${account.displayName}`)}
+                          aria-label={t(
+                            `Xem chi tiết ${account.displayName}`,
+                            `Inspect ${account.displayName}`
+                          )}
                         >
                           <Eye size={14} aria-hidden="true" />
                           {t('Chi tiết', 'Inspect')}
@@ -521,10 +606,16 @@ export function AccountsTab({
                   {inspected.displayName}
                 </h3>
                 <p className="mb-0 mt-0.5 truncate text-caption text-ink-muted">
-                  {inspected.email} · {t('Tạo ngày', 'Joined')} {formatShortDate(inspected.createdAt, en)}
+                  {inspected.email} · {t('Tạo ngày', 'Joined')}{' '}
+                  {formatShortDate(inspected.createdAt, en)}
                 </p>
               </div>
-              <Button size="xs" variant="ghost" onClick={() => setInspected(null)} aria-label={t('Đóng', 'Close')}>
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={() => setInspected(null)}
+                aria-label={t('Đóng', 'Close')}
+              >
                 <X size={16} aria-hidden="true" />
               </Button>
             </header>
@@ -537,11 +628,15 @@ export function AccountsTab({
                 </div>
                 <div className="rounded-xl border border-line bg-surface-muted/45 p-3">
                   <span className="text-ink-muted">{t('Học 30 ngày', '30d actions')}</span>
-                  <strong className="mt-1 block text-ui tabular-nums">{num.format(inspected.events30d)}</strong>
+                  <strong className="mt-1 block text-ui tabular-nums">
+                    {num.format(inspected.events30d)}
+                  </strong>
                 </div>
                 <div className="rounded-xl border border-line bg-surface-muted/45 p-3">
                   <span className="text-ink-muted">{t('Gần nhất', 'Last active')}</span>
-                  <strong className="mt-1 block text-ui">{formatLastActive(inspected.lastActiveAt, en)}</strong>
+                  <strong className="mt-1 block text-ui">
+                    {formatLastActive(inspected.lastActiveAt, en)}
+                  </strong>
                 </div>
               </div>
 
@@ -553,7 +648,10 @@ export function AccountsTab({
               )}
               {inspectData === 'error' && (
                 <p className="m-0 text-caption text-danger">
-                  {t('Chưa tải được thông tin thanh toán của tài khoản này.', 'Could not load billing details for this user.')}
+                  {t(
+                    'Chưa tải được thông tin thanh toán của tài khoản này.',
+                    'Could not load billing details for this user.'
+                  )}
                 </p>
               )}
               {inspectData && inspectData !== 'loading' && inspectData !== 'error' && (
@@ -576,19 +674,27 @@ export function AccountsTab({
                         <span>
                           {t('Điểm AI hôm nay: ', 'AI credits today: ')}
                           <strong className="text-ink tabular-nums">
-                            {inspectData.usage.credits.dailyUsed} / {inspectData.usage.credits.dailyLimit}
+                            {inspectData.usage.credits.dailyUsed} /{' '}
+                            {inspectData.usage.credits.dailyLimit}
                           </strong>
                           {' · '}
                           {t('Còn lại: ', 'Remaining: ')}
-                          <strong className="text-ink tabular-nums">{inspectData.usage.credits.remaining}</strong>
+                          <strong className="text-ink tabular-nums">
+                            {inspectData.usage.credits.remaining}
+                          </strong>
                           {inspectData.usage.credits.topupRemaining > 0 && (
-                            <> ({t('Ví nạp', 'Top-up')}: {inspectData.usage.credits.topupRemaining})</>
+                            <>
+                              {' '}
+                              ({t('Ví nạp', 'Top-up')}: {inspectData.usage.credits.topupRemaining})
+                            </>
                           )}
                         </span>
                       ) : (
                         <span>
                           {t('Giới hạn AI/ngày: ', 'Daily AI limit: ')}
-                          <strong className="text-ink tabular-nums">{inspectData.entitlement.aiDailyLimit}</strong>
+                          <strong className="text-ink tabular-nums">
+                            {inspectData.entitlement.aiDailyLimit}
+                          </strong>
                         </span>
                       )}
                     </div>
@@ -596,11 +702,17 @@ export function AccountsTab({
 
                   <div>
                     <h4 className="mb-2 mt-0 text-ui font-bold">
-                      {t(`Lịch sử đơn hàng (${inspectData.orders.length})`, `Order history (${inspectData.orders.length})`)}
+                      {t(
+                        `Lịch sử đơn hàng (${inspectData.orders.length})`,
+                        `Order history (${inspectData.orders.length})`
+                      )}
                     </h4>
                     {inspectData.orders.length === 0 ? (
                       <p className="m-0 text-caption text-ink-muted">
-                        {t('Tài khoản này chưa tạo đơn hàng nào.', 'No orders placed by this account.')}
+                        {t(
+                          'Tài khoản này chưa tạo đơn hàng nào.',
+                          'No orders placed by this account.'
+                        )}
                       </p>
                     ) : (
                       <ul className="m-0 grid list-none gap-2 p-0 text-caption">
@@ -610,11 +722,17 @@ export function AccountsTab({
                             className="flex items-center justify-between gap-2 rounded-lg border border-line/70 px-3 py-2"
                           >
                             <div className="min-w-0">
-                              <strong className="block truncate text-ink">{order.planNameVi}</strong>
-                              <span className="text-ink-muted">{formatBillingDate(order.createdAt, en)}</span>
+                              <strong className="block truncate text-ink">
+                                {order.planNameVi}
+                              </strong>
+                              <span className="text-ink-muted">
+                                {formatBillingDate(order.createdAt, en)}
+                              </span>
                             </div>
                             <div className="text-right tabular-nums">
-                              <strong className="block text-ink">{formatVnd(order.amountVnd, en)}</strong>
+                              <strong className="block text-ink">
+                                {formatVnd(order.amountVnd, en)}
+                              </strong>
                               <span className="text-ink-muted">{order.status}</span>
                             </div>
                           </li>

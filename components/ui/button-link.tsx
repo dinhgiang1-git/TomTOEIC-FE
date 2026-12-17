@@ -1,6 +1,13 @@
 import Link from 'next/link';
 import type { ComponentProps } from 'react';
-import { buttonBaseClass, buttonSizes, buttonVariants, cx, type ButtonSize, type ButtonVariant } from '../../lib/ui-variants';
+import {
+  buttonBaseClass,
+  buttonSizes,
+  buttonVariants,
+  cx,
+  type ButtonSize,
+  type ButtonVariant,
+} from '../../lib/ui-variants';
 
 export type ButtonLinkProps = ComponentProps<typeof Link> & {
   variant?: ButtonVariant;

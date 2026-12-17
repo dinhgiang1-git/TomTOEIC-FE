@@ -8,7 +8,10 @@ export function useAttemptDuration(key: string, enabled: boolean) {
   useEffect(() => {
     const clock = createAttemptClock(() => performance.now());
     current.current = clock;
-    const update = () => { if (enabled && !document.hidden) clock.resume(); else clock.pause(); };
+    const update = () => {
+      if (enabled && !document.hidden) clock.resume();
+      else clock.pause();
+    };
     update();
     document.addEventListener('visibilitychange', update);
     return () => {

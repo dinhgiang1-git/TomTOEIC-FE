@@ -18,20 +18,23 @@ export type YouTubeInstance = {
 };
 type PlayerEvent = { target: YouTubeInstance };
 type YouTubeApi = {
-  Player: new (element: HTMLElement, options: {
-    host: string;
-    videoId: string;
-    width: string;
-    height: string;
-    playerVars: Record<string, string | number>;
-    events: {
-      onReady(event: PlayerEvent): void;
-      onError(event: { data: number }): void;
-      onStateChange(event: { data: number }): void;
-      onApiChange?(event: PlayerEvent): void;
-      onAutoplayBlocked(): void;
-    };
-  }) => YouTubeInstance;
+  Player: new (
+    element: HTMLElement,
+    options: {
+      host: string;
+      videoId: string;
+      width: string;
+      height: string;
+      playerVars: Record<string, string | number>;
+      events: {
+        onReady(event: PlayerEvent): void;
+        onError(event: { data: number }): void;
+        onStateChange(event: { data: number }): void;
+        onApiChange?(event: PlayerEvent): void;
+        onAutoplayBlocked(): void;
+      };
+    }
+  ) => YouTubeInstance;
 };
 declare global {
   interface Window {
@@ -58,7 +61,9 @@ export function loadYouTubeApi(): Promise<YouTubeApi> {
     function ready() {
       window.clearTimeout(timer);
       if (window.onYouTubeIframeAPIReady === ready) window.onYouTubeIframeAPIReady = previous;
-      try { previous?.(); } finally {
+      try {
+        previous?.();
+      } finally {
         if (window.YT?.Player) resolve(window.YT);
         else failed();
       }

@@ -14,5 +14,8 @@ export function readingDocuments(paper: number | undefined, first: number, passa
   const marker = paper && boundaries[paper + '/' + first];
   const offset = marker ? passage.indexOf('\n' + marker) : -1;
   const text = offset < 0 ? passage : passage.slice(0, offset) + '\n-----' + passage.slice(offset);
-  return text.split(/\r?\n\s*[-–—_]{4,}\s*\r?\n/).map(doc => doc.trim()).filter(Boolean);
+  return text
+    .split(/\r?\n\s*[-–—_]{4,}\s*\r?\n/)
+    .map(doc => doc.trim())
+    .filter(Boolean);
 }

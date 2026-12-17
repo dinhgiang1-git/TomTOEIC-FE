@@ -50,7 +50,9 @@ export function GiftRedeemPage() {
       const data = await previewGiftPass(code.trim());
       setPreview(data);
     } catch {
-      setError(t('Không kiểm tra được mã quà tặng lúc này.', 'Could not check this gift code right now.'));
+      setError(
+        t('Không kiểm tra được mã quà tặng lúc này.', 'Could not check this gift code right now.')
+      );
     } finally {
       setLoadingPreview(false);
     }
@@ -70,7 +72,11 @@ export function GiftRedeemPage() {
       setRedeemed(res);
       notifyBillingChanged();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('Không thể nhận mã quà tặng này.', 'Could not redeem this gift pass.'));
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : t('Không thể nhận mã quà tặng này.', 'Could not redeem this gift pass.')
+      );
     } finally {
       setRedeeming(false);
     }
@@ -88,7 +94,7 @@ export function GiftRedeemPage() {
         <p className="mb-0 mt-2 text-ui text-ink-muted">
           {t(
             'Nhập mã Vé tặng bạn 7 ngày hoặc mã Suất Nhóm Học Chung để kích hoạt Premium ngay trên tài khoản của bạn.',
-            'Enter a 7-day Friend Gift Pass or Study Squad invite code to activate Premium on your own account.',
+            'Enter a 7-day Friend Gift Pass or Study Squad invite code to activate Premium on your own account.'
           )}
         </p>
       </header>
@@ -105,7 +111,10 @@ export function GiftRedeemPage() {
             type="text"
             value={codeInput}
             onChange={e => setCodeInput(e.target.value)}
-            placeholder={t('Nhập mã quà tặng (VD: GFT-XXXXXX hoặc SQD-XXXXXX)', 'Enter code (e.g. GFT-XXXXXX or SQD-XXXXXX)')}
+            placeholder={t(
+              'Nhập mã quà tặng (VD: GFT-XXXXXX hoặc SQD-XXXXXX)',
+              'Enter code (e.g. GFT-XXXXXX or SQD-XXXXXX)'
+            )}
             className="min-w-48 flex-1 rounded-control border border-edge/40 bg-surface px-3 py-2 font-mono text-ui"
             aria-label={t('Mã quà tặng', 'Gift code')}
           />
@@ -114,7 +123,11 @@ export function GiftRedeemPage() {
           </Button>
         </form>
 
-        {error && <p role="alert" className="m-0 text-ui text-danger">{error}</p>}
+        {error && (
+          <p role="alert" className="m-0 text-ui text-danger">
+            {error}
+          </p>
+        )}
 
         {redeemed ? (
           <div className="grid justify-items-center gap-3 rounded-control border-2 border-success bg-success/10 p-5 text-center">
@@ -125,7 +138,7 @@ export function GiftRedeemPage() {
             <p className="m-0 text-ui">
               {t(
                 `Đã cộng ngay +${redeemed.durationDays} ngày TomTOEIC Premium vào tài khoản của bạn.`,
-                `Added +${redeemed.durationDays} days of TomTOEIC Premium to your account.`,
+                `Added +${redeemed.durationDays} days of TomTOEIC Premium to your account.`
               )}
             </p>
             <Link
@@ -140,39 +153,69 @@ export function GiftRedeemPage() {
         ) : preview && preview.valid ? (
           <div className="grid gap-3 rounded-control border border-line bg-surface-muted/60 p-4">
             <div className="flex items-center gap-2 font-bold">
-              {isSquad ? <Users size={18} aria-hidden="true" /> : <Gift size={18} aria-hidden="true" />}
+              {isSquad ? (
+                <Users size={18} aria-hidden="true" />
+              ) : (
+                <Gift size={18} aria-hidden="true" />
+              )}
               <span>
                 {isSquad
-                  ? t(`Suất Nhóm Học Chung · ${preview.durationDays} ngày Premium`, `Study Squad Seat · ${preview.durationDays} days Premium`)
-                  : t(`Vé tặng bạn · ${preview.durationDays} ngày Premium`, `Friend Gift Pass · ${preview.durationDays} days Premium`)}
+                  ? t(
+                      `Suất Nhóm Học Chung · ${preview.durationDays} ngày Premium`,
+                      `Study Squad Seat · ${preview.durationDays} days Premium`
+                    )
+                  : t(
+                      `Vé tặng bạn · ${preview.durationDays} ngày Premium`,
+                      `Friend Gift Pass · ${preview.durationDays} days Premium`
+                    )}
               </span>
             </div>
             {preview.ownerName && (
               <p className="m-0 text-ui text-ink-muted">
-                {t('Được gửi tặng bởi ', 'Sent by ')}<strong>{preview.ownerName}</strong>
-                {preview.expiresAt ? ` · ${t('Hạn nhận ', 'Valid until ')}${formatBillingDate(preview.expiresAt, en)}` : ''}
+                {t('Được gửi tặng bởi ', 'Sent by ')}
+                <strong>{preview.ownerName}</strong>
+                {preview.expiresAt
+                  ? ` · ${t('Hạn nhận ', 'Valid until ')}${formatBillingDate(preview.expiresAt, en)}`
+                  : ''}
               </p>
             )}
             {preview.status === 'AVAILABLE' ? (
-              <Button variant="primary" disabled={redeeming} busy={redeeming} onClick={() => void handleRedeem()}>
+              <Button
+                variant="primary"
+                disabled={redeeming}
+                busy={redeeming}
+                onClick={() => void handleRedeem()}
+              >
                 <Sparkles size={16} aria-hidden="true" />
                 {redeeming
                   ? t('Đang kích hoạt…', 'Activating…')
                   : user
-                    ? t(`Nhận ngay ${preview.durationDays} ngày Premium`, `Claim ${preview.durationDays} days Premium`)
+                    ? t(
+                        `Nhận ngay ${preview.durationDays} ngày Premium`,
+                        `Claim ${preview.durationDays} days Premium`
+                      )
                     : t('Đăng nhập để nhận quà ngay', 'Sign in to claim gift')}
               </Button>
             ) : (
               <p className="m-0 text-ui font-semibold text-danger">
                 {preview.status === 'REDEEMED'
-                  ? t('Mã quà tặng này đã được sử dụng.', 'This gift code has already been redeemed.')
-                  : t('Mã quà tặng này đã hết hạn hoặc bị thu hồi.', 'This gift code has expired or been revoked.')}
+                  ? t(
+                      'Mã quà tặng này đã được sử dụng.',
+                      'This gift code has already been redeemed.'
+                    )
+                  : t(
+                      'Mã quà tặng này đã hết hạn hoặc bị thu hồi.',
+                      'This gift code has expired or been revoked.'
+                    )}
               </p>
             )}
           </div>
         ) : preview && !preview.valid ? (
           <p className="m-0 text-ui text-danger">
-            {t('Không tìm thấy mã quà tặng này. Hãy kiểm tra lại ký tự.', 'Gift code not found. Please double-check the code.')}
+            {t(
+              'Không tìm thấy mã quà tặng này. Hãy kiểm tra lại ký tự.',
+              'Gift code not found. Please double-check the code.'
+            )}
           </p>
         ) : null}
       </section>

@@ -22,7 +22,7 @@ export function useStableHeight(enabled = true, fill = false) {
       const resized = Math.abs(box.width - width.current) > 1;
       width.current = box.width;
       const height = Math.ceil(box.height);
-      setMinHeight(previous => resized ? height : Math.max(previous ?? 0, height));
+      setMinHeight(previous => (resized ? height : Math.max(previous ?? 0, height)));
     };
     measure();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);

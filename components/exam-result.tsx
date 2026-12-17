@@ -10,7 +10,15 @@ import { RoundCelebration } from './study/round-celebration';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 
-export function ExamResultSummary({ result, en, reviewLink = true }: { result: ExamResult; en: boolean; reviewLink?: boolean }) {
+export function ExamResultSummary({
+  result,
+  en,
+  reviewLink = true,
+}: {
+  result: ExamResult;
+  en: boolean;
+  reviewLink?: boolean;
+}) {
   const t = (vi: string, english: string) => (en ? english : vi);
   const { user } = useProgress();
   const [exporting, setExporting] = useState(false);
@@ -23,7 +31,9 @@ export function ExamResultSummary({ result, en, reviewLink = true }: { result: E
       try {
         const growth = await loadGrowthSummary();
         referralCode = growth.referralCode;
-      } catch { /* non-blocking */ }
+      } catch {
+        /* non-blocking */
+      }
     }
     downloadScoreCardPng({
       learnerName: user?.displayName || t('Học viên TomTOEIC', 'TomTOEIC Learner'),
@@ -56,7 +66,10 @@ export function ExamResultSummary({ result, en, reviewLink = true }: { result: E
           completed={!result.timedOut}
           pointsEarned={result.pointsAwarded}
           title={t('Đã hoàn thành bài thi thử', 'Practice test finished')}
-          description={t('Xem lại lời giải để chốt những câu còn khó nhé.', 'Review explanations to learn from the tricky questions.')}
+          description={t(
+            'Xem lại lời giải để chốt những câu còn khó nhé.',
+            'Review explanations to learn from the tricky questions.'
+          )}
           actions={
             <Link
               href={'/thi-thu/xem-lai/?attempt=' + encodeURIComponent(result.attemptId)}
@@ -70,9 +83,16 @@ export function ExamResultSummary({ result, en, reviewLink = true }: { result: E
       <Card padding="lg" className="grid gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="m-0 text-ui text-link">{t('Ước lượng tham khảo', 'Reference estimate')}</p>
-          <Button size="xs" variant="secondary" disabled={exporting} onClick={() => void handleDownloadCard()}>
+          <Button
+            size="xs"
+            variant="secondary"
+            disabled={exporting}
+            onClick={() => void handleDownloadCard()}
+          >
             <Download size={14} aria-hidden="true" />
-            {exporting ? t('Đang xuất ảnh…', 'Exporting…') : t('Tải thẻ điểm PNG', 'Download score card')}
+            {exporting
+              ? t('Đang xuất ảnh…', 'Exporting…')
+              : t('Tải thẻ điểm PNG', 'Download score card')}
           </Button>
         </div>
         <h2 className="m-0 text-section font-bold">{result.testTitle}</h2>
@@ -84,7 +104,9 @@ export function ExamResultSummary({ result, en, reviewLink = true }: { result: E
           ].map(([label, score]) => (
             <div key={String(label)}>
               <p className="m-0 text-caption text-ink-muted">{label}</p>
-              <strong className="text-page tabular-nums">{examEstimatedScore(score as number | null)}</strong>
+              <strong className="text-page tabular-nums">
+                {examEstimatedScore(score as number | null)}
+              </strong>
             </div>
           ))}
         </div>
@@ -94,17 +116,23 @@ export function ExamResultSummary({ result, en, reviewLink = true }: { result: E
         <p className="m-0 text-ui text-ink-muted">
           {t(
             'Đây là ước lượng từ tỷ lệ làm đúng, không phải bảng quy đổi ETS hoặc điểm dự đoán đã hiệu chỉnh. Kỹ năng không có trong đề và điểm tổng không đủ hai kỹ năng được để trống.',
-            'This is an accuracy-based estimate, not an ETS conversion or calibrated prediction. Absent sections and totals without both sections are left blank.',
+            'This is an accuracy-based estimate, not an ETS conversion or calibrated prediction. Absent sections and totals without both sections are left blank.'
           )}
         </p>
         {result.timedOut && (
           <p className="m-0 text-ui text-ink-muted">
-            {t('Bài đã hết giờ; chỉ các đáp án lưu trước hạn được chấm.', 'Time expired; only answers saved before the deadline were graded.')}
+            {t(
+              'Bài đã hết giờ; chỉ các đáp án lưu trước hạn được chấm.',
+              'Time expired; only answers saved before the deadline were graded.'
+            )}
           </p>
         )}
         {result.pointsAwarded > 0 && (
           <p className="m-0 text-caption text-link">
-            {t(`Máy chủ đã ghi nhận ${result.pointsAwarded} điểm cho lượt này.`, `The server recorded ${result.pointsAwarded} point(s) for this attempt.`)}
+            {t(
+              `Máy chủ đã ghi nhận ${result.pointsAwarded} điểm cho lượt này.`,
+              `The server recorded ${result.pointsAwarded} point(s) for this attempt.`
+            )}
           </p>
         )}
         <div className="grid gap-2 border-t border-line pt-3">

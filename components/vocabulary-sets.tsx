@@ -128,9 +128,11 @@ export function VocabularySetsView() {
       setError(label('Hãy nhập ít nhất một từ vựng.', 'Enter at least one word.'));
       return;
     }
-    const updated = sets.map(item => item.id === activeSet.id
-      ? { ...item, description: description.trim(), words: [...item.words, ...words] }
-      : item);
+    const updated = sets.map(item =>
+      item.id === activeSet.id
+        ? { ...item, description: description.trim(), words: [...item.words, ...words] }
+        : item
+    );
     setSets(updated);
     writeSets(updated);
     setImportOpen(false);
@@ -151,7 +153,11 @@ export function VocabularySetsView() {
   }
 
   return (
-    <PageContainer as="section" data-page="catalog" className="@container grow py-[clamp(0.8rem,3vw,2.25rem)]">
+    <PageContainer
+      as="section"
+      data-page="catalog"
+      className="@container grow py-[clamp(0.8rem,3vw,2.25rem)]"
+    >
       {activeSet ? (
         <div className="grid gap-4">
           <div>
@@ -161,16 +167,46 @@ export function VocabularySetsView() {
             </Button>
           </div>
           <header className="mb-1">
-            <h1 className="flex items-center gap-2.5 m-0 text-[clamp(1.6rem,3vw,2.2rem)] font-bold leading-tight"><NotebookIcon /><span className="min-w-0 [overflow-wrap:anywhere]">{activeSet.title}</span></h1>
-            {activeSet.description && <p className="m-0 mt-1 text-sm text-ink-muted">{activeSet.description}</p>}
+            <h1 className="flex items-center gap-2.5 m-0 text-[clamp(1.6rem,3vw,2.2rem)] font-bold leading-tight">
+              <NotebookIcon />
+              <span className="min-w-0 [overflow-wrap:anywhere]">{activeSet.title}</span>
+            </h1>
+            {activeSet.description && (
+              <p className="m-0 mt-1 text-sm text-ink-muted">{activeSet.description}</p>
+            )}
           </header>
-          <div><Button variant="dark" size="sm" onClick={openImport}><Plus size={16} aria-hidden="true" />{label('Nhập từ vựng', 'Import words')}</Button></div>
-          {activeSet.words.length ? <VocabularyPractice key={activeSet.words.length} words={activeSet.words} /> : <Card padding="lg" className="grid justify-items-start gap-3"><h2 className="text-lg font-bold">{label('Bộ từ chưa có từ vựng', 'This set has no words yet')}</h2><p className="m-0 text-sm text-ink-muted">{label('Nhập từ tài liệu của bạn để bắt đầu học.', 'Import words from your documents to start learning.')}</p><Button size="sm" onClick={openImport}>{label('Nhập từ đầu tiên', 'Import your first words')}</Button></Card>}
+          <div>
+            <Button variant="dark" size="sm" onClick={openImport}>
+              <Plus size={16} aria-hidden="true" />
+              {label('Nhập từ vựng', 'Import words')}
+            </Button>
+          </div>
+          {activeSet.words.length ? (
+            <VocabularyPractice key={activeSet.words.length} words={activeSet.words} />
+          ) : (
+            <Card padding="lg" className="grid justify-items-start gap-3">
+              <h2 className="text-lg font-bold">
+                {label('Bộ từ chưa có từ vựng', 'This set has no words yet')}
+              </h2>
+              <p className="m-0 text-sm text-ink-muted">
+                {label(
+                  'Nhập từ tài liệu của bạn để bắt đầu học.',
+                  'Import words from your documents to start learning.'
+                )}
+              </p>
+              <Button size="sm" onClick={openImport}>
+                {label('Nhập từ đầu tiên', 'Import your first words')}
+              </Button>
+            </Card>
+          )}
         </div>
       ) : (
         <>
           <header className="mb-6">
-            <Link className="mb-3 inline-flex items-center gap-1 text-sm text-link underline underline-offset-4" href="/">
+            <Link
+              className="mb-3 inline-flex items-center gap-1 text-sm text-link underline underline-offset-4"
+              href="/"
+            >
               <ChevronLeft size={16} aria-hidden="true" />
               {label('Trang chủ', 'Home')}
             </Link>
@@ -183,7 +219,7 @@ export function VocabularySetsView() {
                 <p className="mb-0 mt-2 text-sm text-ink-muted">
                   {label(
                     'Tự tạo bộ từ vựng tiếng Anh để học chủ động — nhập từ tài liệu của bạn.',
-                    'Create your own English vocabulary sets for active study — import from your documents.',
+                    'Create your own English vocabulary sets for active study — import from your documents.'
                   )}
                 </p>
               </div>
@@ -204,7 +240,7 @@ export function VocabularySetsView() {
                 <p className="m-0 text-sm text-ink-muted">
                   {label(
                     'Tạo bộ đầu tiên để nhập từ vựng từ tài liệu của bạn.',
-                    'Create your first set to import vocabulary from your documents.',
+                    'Create your first set to import vocabulary from your documents.'
                   )}
                 </p>
                 <Button variant="dark" size="sm" onClick={openCreateModal} className="mt-1">
@@ -220,7 +256,9 @@ export function VocabularySetsView() {
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h2 className="m-0 text-[1.1rem] font-bold leading-snug">{item.title}</h2>
-                      {item.description && <p className="m-0 mt-1 text-sm text-ink-muted">{item.description}</p>}
+                      {item.description && (
+                        <p className="m-0 mt-1 text-sm text-ink-muted">{item.description}</p>
+                      )}
                     </div>
                     <Button
                       variant="ghost"
@@ -247,37 +285,87 @@ export function VocabularySetsView() {
         </>
       )}
 
-      <Dialog open={modalOpen} onClose={() => setModalOpen(false)} size="compact" tone="surface" ariaLabelledBy="create-vocab-set-title" className="p-6">
+      <Dialog
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        size="compact"
+        tone="surface"
+        ariaLabelledBy="create-vocab-set-title"
+        className="p-6"
+      >
         <form className="grid gap-4" onSubmit={createSet}>
-          <h2 id="create-vocab-set-title" className="m-0 text-lg font-bold">{label('Tạo bộ từ vựng mới', 'Create a new vocabulary set')}</h2>
-          <input aria-label={label('Tên bộ từ', 'Set title')} required maxLength={80} autoFocus value={title} onChange={event => { setTitle(event.target.value); setError(''); }} placeholder={label('Tên bộ vd: TOEIC Part 5 - Unit 3', 'Set name, e.g. TOEIC Part 5 - Unit 3')} className={`${fieldControlClass} min-h-12 bg-surface-muted`} />
-          {error && <p className="m-0 text-sm text-danger" role="alert">{error}</p>}
-          <div className="flex justify-end gap-2"><Button size="sm" onClick={() => setModalOpen(false)}>{label('Huỷ', 'Cancel')}</Button><Button type="submit" variant="dark" size="sm" disabled={!title.trim()}>{label('Tạo', 'Create')}</Button></div>
+          <h2 id="create-vocab-set-title" className="m-0 text-lg font-bold">
+            {label('Tạo bộ từ vựng mới', 'Create a new vocabulary set')}
+          </h2>
+          <input
+            aria-label={label('Tên bộ từ', 'Set title')}
+            required
+            maxLength={80}
+            autoFocus
+            value={title}
+            onChange={event => {
+              setTitle(event.target.value);
+              setError('');
+            }}
+            placeholder={label(
+              'Tên bộ vd: TOEIC Part 5 - Unit 3',
+              'Set name, e.g. TOEIC Part 5 - Unit 3'
+            )}
+            className={`${fieldControlClass} min-h-12 bg-surface-muted`}
+          />
+          {error && (
+            <p className="m-0 text-sm text-danger" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="flex justify-end gap-2">
+            <Button size="sm" onClick={() => setModalOpen(false)}>
+              {label('Huỷ', 'Cancel')}
+            </Button>
+            <Button type="submit" variant="dark" size="sm" disabled={!title.trim()}>
+              {label('Tạo', 'Create')}
+            </Button>
+          </div>
         </form>
       </Dialog>
-      <Dialog open={importOpen} onClose={() => setImportOpen(false)} size="settings" tone="surface" closeLabel={label('Đóng', 'Close')} ariaLabelledBy="import-vocab-set-title" className="px-6 py-5">
+      <Dialog
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        size="settings"
+        tone="surface"
+        closeLabel={label('Đóng', 'Close')}
+        ariaLabelledBy="import-vocab-set-title"
+        className="px-6 py-5"
+      >
         <form className="grid gap-3.5" onSubmit={importWords}>
-          <h2 id="import-vocab-set-title" className="m-0 pr-8 text-lg font-bold">{label('Nhập từ vựng', 'Import words')}</h2>
+          <h2 id="import-vocab-set-title" className="m-0 pr-8 text-lg font-bold">
+            {label('Nhập từ vựng', 'Import words')}
+          </h2>
           <Field label={label('Mô tả ngắn (tùy chọn)', 'Short description (optional)')}>
             <input
               maxLength={140}
               value={description}
               onChange={event => setDescription(event.target.value)}
-              placeholder={label('Ví dụ: Trích từ tài liệu đọc hiểu tuần 1', 'e.g. Imported from week 1 reading')}
+              placeholder={label(
+                'Ví dụ: Trích từ tài liệu đọc hiểu tuần 1',
+                'e.g. Imported from week 1 reading'
+              )}
               className={fieldControlClass}
             />
           </Field>
           <Field
             label={label(
               'Danh sách từ (mỗi dòng: từ - nghĩa - câu ví dụ tùy chọn)',
-              'Word list (each line: word - meaning - optional example)',
+              'Word list (each line: word - meaning - optional example)'
             )}
           >
             <textarea
               rows={5}
               value={rawWords}
               onChange={event => setRawWords(event.target.value)}
-              placeholder={'agenda - chương trình nghị sự - Please check the agenda.\ncolleague - đồng nghiệp'}
+              placeholder={
+                'agenda - chương trình nghị sự - Please check the agenda.\ncolleague - đồng nghiệp'
+              }
               className={fieldControlClass}
             />
           </Field>

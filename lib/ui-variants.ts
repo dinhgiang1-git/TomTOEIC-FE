@@ -19,13 +19,20 @@ export const buttonVariants: Record<ButtonVariant, string> = {
 };
 
 export const buttonSizes: Record<ButtonSize, string> = {
- xs:'ctrl-size-xs', sm:'ctrl-size-sm', md:'ctrl-size-md', lg:'ctrl-size-lg',
+  xs: 'ctrl-size-xs',
+  sm: 'ctrl-size-sm',
+  md: 'ctrl-size-md',
+  lg: 'ctrl-size-lg',
 };
 
 export type CardTone = 'surface' | 'muted' | 'tint';
 export type CardPadding = 'none' | 'sm' | 'md' | 'lg' | 'xl';
 export type CardElevation = 'flat' | 'default' | 'signature';
-export const cardElevations:Record<CardElevation,string>={flat:'ui-card-flat',default:'ui-card-default',signature:'ui-card-signature'};
+export const cardElevations: Record<CardElevation, string> = {
+  flat: 'ui-card-flat',
+  default: 'ui-card-default',
+  signature: 'ui-card-signature',
+};
 
 export const cardTones: Record<CardTone, string> = {
   surface: 'bg-surface text-ink',

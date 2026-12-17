@@ -106,8 +106,8 @@ export function SelectionLookupPopover({
         setLookupError(
           t(
             'Bôi đen ít nhất 2 ký tự để tra Việt → Anh.',
-            'Select at least 2 characters for Vietnamese lookup.',
-          ),
+            'Select at least 2 characters for Vietnamese lookup.'
+          )
         );
         return;
       }
@@ -124,7 +124,10 @@ export function SelectionLookupPopover({
           recordDictionaryLookup(owner);
           try {
             const previous = JSON.parse(localStorage.getItem(recentDictionaryKey(owner)) ?? '[]');
-            localStorage.setItem(recentDictionaryKey(owner), JSON.stringify(addRecent(previous, trimmed)));
+            localStorage.setItem(
+              recentDictionaryKey(owner),
+              JSON.stringify(addRecent(previous, trimmed))
+            );
           } catch {}
         }
       } catch {
@@ -137,7 +140,7 @@ export function SelectionLookupPopover({
         }
       }
     },
-    [abortPending, owner, user, en],
+    [abortPending, owner, user, en]
   );
 
   const runTranslate = useCallback(
@@ -161,7 +164,7 @@ export function SelectionLookupPopover({
           dir,
           source.context || undefined,
           Boolean(user),
-          controller.signal,
+          controller.signal
         );
         if (controller.signal.aborted || token !== generationRef.current) return;
         setTranslation(value);
@@ -172,7 +175,11 @@ export function SelectionLookupPopover({
         ) {
           try {
             const dict = await lookupDictionary(trimmed, dir, Boolean(user), controller.signal);
-            if (!controller.signal.aborted && token === generationRef.current && dict.matches.length > 0) {
+            if (
+              !controller.signal.aborted &&
+              token === generationRef.current &&
+              dict.matches.length > 0
+            ) {
               setFallbackLookup(dict);
             }
           } catch {}
@@ -181,8 +188,14 @@ export function SelectionLookupPopover({
         if (!controller.signal.aborted && token === generationRef.current) {
           setTranslateError(
             cause instanceof ApiError && cause.status === 429
-              ? t('Đã chạm hạn mức dịch. Hãy thử lại sau.', 'Translation limit reached. Please retry later.')
-              : t('Chưa dịch được. Hãy thử lại sau.', 'Translation unavailable. Please retry later.'),
+              ? t(
+                  'Đã chạm hạn mức dịch. Hãy thử lại sau.',
+                  'Translation limit reached. Please retry later.'
+                )
+              : t(
+                  'Chưa dịch được. Hãy thử lại sau.',
+                  'Translation unavailable. Please retry later.'
+                )
           );
         }
       } finally {
@@ -191,7 +204,7 @@ export function SelectionLookupPopover({
         }
       }
     },
-    [abortPending, user, en],
+    [abortPending, user, en]
   );
 
   const openLookup = useCallback(
@@ -202,7 +215,7 @@ export function SelectionLookupPopover({
       onLookup?.(target);
       void runLookup(target.term, dir);
     },
-    [onLookup, runLookup],
+    [onLookup, runLookup]
   );
 
   const openTranslate = useCallback(
@@ -213,7 +226,7 @@ export function SelectionLookupPopover({
       onTranslate?.(target);
       void runTranslate(target, dir);
     },
-    [onTranslate, runTranslate],
+    [onTranslate, runTranslate]
   );
 
   useEffect(() => {
@@ -235,7 +248,10 @@ export function SelectionLookupPopover({
           dismiss();
           return;
         }
-        const s = extractSelectionContext(window.getSelection(), document.getElementById('noi-dung'));
+        const s = extractSelectionContext(
+          window.getSelection(),
+          document.getElementById('noi-dung')
+        );
         if (!s) {
           if (!panelRef.current) setSelection(null);
           return;
@@ -303,16 +319,25 @@ export function SelectionLookupPopover({
   const isExpanded = panel !== null;
 
   const viewport = { width: window.innerWidth, height: window.innerHeight };
-  const collapsedPoint = clampDictionaryPosition(selection.rect, viewport, 260, isCoarse ? 56 : 48, isCoarse);
+  const collapsedPoint = clampDictionaryPosition(
+    selection.rect,
+    viewport,
+    260,
+    isCoarse ? 56 : 48,
+    isCoarse
+  );
   const expandedWidth = Math.min(368, Math.max(0, viewport.width - 16));
   const expandedHeight = Math.min(360, Math.max(200, viewport.height - 24));
   const expandedLeft = Math.max(
     8,
-    Math.min((selection.rect.left + selection.rect.right - expandedWidth) / 2, viewport.width - expandedWidth - 8),
+    Math.min(
+      (selection.rect.left + selection.rect.right - expandedWidth) / 2,
+      viewport.width - expandedWidth - 8
+    )
   );
   const expandedTop = Math.max(
     8,
-    Math.min(collapsedPoint.top, viewport.height - expandedHeight - 8),
+    Math.min(collapsedPoint.top, viewport.height - expandedHeight - 8)
   );
 
   const style = isExpanded
@@ -321,7 +346,8 @@ export function SelectionLookupPopover({
 
   function flipDirection() {
     if (!selection) return;
-    const nextDir: 'en_to_vi' | 'vi_to_en' = activeDirection === 'en_to_vi' ? 'vi_to_en' : 'en_to_vi';
+    const nextDir: 'en_to_vi' | 'vi_to_en' =
+      activeDirection === 'en_to_vi' ? 'vi_to_en' : 'en_to_vi';
     setDirection(nextDir);
     if (panel === 'translate') {
       void runTranslate(selection, nextDir);
@@ -383,11 +409,7 @@ export function SelectionLookupPopover({
             >
               <ArrowLeftRight size={13} aria-hidden="true" />
             </button>
-            <button
-              type="button"
-              onClick={dismiss}
-              aria-label={t('Đóng', 'Close')}
-            >
+            <button type="button" onClick={dismiss} aria-label={t('Đóng', 'Close')}>
               <X size={14} aria-hidden="true" />
             </button>
           </div>
@@ -401,9 +423,7 @@ export function SelectionLookupPopover({
               <p className="dictionary-inline-source" lang={isViSource ? 'vi' : 'en'}>
                 {selection.term}
               </p>
-              {translating && (
-                <p className="dictionary-note">{t('Đang dịch…', 'Translating…')}</p>
-              )}
+              {translating && <p className="dictionary-note">{t('Đang dịch…', 'Translating…')}</p>}
               {translateError && (
                 <div className="dictionary-inline-error" role="alert">
                   <p>{translateError}</p>
@@ -415,10 +435,7 @@ export function SelectionLookupPopover({
               {translation && translation.source !== 'unavailable' && (
                 <>
                   <div className="dictionary-inline-result-row">
-                    <p
-                      className="dictionary-inline-result"
-                      lang={isViSource ? 'en' : 'vi'}
-                    >
+                    <p className="dictionary-inline-result" lang={isViSource ? 'en' : 'vi'}>
                       {translation.translation}
                     </p>
                     {isViSource && translation.translation && (
@@ -457,7 +474,7 @@ export function SelectionLookupPopover({
                     <p className="dictionary-note">
                       {t(
                         'Chưa có bản dịch câu cho đoạn này.',
-                        'No sentence translation is available for this selection.',
+                        'No sentence translation is available for this selection.'
                       )}{' '}
                       {translation.reason === 'quota'
                         ? t('Đã chạm hạn mức dịch.', 'Translation limit reached.')
@@ -468,26 +485,30 @@ export function SelectionLookupPopover({
                   )}
                 </>
               )}
-              {translation && translation.keywords.length > 0 && !fallbackLookup?.matches.length && (
-                <div className="dictionary-keywords">
-                  {translation.keywords.map((k, i) => (
-                    <DictionaryKeyword
-                      en={en}
-                      key={owner + ':inline:' + i + ':' + k.term + ':' + (k.wordId ?? 'dict')}
-                      keyword={k}
-                      onLookup={() => {
-                        setPanel('lookup');
-                        setDirection('en_to_vi');
-                        void runLookup(k.term, 'en_to_vi');
-                      }}
-                    />
-                  ))}
-                </div>
-              )}
+              {translation &&
+                translation.keywords.length > 0 &&
+                !fallbackLookup?.matches.length && (
+                  <div className="dictionary-keywords">
+                    {translation.keywords.map((k, i) => (
+                      <DictionaryKeyword
+                        en={en}
+                        key={owner + ':inline:' + i + ':' + k.term + ':' + (k.wordId ?? 'dict')}
+                        keyword={k}
+                        onLookup={() => {
+                          setPanel('lookup');
+                          setDirection('en_to_vi');
+                          void runLookup(k.term, 'en_to_vi');
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
             </div>
           ) : (
             <div className="dictionary-inline-lookup" role="status">
-              {lookupLoading && <p className="dictionary-note">{t('Đang tra từ…', 'Looking up…')}</p>}
+              {lookupLoading && (
+                <p className="dictionary-note">{t('Đang tra từ…', 'Looking up…')}</p>
+              )}
               {lookupError && (
                 <div className="dictionary-inline-error" role="alert">
                   <p>{lookupError}</p>
@@ -521,7 +542,7 @@ export function SelectionLookupPopover({
                   <p className="dictionary-note">
                     {t(
                       'Chưa có mục từ khớp trực tiếp trong từ điển.',
-                      'No direct dictionary entry matched.',
+                      'No direct dictionary entry matched.'
                     )}
                   </p>
                   <Button

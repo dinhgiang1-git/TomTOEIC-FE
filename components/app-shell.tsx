@@ -25,6 +25,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '../lib/ui-variants';
 import { usePointsRank } from './use-points-rank';
+import { useEntitlement } from './use-entitlement';
 import { AccountMenu } from './account-menu';
 import { BrandLink } from './brand-link';
 import { useAuthModal } from './auth-modal';
@@ -55,6 +56,7 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
   const currentHref = pathname.endsWith('/') ? pathname : `${pathname}/`;
   const { user, storageError } = useProgress();
   const rank = usePointsRank(user?.id);
+  const entitlement = useEntitlement(user?.role === 'USER' ? user.id : null);
   const showLogin = useAuthModal();
   const showSettings = useSettingsModal();
   const { t, ui, preferences } = usePreferences();
@@ -100,8 +102,13 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
   function isActive(href: string) {
     if (href === '/') return pathname === '/';
     if (href === '/so-tay-tu-vung/') return currentHref === '/so-tay-tu-vung/';
-    if (href === '/so-tay-tu-vung/bo-tu/') return currentHref === '/so-tay-tu-vung/bo-tu/' || pathname.startsWith('/tu-vung');
-    return pathname.startsWith(href) || pathname === href.slice(0, -1) || (href === '/lo-trinh/' && pathname.startsWith('/bai-hoc/'));
+    if (href === '/so-tay-tu-vung/bo-tu/')
+      return currentHref === '/so-tay-tu-vung/bo-tu/' || pathname.startsWith('/tu-vung');
+    return (
+      pathname.startsWith(href) ||
+      pathname === href.slice(0, -1) ||
+      (href === '/lo-trinh/' && pathname.startsWith('/bai-hoc/'))
+    );
   }
 
   const subNavLinkClass =
@@ -138,7 +145,9 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
                 className={cx(
                   navLinkClass,
                   'w-full justify-between text-left font-inherit transition-[background-color,border-color,color,box-shadow] duration-240 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-                  (pathname.startsWith('/so-tay-tu-vung') || pathname.startsWith('/tu-vung')) && !notebookOpen && 'border-edge bg-action font-bold text-action-ink shadow-card',
+                  (pathname.startsWith('/so-tay-tu-vung') || pathname.startsWith('/tu-vung')) &&
+                    !notebookOpen &&
+                    'border-edge bg-action font-bold text-action-ink shadow-card'
                 )}
               >
                 <span className="flex min-w-0 items-center gap-2.5">
@@ -150,7 +159,7 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
                   aria-hidden="true"
                   className={cx(
                     'flex-none transition-transform duration-280 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-                    notebookOpen && 'rotate-180',
+                    notebookOpen && 'rotate-180'
                   )}
                 />
               </button>
@@ -159,14 +168,16 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
                 aria-hidden={!notebookOpen}
                 className={cx(
                   'grid transition-[grid-template-rows,opacity,margin-top] duration-280 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-                  notebookOpen ? 'mt-1 grid-rows-[1fr] opacity-100' : 'mt-0 grid-rows-[0fr] opacity-0 pointer-events-none',
+                  notebookOpen
+                    ? 'mt-1 grid-rows-[1fr] opacity-100'
+                    : 'mt-0 grid-rows-[0fr] opacity-0 pointer-events-none'
                 )}
               >
                 <div className="overflow-hidden">
                   <div
                     className={cx(
                       'ml-3 grid gap-0.5 border-l border-line pl-2 pb-0.5 transition-transform duration-280 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-                      notebookOpen ? 'translate-y-0' : '-translate-y-1.5',
+                      notebookOpen ? 'translate-y-0' : '-translate-y-1.5'
                     )}
                   >
                     <Link
@@ -189,9 +200,17 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
                       <TomNotebookIcon size={15.5} aria-hidden="true" className="flex-none" />
                       <span>{t.personalNotebook}</span>
                     </Link>
-                    <Link href="/so-tay-tu-vung/bang-phat-am/" tabIndex={notebookOpen ? undefined : -1} className={subNavLinkClass} aria-current={isActive('/so-tay-tu-vung/bang-phat-am/') ? 'page' : undefined} onClick={closeMenu}>
+                    <Link
+                      href="/so-tay-tu-vung/bang-phat-am/"
+                      tabIndex={notebookOpen ? undefined : -1}
+                      className={subNavLinkClass}
+                      aria-current={isActive('/so-tay-tu-vung/bang-phat-am/') ? 'page' : undefined}
+                      onClick={closeMenu}
+                    >
                       <TomPhoneticsIcon size={15.5} aria-hidden="true" className="flex-none" />
-                      <span>{preferences.language === 'en' ? 'Pronunciation chart' : 'Bảng phát âm'}</span>
+                      <span>
+                        {preferences.language === 'en' ? 'Pronunciation chart' : 'Bảng phát âm'}
+                      </span>
                     </Link>
                   </div>
                 </div>
@@ -201,21 +220,34 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
             <Link
               key={href}
               href={href}
-              className={href === '/nang-cap/' ? 'tom-nav-item shell-nav-item nav-upgrade flex min-h-[var(--nav-h)] items-center gap-2.5 rounded-control border-2 px-2.5 py-1 text-ui leading-[1.35] no-underline' : navLinkClass}
-              aria-current={isActive(href) ? (pathname.startsWith('/bai-hoc/') ? 'location' : 'page') : undefined}
+              className={
+                href === '/nang-cap/'
+                  ? 'tom-nav-item shell-nav-item nav-upgrade flex min-h-[var(--nav-h)] items-center gap-2.5 rounded-control border-2 px-2.5 py-1 text-ui leading-[1.35] no-underline'
+                  : navLinkClass
+              }
+              aria-current={
+                isActive(href)
+                  ? pathname.startsWith('/bai-hoc/')
+                    ? 'location'
+                    : 'page'
+                  : undefined
+              }
               onClick={closeMenu}
             >
               <Icon size={18} aria-hidden="true" className="flex-none" />
-              <span className={href === '/nang-cap/' ? 'nav-upgrade-label' : undefined}>{navLabels[href] ?? label}</span>
+              <span className={href === '/nang-cap/' ? 'nav-upgrade-label' : undefined}>
+                {navLabels[href] ?? label}
+              </span>
             </Link>
-          ),
+          )
         )}
         {user ? (
-          <AccountMenu user={user} rank={rank} onNavigate={closeMenu} />
+          <AccountMenu user={user} rank={rank} entitlement={entitlement} onNavigate={closeMenu} />
         ) : (
           <Button
             variant="dark"
-            size="lg" className="w-full flex-none"
+            size="lg"
+            className="w-full flex-none"
             onClick={() => {
               closeMenu?.();
               showLogin();
@@ -267,7 +299,11 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
           <div className="flex min-h-full flex-col">
             <header className="flex items-center justify-between gap-2 border-b-2 border-edge p-3">
               <strong id="drawer-title">{ui('navMenu')}</strong>
-              <IconButton variant="secondary" aria-label={ui('closeNav')} onClick={() => drawer.current?.close()}>
+              <IconButton
+                variant="secondary"
+                aria-label={ui('closeNav')}
+                onClick={() => drawer.current?.close()}
+              >
                 <X size={18} aria-hidden="true" />
               </IconButton>
             </header>
@@ -280,19 +316,44 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
           onVolumeChangeCapture={event => {
             const player = event.target;
             if (player instanceof HTMLAudioElement && player.controls) {
-              player.dataset.volume = player.muted || player.volume === 0 ? 'muted' : player.volume < 0.5 ? 'low' : 'full';
+              player.dataset.volume =
+                player.muted || player.volume === 0
+                  ? 'muted'
+                  : player.volume < 0.5
+                    ? 'low'
+                    : 'full';
             }
           }}
           tabIndex={-1}
           className="main-surface bg-notebook-dots flex min-w-0 flex-1 flex-col p-[var(--app-main-inset)]"
         >
           {storageError && (
-            <p className="mb-4 rounded-control border border-danger bg-danger/10 px-[0.85rem] py-[0.7rem] text-danger" role="status">
+            <p
+              className="mb-4 rounded-control border border-danger bg-danger/10 px-[0.85rem] py-[0.7rem] text-danger"
+              role="status"
+            >
               {ui('localProgressError')}
             </p>
           )}
-          <PremiumPromptProvider en={preferences.language === 'en'}>{children}</PremiumPromptProvider>
-          {(pathname === '/' || pathname.startsWith('/tai-khoan') || pathname.startsWith('/so-tay-tu-vung') || pathname.startsWith('/ngu-phap') || pathname.startsWith('/luyen-nghe') || pathname.startsWith('/lo-trinh') || pathname.startsWith('/kiem-tra-dau-vao') || pathname.startsWith('/thi-thu') || pathname.startsWith('/luyen-viet') || pathname.startsWith('/luyen-noi') || pathname.startsWith('/tomwork') || pathname.startsWith('/bang-xep-hang') || pathname.startsWith('/nang-cap') || pathname === '/tu-vung' || pathname.startsWith('/tu-vung/')) && footer}
+          <PremiumPromptProvider en={preferences.language === 'en'}>
+            {children}
+          </PremiumPromptProvider>
+          {(pathname === '/' ||
+            pathname.startsWith('/tai-khoan') ||
+            pathname.startsWith('/so-tay-tu-vung') ||
+            pathname.startsWith('/ngu-phap') ||
+            pathname.startsWith('/luyen-nghe') ||
+            pathname.startsWith('/lo-trinh') ||
+            pathname.startsWith('/kiem-tra-dau-vao') ||
+            pathname.startsWith('/thi-thu') ||
+            pathname.startsWith('/luyen-viet') ||
+            pathname.startsWith('/luyen-noi') ||
+            pathname.startsWith('/tomwork') ||
+            pathname.startsWith('/bang-xep-hang') ||
+            pathname.startsWith('/nang-cap') ||
+            pathname === '/tu-vung' ||
+            pathname.startsWith('/tu-vung/')) &&
+            footer}
         </main>
       </div>
       <FloatingUtilityDock key={user?.id ?? 'guest'} userId={user?.id} />

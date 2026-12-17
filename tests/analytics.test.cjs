@@ -15,6 +15,7 @@ function load(file, fetch = () => { throw new Error('unexpected request'); }) {
     exports, AbortSignal,
     require: name => {
       if (name === './auth') return { auth: { fetch }, apiUrl: 'https://api.example.test' };
+      if (name === './http-client') return load('http-client.ts', fetch);
       if (name === './vocabulary-progress-events') return { notifyVocabularyProgressChanged() {} }; if (name === './review-events') return { notifyReviewsChanged() {} };
       if (name === './vocabulary-api') return { ApiError: class extends Error {} };
       throw new Error(`Unexpected dependency ${name}`);

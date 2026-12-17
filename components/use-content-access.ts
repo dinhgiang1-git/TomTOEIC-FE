@@ -1,8 +1,8 @@
 'use client';
 
-import {useEffect, useState} from 'react';
-import {auth} from '../lib/auth';
-import {subscribeBillingChanged, type DailyPassStatus} from '../lib/billing-api';
+import { useEffect, useState } from 'react';
+import { auth } from '../lib/auth';
+import { subscribeBillingChanged, type DailyPassStatus } from '../lib/billing-api';
 
 export type ContentAccessRule = {
   id: string;
@@ -12,7 +12,7 @@ export type ContentAccessRule = {
   freeAlternative?: string;
 };
 
-type Snapshot = {owner: string; items: ContentAccessRule[]; passes?: DailyPassStatus};
+type Snapshot = { owner: string; items: ContentAccessRule[]; passes?: DailyPassStatus };
 
 export function useContentAccess(userId?: string) {
   const owner = userId ?? '';
@@ -23,11 +23,17 @@ export function useContentAccess(userId?: string) {
     const controller = new AbortController();
     const load = async () => {
       try {
-        const response = await auth.learning('/api/billing/access', {signal: controller.signal});
+        const response = await auth.learning('/api/billing/access', { signal: controller.signal });
         if (!response.ok) return;
-        const result = await response.json() as {items: ContentAccessRule[]; passes?: DailyPassStatus};
-        if (!controller.signal.aborted) setData({owner, items: result.items, passes: result.passes});
-      } catch { /* The server checks each detail request independently. */ }
+        const result = (await response.json()) as {
+          items: ContentAccessRule[];
+          passes?: DailyPassStatus;
+        };
+        if (!controller.signal.aborted)
+          setData({ owner, items: result.items, passes: result.passes });
+      } catch {
+        /* The server checks each detail request independently. */
+      }
     };
     void load();
     return () => controller.abort();

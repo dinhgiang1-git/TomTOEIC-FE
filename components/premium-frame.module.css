@@ -1,29 +1,41 @@
 /* The bright cuts in the rim echo the facets of the crown. */
 button.frame.frame {
-  position:relative;
-  color:#fff8e9;
-  --rim:linear-gradient(115deg,#d08b32,#fff1a7 15%,#ffc45a 29%,#b97329 44%,
-    #ffd269 62%,#fff6c4 75%,#efaa3d 86%,#ffdf7e);
-  border:3px solid transparent;
-  border-radius:var(--rim-radius,17px);
+  position: relative;
+  color: #fff8e9;
+  --rim: linear-gradient(
+    115deg,
+    #d08b32,
+    #fff1a7 15%,
+    #ffc45a 29%,
+    #b97329 44%,
+    #ffd269 62%,
+    #fff6c4 75%,
+    #efaa3d 86%,
+    #ffdf7e
+  );
+  border: 3px solid transparent;
+  border-radius: var(--rim-radius, 17px);
   background:
-    linear-gradient(115deg,#51364e,#34263f 52%,#251e34) padding-box,
+    linear-gradient(115deg, #51364e, #34263f 52%, #251e34) padding-box,
     var(--rim) border-box;
-  box-shadow:inset 0 0 0 1px #281c33,0 2px 0 #603822,0 3px 9px #54290930;
+  box-shadow:
+    inset 0 0 0 1px #281c33,
+    0 2px 0 #603822,
+    0 3px 9px #54290930;
 }
 .frame::before,
 .frame::after {
-  content:'';
-  position:absolute;
-  right:var(--star-offset,34px);
-  top:-8px;
-  width:17px;
-  height:17px;
-  pointer-events:none;
-  background:#ffbd44;
-  clip-path:polygon(50% 0,65% 35%,100% 50%,65% 65%,50% 100%,35% 65%,0 50%,35% 35%);
+  content: '';
+  position: absolute;
+  right: var(--star-offset, 34px);
+  top: -8px;
+  width: 17px;
+  height: 17px;
+  pointer-events: none;
+  background: #ffbd44;
+  clip-path: polygon(50% 0, 65% 35%, 100% 50%, 65% 65%, 50% 100%, 35% 65%, 0 50%, 35% 35%);
 }
 .frame::after {
-  background:#fff8cd;
-  transform:scale(.62);
+  background: #fff8cd;
+  transform: scale(0.62);
 }

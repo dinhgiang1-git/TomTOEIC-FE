@@ -13,7 +13,7 @@ type GroupLike = { part: number; questions: QuestionLike[] };
 
 function estimateSectionScore(correct: number, total: number): number {
   if (total <= 0) return 0;
-  const raw = Math.round((correct / total) * 495 / 5) * 5;
+  const raw = Math.round(((correct / total) * 495) / 5) * 5;
   return Math.max(5, Math.min(495, raw));
 }
 
@@ -83,7 +83,9 @@ export function SampleConversionCard({
       try {
         const growth = await loadGrowthSummary();
         referralCode = growth.referralCode;
-      } catch { /* fallback without code */ }
+      } catch {
+        /* fallback without code */
+      }
     }
     downloadScoreCardPng({
       learnerName: user?.displayName || t('Học viên TomTOEIC', 'TomTOEIC Learner'),
@@ -110,7 +112,9 @@ export function SampleConversionCard({
           <Target size={18} aria-hidden="true" />
           <strong>
             {t('Chẩn đoán bài làm · Ước tính ', 'Diagnostic Summary · Est. ')}
-            {estTotal > 0 ? `${estTotal} / ${listeningTotal > 0 && readingTotal > 0 ? 990 : 495}` : `${totalCorrect}/${totalQuestions}`}
+            {estTotal > 0
+              ? `${estTotal} / ${listeningTotal > 0 && readingTotal > 0 ? 990 : 495}`
+              : `${totalCorrect}/${totalQuestions}`}
           </strong>
           {listeningTotal > 0 && readingTotal > 0 && (
             <span className="text-caption text-ink-muted">
@@ -162,17 +166,17 @@ export function SampleConversionCard({
                   {wrongCount > 0
                     ? t(
                         `Bạn làm sai ${wrongCount} câu — yếu nhất ở Part ${weakest.part} (${weakest.pct}%).`,
-                        `You missed ${wrongCount} questions — weakest in Part ${weakest.part} (${weakest.pct}%).`,
+                        `You missed ${wrongCount} questions — weakest in Part ${weakest.part} (${weakest.pct}%).`
                       )
                     : t(
                         'Bạn làm đúng trọn vẹn đề Sample này!',
-                        'Perfect score on this Sample test!',
+                        'Perfect score on this Sample test!'
                       )}
                 </strong>{' '}
                 <span className="text-ink-muted">
                   {t(
                     'Mở khóa AI Tutor giải thích từng câu bẫy, 20 đề Full Test chuẩn mới và 24 đề Nói / 20 tình huống TomWork chỉ từ 19.000₫ (hoặc mời 1 bạn nhận 7 ngày miễn phí).',
-                    'Unlock AI Tutor trap analysis, 20 full-length tests, and 24 Speaking / 20 TomWork drills from 19,000₫ (or invite 1 friend for 7 free days).',
+                    'Unlock AI Tutor trap analysis, 20 full-length tests, and 24 Speaking / 20 TomWork drills from 19,000₫ (or invite 1 friend for 7 free days).'
                   )}
                 </span>
               </div>

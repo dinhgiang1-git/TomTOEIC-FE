@@ -26,7 +26,7 @@ function drawRoundRect(
   y: number,
   w: number,
   h: number,
-  r: number,
+  r: number
 ) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -80,11 +80,7 @@ export function downloadScoreCardPng(payload: ScoreCardPayload): void {
 
   ctx.fillStyle = 'rgba(255, 249, 236, 0.72)';
   ctx.font = '600 18px system-ui, -apple-system, Segoe UI, sans-serif';
-  ctx.fillText(
-    en ? 'TOEIC PRACTICE RESULT CARD' : 'THẺ THÀNH TÍCH LUYỆN THI TOEIC',
-    240,
-    96,
-  );
+  ctx.fillText(en ? 'TOEIC PRACTICE RESULT CARD' : 'THẺ THÀNH TÍCH LUYỆN THI TOEIC', 240, 96);
 
   // Learner & Test Title
   ctx.fillStyle = '#ffffff';
@@ -107,9 +103,10 @@ export function downloadScoreCardPng(payload: ScoreCardPayload): void {
   ctx.font = '700 18px system-ui, -apple-system, Segoe UI, sans-serif';
   ctx.fillText(en ? 'ESTIMATED SCORE' : 'ĐIỂM ƯỚC TÍNH', 110, 268);
 
-  const mainScore = payload.estimatedTotal != null
-    ? `${payload.estimatedTotal}`
-    : `${payload.correctCount}/${payload.totalCount}`;
+  const mainScore =
+    payload.estimatedTotal != null
+      ? `${payload.estimatedTotal}`
+      : `${payload.correctCount}/${payload.totalCount}`;
   ctx.fillStyle = '#ffffff';
   ctx.font = '900 84px system-ui, -apple-system, Segoe UI, sans-serif';
   ctx.fillText(mainScore, 110, 358);
@@ -133,7 +130,7 @@ export function downloadScoreCardPng(payload: ScoreCardPayload): void {
   ctx.fillText(
     `${en ? 'Accuracy' : 'Độ chính xác'}: ${payload.correctCount}/${payload.totalCount} ${en ? 'questions' : 'câu'}`,
     110,
-    444,
+    444
   );
 
   // Right Part Breakdown

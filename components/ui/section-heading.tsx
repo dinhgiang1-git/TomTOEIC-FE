@@ -36,7 +36,12 @@ export function SectionHeading({
   }
 
   return (
-    <div className={cx('mb-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2', className)}>
+    <div
+      className={cx(
+        'mb-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2',
+        className
+      )}
+    >
       <Tag id={id} className="m-0 font-heading text-section leading-[1.35]">
         {children}
       </Tag>

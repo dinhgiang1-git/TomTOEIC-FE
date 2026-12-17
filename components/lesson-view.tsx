@@ -19,7 +19,13 @@ import { PageContainer } from './ui/page-container';
 import { ProgressBar } from './ui/progress-bar';
 import { usePageTitle } from './ui-text';
 
-export function LessonView({ topic, book }: { topic: Topic; book?: { href: string; nextHref?: string } }) {
+export function LessonView({
+  topic,
+  book,
+}: {
+  topic: Topic;
+  book?: { href: string; nextHref?: string };
+}) {
   const { progress, ready, saveLesson } = useProgress();
   const [flipped, setFlipped] = useState(false);
   const { ui, preferences } = usePreferences();
@@ -29,10 +35,20 @@ export function LessonView({ topic, book }: { topic: Topic; book?: { href: strin
   const stepTitle = useRef<HTMLHeadingElement>(null);
   const moveFocus = useRef(false);
   const rawSaved = progress.lessons[topic.slug]?.value ?? firstLesson;
-  const questions = useMemo(() => getQuestions(topic, rawSaved.quizSeed), [topic, rawSaved.quizSeed]);
-  const saved = rawSaved.quizSeed ? rawSaved : { ...rawSaved, quizSeed: topic.slug,
-    answers: migrateLegacyAnswers(topic, rawSaved.answers, questions),
-    completed: rawSaved.completed ? migrateLegacyAnswers(topic, rawSaved.completed, questions) : undefined };
+  const questions = useMemo(
+    () => getQuestions(topic, rawSaved.quizSeed),
+    [topic, rawSaved.quizSeed]
+  );
+  const saved = rawSaved.quizSeed
+    ? rawSaved
+    : {
+        ...rawSaved,
+        quizSeed: topic.slug,
+        answers: migrateLegacyAnswers(topic, rawSaved.answers, questions),
+        completed: rawSaved.completed
+          ? migrateLegacyAnswers(topic, rawSaved.completed, questions)
+          : undefined,
+      };
 
   const state = {
     ...saved,
@@ -60,17 +76,23 @@ export function LessonView({ topic, book }: { topic: Topic; book?: { href: strin
   }
 
   function beginQuiz(reset = false) {
-    navigate(reset || !rawSaved.quizSeed || !Object.keys(saved.answers).length ? { stage: 'quiz', quizSeed: `${Date.now()}:${Math.random()}`, question: 0, answers: {} } : { stage: 'quiz' });
+    navigate(
+      reset || !rawSaved.quizSeed || !Object.keys(saved.answers).length
+        ? { stage: 'quiz', quizSeed: `${Date.now()}:${Math.random()}`, question: 0, answers: {} }
+        : { stage: 'quiz' }
+    );
   }
 
   function selectAnswer(index: number) {
-    if(question.fallback)return;
+    if (question.fallback) return;
     setNeedsAnswer(false);
     saveLesson(topic.slug, { ...state, answers: { ...state.answers, [question.id]: index } });
   }
 
   function advanceQuiz() {
-    const unanswered = questions.findIndex(item => !item.fallback && state.answers[item.id] === undefined);
+    const unanswered = questions.findIndex(
+      item => !item.fallback && state.answers[item.id] === undefined
+    );
     if (state.question < questions.length - 1) {
       navigate({ question: state.question + 1 });
     } else if (unanswered >= 0) {
@@ -89,7 +111,6 @@ export function LessonView({ topic, book }: { topic: Topic; book?: { href: strin
     if (!progress.lessons[topic.slug]) saveLesson(topic.slug, state);
   }
 
-
   return (
     <PageContainer variant="reading">
       <Link
@@ -99,19 +120,27 @@ export function LessonView({ topic, book }: { topic: Topic; book?: { href: strin
         {ui(book ? 'backToBookTopics' : 'backToPath')}
       </Link>
       <header className="mb-5 border-b-2 border-edge pb-[1.15rem]">
-        <h1 className="flex items-center gap-2.5 m-0 mb-1.5 font-ui text-[clamp(1.75rem,3vw,2rem)] font-bold leading-[1.2] tracking-[-0.025em]"><CardsIcon /><span className="min-w-0 [overflow-wrap:anywhere]">{title}</span></h1>
+        <h1 className="flex items-center gap-2.5 m-0 mb-1.5 font-ui text-[clamp(1.75rem,3vw,2rem)] font-bold leading-[1.2] tracking-[-0.025em]">
+          <CardsIcon />
+          <span className="min-w-0 [overflow-wrap:anywhere]">{title}</span>
+        </h1>
         {description && <p className="m-0 max-w-[58ch] text-ink-muted">{description}</p>}
       </header>
       {!ready ? (
         <p role="status">{ui('loadingProgress')}</p>
       ) : (
         <>
-          <ol className="m-0 mb-[1.06rem] flex list-none flex-wrap items-center gap-x-[0.85rem] gap-y-[0.42rem] p-0" aria-label={ui('lessonSteps')}>
-            {([
-              ['cards', ui('vocabulary')],
-              ['quiz', ui('quiz')],
-              ['result', ui('results')],
-            ] as const).map(([stage, name], index) => (
+          <ol
+            className="m-0 mb-[1.06rem] flex list-none flex-wrap items-center gap-x-[0.85rem] gap-y-[0.42rem] p-0"
+            aria-label={ui('lessonSteps')}
+          >
+            {(
+              [
+                ['cards', ui('vocabulary')],
+                ['quiz', ui('quiz')],
+                ['result', ui('results')],
+              ] as const
+            ).map(([stage, name], index) => (
               <li
                 key={stage}
                 aria-current={state.stage === stage ? 'step' : undefined}
@@ -120,7 +149,7 @@ export function LessonView({ topic, book }: { topic: Topic; book?: { href: strin
                 <span
                   className={cx(
                     'grid h-[1.56rem] w-[1.56rem] place-items-center rounded-control border border-edge text-caption font-bold',
-                    state.stage === stage ? 'bg-action text-action-ink' : 'bg-surface',
+                    state.stage === stage ? 'bg-action text-action-ink' : 'bg-surface'
                   )}
                 >
                   {index + 1}
@@ -132,20 +161,33 @@ export function LessonView({ topic, book }: { topic: Topic; book?: { href: strin
 
           {state.stage === 'cards' && (
             <Card as="section" padding="lg" aria-labelledby="step-title">
-              <h2 className="m-0 font-ui text-base font-bold leading-[1.4] text-ink-muted" id="step-title" tabIndex={-1} ref={stepTitle}>
+              <h2
+                className="m-0 font-ui text-base font-bold leading-[1.4] text-ink-muted"
+                id="step-title"
+                tabIndex={-1}
+                ref={stepTitle}
+              >
                 {ui('flashcard', { current: state.card + 1, total: topic.words.length })}
               </h2>
-              <ProgressBar value={state.card + 1} max={topic.words.length} aria-label={ui('cardProgress')} className="mt-[0.55rem] mb-[1.3rem]" />
+              <ProgressBar
+                value={state.card + 1}
+                max={topic.words.length}
+                aria-label={ui('cardProgress')}
+                className="mt-[0.55rem] mb-[1.3rem]"
+              />
               <button
                 type="button"
                 onClick={revealCard}
                 aria-pressed={flipped}
                 className={cx(
                   'press-effect sketch-surface flex min-h-[17rem] w-full flex-col items-center justify-center gap-[0.55rem] rounded-control border-2 border-edge p-[clamp(1rem,4vw,2rem)] text-center shadow-card [overflow-wrap:anywhere]',
-                  flipped ? 'bg-accent' : 'bg-surface-muted',
+                  flipped ? 'bg-accent' : 'bg-surface-muted'
                 )}
               >
-                <span className="block font-reading text-[clamp(2.1rem,6vw,3.65rem)] font-bold leading-[1.09] tracking-[-0.04em] text-ink" lang="en">
+                <span
+                  className="block font-reading text-[clamp(2.1rem,6vw,3.65rem)] font-bold leading-[1.09] tracking-[-0.04em] text-ink"
+                  lang="en"
+                >
                   {card.term}
                 </span>
                 <span className="text-ui text-ink-muted">
@@ -172,19 +214,32 @@ export function LessonView({ topic, book }: { topic: Topic; book?: { href: strin
                   <span className="text-ui text-ink-muted">{ui('recallFirst')}</span>
                 )}
                 <span className="mt-[0.55rem] flex items-center gap-[0.45rem] text-ui font-bold text-link">
-                  <RotateCcw size={16} aria-hidden="true" /> {flipped ? ui('hideMeaning') : ui('flipCard')}
+                  <RotateCcw size={16} aria-hidden="true" />{' '}
+                  {flipped ? ui('hideMeaning') : ui('flipCard')}
                 </span>
               </button>
               <div className="mt-[1.1rem] mb-[0.8rem] flex flex-wrap items-center gap-[0.65rem] max-[540px]:grid max-[540px]:grid-cols-2">
-                <Button variant="secondary" disabled={state.card === 0} onClick={() => navigate({ card: state.card - 1 })}>
+                <Button
+                  variant="secondary"
+                  disabled={state.card === 0}
+                  onClick={() => navigate({ card: state.card - 1 })}
+                >
                   {ui('previousCard')}
                 </Button>
                 {state.card + 1 < topic.words.length ? (
-                  <Button variant="primary" className="ml-auto max-[540px]:col-span-full max-[540px]:ml-0" onClick={() => navigate({ card: state.card + 1 })}>
+                  <Button
+                    variant="primary"
+                    className="ml-auto max-[540px]:col-span-full max-[540px]:ml-0"
+                    onClick={() => navigate({ card: state.card + 1 })}
+                  >
                     {ui('nextCard')}
                   </Button>
                 ) : (
-                  <Button variant="primary" className="ml-auto max-[540px]:col-span-full max-[540px]:ml-0" onClick={() => beginQuiz()}>
+                  <Button
+                    variant="primary"
+                    className="ml-auto max-[540px]:col-span-full max-[540px]:ml-0"
+                    onClick={() => beginQuiz()}
+                  >
                     {ui('startQuiz')}
                   </Button>
                 )}
@@ -203,12 +258,20 @@ export function LessonView({ topic, book }: { topic: Topic; book?: { href: strin
 
           {state.stage === 'quiz' && (
             <Card as="section" padding="lg" aria-labelledby="step-title">
-              <h2 id="step-title" className="m-0 font-ui text-base font-bold leading-[1.4] text-ink-muted" tabIndex={-1} ref={stepTitle}>
+              <h2
+                id="step-title"
+                className="m-0 font-ui text-base font-bold leading-[1.4] text-ink-muted"
+                tabIndex={-1}
+                ref={stepTitle}
+              >
                 {ui('question', { current: state.question + 1, total: questions.length })}
               </h2>
               <ProgressBar
-                value={questions.filter(item => !item.fallback && state.answers[item.id] !== undefined).length}
-                max={questions.filter(item=>!item.fallback).length}
+                value={
+                  questions.filter(item => !item.fallback && state.answers[item.id] !== undefined)
+                    .length
+                }
+                max={questions.filter(item => !item.fallback).length}
                 aria-label={ui('answered')}
                 className="mt-[0.55rem] mb-[1.3rem]"
               />
@@ -222,10 +285,20 @@ export function LessonView({ topic, book }: { topic: Topic; book?: { href: strin
                       </strong>
                     </>
                   ) : (
-                    <strong className="block text-[1.16rem]">{ui('meaningQuestion', { term: question.word.term })}</strong>
+                    <strong className="block text-[1.16rem]">
+                      {ui('meaningQuestion', { term: question.word.term })}
+                    </strong>
                   )}
                 </legend>
-                {question.fallback&&<ChoiceUnavailable en={preferences.language==='en'} hasNext={state.question<questions.length-1} onSkip={advanceQuiz} onSwitch={()=>navigate({stage:'cards',card:state.question})} switchLabel={ui('returnToCards')}/>}
+                {question.fallback && (
+                  <ChoiceUnavailable
+                    en={preferences.language === 'en'}
+                    hasNext={state.question < questions.length - 1}
+                    onSkip={advanceQuiz}
+                    onSwitch={() => navigate({ stage: 'cards', card: state.question })}
+                    switchLabel={ui('returnToCards')}
+                  />
+                )}
                 {question.options.map((option, index) => (
                   <label
                     className="flex min-h-12 cursor-pointer items-center gap-[0.73rem] rounded-control border border-edge px-[0.82rem] py-[0.57rem] hover:bg-surface-muted has-[input:checked]:bg-surface-muted"
@@ -243,15 +316,26 @@ export function LessonView({ topic, book }: { topic: Topic; book?: { href: strin
                 ))}
               </fieldset>
               {needsAnswer && (
-                <p className="mt-3 mb-0 rounded-control border border-danger bg-danger/10 px-[0.85rem] py-[0.7rem] text-danger" role="status">
+                <p
+                  className="mt-3 mb-0 rounded-control border border-danger bg-danger/10 px-[0.85rem] py-[0.7rem] text-danger"
+                  role="status"
+                >
                   {ui('answerBeforeSubmit')}
                 </p>
               )}
               <div className="mt-[1.1rem] mb-[0.8rem] flex flex-wrap items-center gap-[0.65rem] max-[540px]:grid max-[540px]:grid-cols-2">
-                <Button variant="secondary" disabled={state.question === 0} onClick={() => navigate({ question: state.question - 1 })}>
+                <Button
+                  variant="secondary"
+                  disabled={state.question === 0}
+                  onClick={() => navigate({ question: state.question - 1 })}
+                >
                   {ui('previousQuestion')}
                 </Button>
-                <Button variant="primary" className="ml-auto max-[540px]:ml-0" onClick={advanceQuiz}>
+                <Button
+                  variant="primary"
+                  className="ml-auto max-[540px]:ml-0"
+                  onClick={advanceQuiz}
+                >
                   {state.question + 1 < questions.length ? ui('nextQuestion') : ui('submitQuiz')}
                 </Button>
               </div>
@@ -268,12 +352,23 @@ export function LessonView({ topic, book }: { topic: Topic; book?: { href: strin
           {state.stage === 'result' && (
             <section aria-labelledby="step-title">
               <Card padding="lg" className="py-[1.65rem] text-center">
-                <h2 id="step-title" tabIndex={-1} ref={stepTitle} className="m-0 font-ui text-[clamp(1.45rem,2.4vw,1.75rem)] leading-[1.2]">
+                <h2
+                  id="step-title"
+                  tabIndex={-1}
+                  ref={stepTitle}
+                  className="m-0 font-ui text-[clamp(1.45rem,2.4vw,1.75rem)] leading-[1.2]"
+                >
                   {ui('lessonResults')}
                 </h2>
                 <p className="mt-2 mb-[0.15rem] font-reading text-[4.4rem] font-bold leading-[1.1] text-link">
-                  {questions.filter(item => !item.fallback && results[item.id] === item.correctIndex).length}
-                  <span className="text-[0.6em] text-ink-muted">/{questions.filter(item=>!item.fallback).length}</span>
+                  {
+                    questions.filter(
+                      item => !item.fallback && results[item.id] === item.correctIndex
+                    ).length
+                  }
+                  <span className="text-[0.6em] text-ink-muted">
+                    /{questions.filter(item => !item.fallback).length}
+                  </span>
                 </p>
                 <p className="m-0 text-ink-muted">{ui('correctAnswers')}</p>
                 <div className="mt-[0.85rem] flex flex-wrap items-center justify-center gap-[0.65rem]">
@@ -298,16 +393,27 @@ export function LessonView({ topic, book }: { topic: Topic; book?: { href: strin
                 {questions.map(item => {
                   const right = !item.fallback && results[item.id] === item.correctIndex;
                   return (
-                    <li key={item.id} className="border-b border-line pt-[0.88rem] pr-[0.15rem] pb-4 pl-[0.55rem]">
+                    <li
+                      key={item.id}
+                      className="border-b border-line pt-[0.88rem] pr-[0.15rem] pb-4 pl-[0.55rem]"
+                    >
                       <div className="flex items-center gap-[0.72rem]">
                         <span
                           className={cx(
                             'inline-flex items-center gap-[0.29rem] text-ui font-bold',
-                            right ? 'text-success' : 'text-danger',
+                            right ? 'text-success' : 'text-danger'
                           )}
                         >
-                          {right ? <Check size={18} aria-hidden="true" /> : <X size={18} aria-hidden="true" />}
-                          {item.fallback ? (preferences.language==='en'?'Not enough answer choices':'Chưa đủ lựa chọn') : ui(right ? 'correct' : 'incorrect')}
+                          {right ? (
+                            <Check size={18} aria-hidden="true" />
+                          ) : (
+                            <X size={18} aria-hidden="true" />
+                          )}
+                          {item.fallback
+                            ? preferences.language === 'en'
+                              ? 'Not enough answer choices'
+                              : 'Chưa đủ lựa chọn'
+                            : ui(right ? 'correct' : 'incorrect')}
                         </span>
                         <strong lang="en">{item.word.term}</strong>
                       </div>
@@ -316,11 +422,13 @@ export function LessonView({ topic, book }: { topic: Topic; book?: { href: strin
                       </p>
                       {!right && !item.fallback && (
                         <p className="my-1">
-                          {ui('youChose')} <strong>{item.options[results[item.id]] ?? ui('unanswered')}</strong>.
+                          {ui('youChose')}{' '}
+                          <strong>{item.options[results[item.id]] ?? ui('unanswered')}</strong>.
                         </p>
                       )}
                       <p className="my-1">
-                        <strong lang="en">{item.word.term}</strong> {ui('means')} <strong lang="vi">{item.word.meaning}</strong>.
+                        <strong lang="en">{item.word.term}</strong> {ui('means')}{' '}
+                        <strong lang="vi">{item.word.meaning}</strong>.
                       </p>
                       {item.word.example && (
                         <p className="my-1" lang="en">

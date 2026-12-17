@@ -25,11 +25,17 @@ export function GrammarFormulaBlueprint({
 }) {
   const [role, setRole] = useState<GrammarRole>();
   const [answer, setAnswer] = useState<number>();
-  const anchorIndex = blueprint ? (content.exampleKeys?.indexOf(blueprint.anchorExampleId) ?? -1) : 0;
+  const anchorIndex = blueprint
+    ? (content.exampleKeys?.indexOf(blueprint.anchorExampleId) ?? -1)
+    : 0;
   const anchor = content.examples[anchorIndex] ?? content.examples[0];
   const formulaParts = useMemo(
-    () => formula.split(/\s*·\s*/).map(part => part.trim()).filter(Boolean),
-    [formula],
+    () =>
+      formula
+        .split(/\s*·\s*/)
+        .map(part => part.trim())
+        .filter(Boolean),
+    [formula]
   );
   const labels: Record<GrammarRole, string> = {
     keyword: en ? 'Keyword' : 'Từ khóa',
@@ -40,8 +46,11 @@ export function GrammarFormulaBlueprint({
     complement: en ? 'Complement' : 'Bổ ngữ',
   };
   const rulePoints = useMemo(
-    () => (blueprint?.bulletRules.length ? blueprint.bulletRules : splitReadablePoints(content.explanation || content.usage || formula)),
-    [blueprint, content.explanation, content.usage, formula],
+    () =>
+      blueprint?.bulletRules.length
+        ? blueprint.bulletRules
+        : splitReadablePoints(content.explanation || content.usage || formula),
+    [blueprint, content.explanation, content.usage, formula]
   );
   const quick = blueprint?.quickCheck;
 
@@ -51,7 +60,13 @@ export function GrammarFormulaBlueprint({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-link">
             <Layers size={15} aria-hidden="true" />
-            {blueprint ? (en ? 'Formula blueprint' : 'Bản đồ công thức') : en ? 'Key structure' : 'Cấu trúc cần nhớ'}
+            {blueprint
+              ? en
+                ? 'Formula blueprint'
+                : 'Bản đồ công thức'
+              : en
+                ? 'Key structure'
+                : 'Cấu trúc cần nhớ'}
           </h2>
           {blueprint && role && (
             <button
@@ -73,7 +88,10 @@ export function GrammarFormulaBlueprint({
               const dimmed = Boolean(role) && !active;
               const caption = (en ? token.hintEn : token.hintVi) || labels[token.role];
               return (
-                <div key={i} className="inline-flex min-w-[4.25rem] flex-col items-center gap-1.5 text-center">
+                <div
+                  key={i}
+                  className="inline-flex min-w-[4.25rem] flex-col items-center gap-1.5 text-center"
+                >
                   <button
                     type="button"
                     data-role={token.role}
@@ -93,7 +111,9 @@ export function GrammarFormulaBlueprint({
                   >
                     {token.text}
                   </button>
-                  <small className="text-xs leading-tight font-medium text-ink-muted">{caption}</small>
+                  <small className="text-xs leading-tight font-medium text-ink-muted">
+                    {caption}
+                  </small>
                 </div>
               );
             })}
@@ -113,7 +133,10 @@ export function GrammarFormulaBlueprint({
             ))}
           </ul>
         ) : (
-          <p className="m-0 text-section font-bold leading-snug text-ink [overflow-wrap:anywhere]" lang="en">
+          <p
+            className="m-0 text-section font-bold leading-snug text-ink [overflow-wrap:anywhere]"
+            lang="en"
+          >
             {formula}
           </p>
         )}
@@ -121,9 +144,16 @@ export function GrammarFormulaBlueprint({
         {content.formulaRows ? (
           <div className="grid gap-2 sm:grid-cols-3">
             {content.formulaRows.map(row => (
-              <div key={row.verb} className="rounded-control border border-line bg-surface-muted p-3 text-center">
-                <p className="m-0 text-sm font-semibold" lang="en">{row.subject}</p>
-                <p className="my-1.5 text-2xl font-bold text-link" lang="en">{row.verb}</p>
+              <div
+                key={row.verb}
+                className="rounded-control border border-line bg-surface-muted p-3 text-center"
+              >
+                <p className="m-0 text-sm font-semibold" lang="en">
+                  {row.subject}
+                </p>
+                <p className="my-1.5 text-2xl font-bold text-link" lang="en">
+                  {row.verb}
+                </p>
                 <p className="m-0 text-xs text-ink-muted">{row.meaning}</p>
               </div>
             ))}
@@ -136,7 +166,13 @@ export function GrammarFormulaBlueprint({
               <span className="text-[0.7rem] font-bold uppercase tracking-wider text-ink-muted">
                 {en ? 'Anchor example' : 'Ví dụ mẫu'}
               </span>
-              <SpeakButton text={anchor.english} audio={anchor.audio} kind="EXAMPLE" iconOnly size="sm" />
+              <SpeakButton
+                text={anchor.english}
+                audio={anchor.audio}
+                kind="EXAMPLE"
+                iconOnly
+                size="sm"
+              />
             </div>
             <p className="m-0 text-prompt font-semibold leading-snug text-ink" lang="en">
               <PatternExampleHighlight
@@ -178,7 +214,11 @@ export function GrammarFormulaBlueprint({
       </Card>
 
       {quick && (
-        <Card padding="md" elevation="flat" className="grid gap-3 border-link/40 bg-[color-mix(in_srgb,var(--app-accent)_22%,var(--app-surface))]">
+        <Card
+          padding="md"
+          elevation="flat"
+          className="grid gap-3 border-link/40 bg-[color-mix(in_srgb,var(--app-accent)_22%,var(--app-surface))]"
+        >
           <div className="flex items-center justify-between gap-2">
             <h3 className="m-0 flex items-center gap-2 text-sm font-bold text-link">
               <CheckCircle2 size={16} aria-hidden="true" />
@@ -214,7 +254,15 @@ export function GrammarFormulaBlueprint({
                   : 'border-warning/50 bg-warning/15 text-ink'
               }`}
             >
-              <strong>{answer === quick.correctIndex ? (en ? 'Correct! ' : 'Đúng rồi! ') : (en ? 'Try again. ' : 'Thử lại nhé. ')}</strong>
+              <strong>
+                {answer === quick.correctIndex
+                  ? en
+                    ? 'Correct! '
+                    : 'Đúng rồi! '
+                  : en
+                    ? 'Try again. '
+                    : 'Thử lại nhé. '}
+              </strong>
               {quick.explanationVi}
             </p>
           )}

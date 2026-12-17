@@ -35,11 +35,19 @@ test('the real auth module uses the LAN resolver and a failed refresh resolves g
   const updates = []; const unsubscribe = client.auth.subscribe(value => updates.push(value));
   assert.equal(await client.auth.refresh(), null); assert.equal(calls[0], 'http://192.168.1.27:2929/api/auth/refresh'); assert.equal(updates.length, 1); assert.equal(updates[0], null); unsubscribe();
 });
+function loadHttpClient(client, fetchImpl) {
+  const httpExports = {};
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, '../lib/http-client.ts'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
+    exports: httpExports, AbortSignal, fetch: fetchImpl,
+    require: name => { if (name === './auth') return client; throw new Error(name); },
+  });
+  return httpExports;
+}
 test('the real public catalog transport inherits the LAN API origin and exposes network failure', async () => {
-  const calls = []; const fetch = async (url, init) => { calls.push({ url, init }); throw new TypeError('Network unavailable'); }; const client = lanAuth(fetch); const exports = {};
+  const calls = []; const fetch = async (url, init) => { calls.push({ url, init }); throw new TypeError('Network unavailable'); }; const client = lanAuth(fetch); const httpClient = loadHttpClient(client, fetch); const exports = {};
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, '../lib/vocabulary-api.ts'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
     exports, AbortSignal, fetch,
-    require: name => { if (name === './auth') return client; if (name === './vocabulary-progress-events') return { notifyVocabularyProgressChanged() {} }; if (name === './review-events') return { notifyReviewsChanged() {} }; throw new Error(name); },
+    require: name => { if (name === './auth') return client; if (name === './http-client') return httpClient; if (name === './vocabulary-progress-events') return { notifyVocabularyProgressChanged() {} }; if (name === './review-events') return { notifyReviewsChanged() {} }; throw new Error(name); },
   });
   await assert.rejects(exports.vocabularyRequest('/collections'), error => error.message === 'Network unavailable');
   assert.equal(calls[0].url, 'http://192.168.1.27:2929/api/vocabulary/collections'); assert.equal(calls[0].init.cache, 'no-store'); assert.ok(calls[0].init.signal);
@@ -70,7 +78,94 @@ test('the real auth refresh uses the public HTTPS /api path and includes cookies
 });
 
 test('the actual catalog transport inherits the public HTTPS tunnel origin',async()=>{
-  const calls=[],fetch=async(url,init)=>{calls.push({url,init});return {ok:true,json:async()=>[]};};const client=lanAuth(fetch,'dinhgiang1.xyz','https:'),exports={};
-  vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../lib/vocabulary-api.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,AbortSignal,fetch,require:name=>{if(name==='./auth')return client;if(name==='./vocabulary-progress-events')return {notifyVocabularyProgressChanged(){}};if(name==='./review-events')return {notifyReviewsChanged(){}};throw Error(name);}});
+  const calls=[],fetch=async(url,init)=>{calls.push({url,init});return {ok:true,json:async()=>[]};};const client=lanAuth(fetch,'dinhgiang1.xyz','https:'),httpClient=loadHttpClient(client,fetch),exports={};
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../lib/vocabulary-api.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,AbortSignal,fetch,require:name=>{if(name==='./auth')return client;if(name==='./http-client')return httpClient;if(name==='./vocabulary-progress-events')return {notifyVocabularyProgressChanged(){}};if(name==='./review-events')return {notifyReviewsChanged(){}};throw Error(name);}});
   assert.equal((await exports.vocabularyRequest('/collections')).length,0);assert.equal(calls[0].url,'https://dinhgiang1.xyz/api/vocabulary/collections');assert.equal(calls[0].init.cache,'no-store');
+});
+
+test('auth.refresh preserves signed-in user on transient errors and only clears on 401/403', async () => {
+  const user = { id: 'u1', email: 'a@test.com', displayName: 'Alice', role: 'USER', avatarUrl: null };
+  let mode = 'login';
+  const client = lanAuth(async url => {
+    if (url.endsWith('/login')) return { ok: true, status: 200, json: async () => ({ accessToken: 'tok1', expiresIn: 900, user }) };
+    if (mode === 'network') throw new TypeError('Offline');
+    if (mode === '500') return { ok: false, status: 500, json: async () => ({ detail: 'Server busy' }) };
+    if (mode === '401') return { ok: false, status: 401, json: async () => ({ detail: 'Expired' }) };
+    return { ok: true, status: 200, json: async () => ({ accessToken: 'tok2', expiresIn: 900, user }) };
+  });
+  const updates = [];
+  const unsubscribe = client.auth.subscribe(v => updates.push(v));
+  await client.auth.login('a@test.com', 'password123');
+  assert.equal(updates.length, 1);
+  assert.equal(updates[0].id, 'u1');
+
+  mode = 'network';
+  const afterNet = await client.auth.refresh();
+  assert.equal(afterNet.id, 'u1');
+  assert.equal(updates.length, 1);
+
+  mode = '500';
+  const after500 = await client.auth.refresh();
+  assert.equal(after500.id, 'u1');
+  assert.equal(updates.length, 1);
+
+  mode = '401';
+  const after401 = await client.auth.refresh();
+  assert.equal(after401, null);
+  assert.equal(updates.length, 2);
+  assert.equal(updates[1], null);
+  unsubscribe();
+});
+
+test('auth.logout always clears local session even when logout endpoint fails', async () => {
+  const user = { id: 'u2', email: 'b@test.com', displayName: 'Bob', role: 'USER', avatarUrl: null };
+  const client = lanAuth(async url => {
+    if (url.endsWith('/login')) return { ok: true, status: 200, json: async () => ({ accessToken: 'tok1', expiresIn: 900, user }) };
+    if (url.endsWith('/logout')) throw new TypeError('Network dropped');
+    return { ok: false, status: 401, json: async () => ({ detail: 'Unauthorized' }) };
+  });
+  const updates = [];
+  const unsubscribe = client.auth.subscribe(v => updates.push(v));
+  await client.auth.login('b@test.com', 'password123');
+  await assert.rejects(() => client.auth.logout(), /Network dropped/);
+  assert.equal(updates.at(-1), null);
+  unsubscribe();
+});
+
+test('auth.me updates and notifies listeners when profile fields change', async () => {
+  const initialUser = { id: 'u3', email: 'c@test.com', displayName: 'Carol', role: 'USER', avatarUrl: null };
+  let serverUser = { ...initialUser };
+  const client = lanAuth(async url => {
+    if (url.endsWith('/login')) return { ok: true, status: 200, json: async () => ({ accessToken: 'tok1', expiresIn: 900, user: initialUser }) };
+    if (url.endsWith('/me')) return { ok: true, status: 200, json: async () => serverUser };
+    return { ok: false, status: 401, json: async () => ({}) };
+  });
+  const updates = [];
+  const unsubscribe = client.auth.subscribe(v => updates.push(v));
+  await client.auth.login('c@test.com', 'password123');
+  assert.equal(updates.length, 1);
+
+  await client.auth.me();
+  assert.equal(updates.length, 1);
+
+  serverUser = { ...initialUser, displayName: 'Carol Pro', role: 'ADMIN', avatarUrl: 'https://cdn.example.test/a.png' };
+  const updated = await client.auth.me();
+  assert.equal(updated.displayName, 'Carol Pro');
+  assert.equal(updates.length, 2);
+  assert.equal(updates[1].role, 'ADMIN');
+  assert.equal(updates[1].avatarUrl, 'https://cdn.example.test/a.png');
+  unsubscribe();
+});
+
+test('next.config.ts sets images.unoptimized and reads NEXT_PUBLIC_DEV_PUBLIC_DOMAIN', () => {
+  const config = { exports: {} };
+  vm.runInNewContext(
+    ts.transpileModule(fs.readFileSync(path.join(__dirname, '../next.config.ts'), 'utf8'), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    }).outputText,
+    { exports: config.exports, __dirname: path.resolve(__dirname, '..'), process: { env: { NEXT_PUBLIC_DEV_PUBLIC_DOMAIN: 'tunnel.example.test' } } },
+  );
+  assert.equal(config.exports.default.images?.unoptimized, true);
+  assert.equal(config.exports.default.allowedDevOrigins.includes('tunnel.example.test'), true);
+  assert.equal(resolveApiOrigin('', 'development', { protocol: 'https:', hostname: 'tunnel.example.test' }, 'tunnel.example.test'), 'https://tunnel.example.test');
 });

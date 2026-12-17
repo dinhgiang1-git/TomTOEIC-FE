@@ -1,6 +1,14 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Card } from './ui/card';
 import { DropdownSelect } from './ui/dropdown-select';
 import { Field } from './ui/field';
@@ -53,7 +61,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return () => system.removeEventListener('change', applyTheme);
   }, [theme, ready]);
 
-  function saveTheme(choice: Theme) {
+  const saveTheme = useCallback((choice: Theme) => {
     setTheme(choice);
     try {
       localStorage.setItem(themeKey, choice);
@@ -61,9 +69,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     } catch {
       setThemeStorageError(true);
     }
-  }
+  }, []);
 
-  return <ThemeContext.Provider value={{ theme, saveTheme, themeStorageError, isDark }}>{children}</ThemeContext.Provider>;
+  const value = useMemo(
+    () => ({ theme, saveTheme, themeStorageError, isDark }),
+    [theme, saveTheme, themeStorageError, isDark]
+  );
+
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme() {
@@ -91,7 +104,10 @@ export function ThemeSettings() {
         />
       </Field>
       {settings.themeStorageError && (
-        <p className="m-0 rounded-control border border-danger bg-danger/10 px-[0.85rem] py-[0.7rem] text-danger" role="status">
+        <p
+          className="m-0 rounded-control border border-danger bg-danger/10 px-[0.85rem] py-[0.7rem] text-danger"
+          role="status"
+        >
           Trình duyệt đang chặn lưu tùy chọn. Giao diện đã chọn áp dụng cho tab này.
         </p>
       )}

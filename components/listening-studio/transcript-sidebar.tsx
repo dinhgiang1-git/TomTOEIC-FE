@@ -1,8 +1,15 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import { Eye, EyeOff, Flag, Maximize2, Minimize2 } from 'lucide-react';
-import { canExposeCue, type CueMeta, type StudioCue, type StudioMode, type StudioWord } from '../../lib/listening-studio';
-import { WordLine } from './active-cue-stage';
+import {
+  canExposeCue,
+  type CueMeta,
+  type StudioCue,
+  type StudioMode,
+  type StudioWord,
+} from '../../lib/listening-studio';
+import { ClockedWordLine, WordLine } from './active-cue-stage';
+import type { PlaybackClock } from './playback-clock';
 import { Button } from '../ui/button';
 
 export function TranscriptSidebar({
@@ -25,6 +32,7 @@ export function TranscriptSidebar({
   setIpa,
   setTranslation,
   time,
+  clock,
   visible,
 }: {
   cues: CueMeta[];
@@ -46,6 +54,7 @@ export function TranscriptSidebar({
   setIpa: (v: boolean) => void;
   setTranslation: (v: boolean) => void;
   time?: number;
+  clock?: PlaybackClock;
   visible?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null),
@@ -58,7 +67,9 @@ export function TranscriptSidebar({
     if (delta < 0 || delta + target.offsetHeight > host.current.clientHeight)
       host.current.scrollTo({
         top: host.current.scrollTop + delta - 12,
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'instant'
+          : 'smooth',
       });
   }, [index, visible]);
 
@@ -80,7 +91,11 @@ export function TranscriptSidebar({
             </button>
           )}
         </div>
-        <div className="studio-transcript-actions" role="group" aria-label={en ? 'Transcript display' : 'Hiển thị bản chép'}>
+        <div
+          className="studio-transcript-actions"
+          role="group"
+          aria-label={en ? 'Transcript display' : 'Hiển thị bản chép'}
+        >
           <Button
             size="xs"
             variant="ghost"
@@ -88,7 +103,11 @@ export function TranscriptSidebar({
             aria-label={en ? 'Show Vietnamese translation' : 'Hiện bản dịch tiếng Việt'}
             onClick={() => setTranslation(!translation)}
           >
-            {translation ? <Eye size={13} aria-hidden="true" /> : <EyeOff size={13} aria-hidden="true" />}
+            {translation ? (
+              <Eye size={13} aria-hidden="true" />
+            ) : (
+              <EyeOff size={13} aria-hidden="true" />
+            )}
             {en ? 'VI' : 'Dịch'}
           </Button>
           <Button
@@ -105,10 +124,22 @@ export function TranscriptSidebar({
             size="xs"
             variant="ghost"
             pressed={expand}
-            aria-label={expand ? (en ? 'Collapse transcript' : 'Thu gọn bản chép') : en ? 'Expand transcript' : 'Mở rộng bản chép'}
+            aria-label={
+              expand
+                ? en
+                  ? 'Collapse transcript'
+                  : 'Thu gọn bản chép'
+                : en
+                  ? 'Expand transcript'
+                  : 'Mở rộng bản chép'
+            }
             onClick={() => setExpand(!expand)}
           >
-            {expand ? <Minimize2 size={13} aria-hidden="true" /> : <Maximize2 size={13} aria-hidden="true" />}
+            {expand ? (
+              <Minimize2 size={13} aria-hidden="true" />
+            ) : (
+              <Maximize2 size={13} aria-hidden="true" />
+            )}
           </Button>
         </div>
       </header>
@@ -142,7 +173,11 @@ export function TranscriptSidebar({
               className={'studio-cue ' + (i === index ? 'is-active' : '')}
             >
               <div className="studio-cue-heading">
-                <button type="button" onClick={() => choose(i)} aria-current={i === index ? 'step' : undefined}>
+                <button
+                  type="button"
+                  onClick={() => choose(i)}
+                  aria-current={i === index ? 'step' : undefined}
+                >
                   <span className="studio-cue-number">#{i + 1}</span>
                 </button>
                 <button
@@ -157,12 +192,29 @@ export function TranscriptSidebar({
               </div>
               {text ? (
                 <>
-                  <WordLine cue={text} ipa={ipa} time={i === index ? time : undefined} onWord={onWord} />
+                  {clock && i === index ? (
+                    <ClockedWordLine cue={text} ipa={ipa} clock={clock} onWord={onWord} />
+                  ) : (
+                    <WordLine
+                      cue={text}
+                      ipa={ipa}
+                      time={i === index ? time : undefined}
+                      onWord={onWord}
+                    />
+                  )}
                   {translation && text.textVi && <p lang="vi">{text.textVi}</p>}
                 </>
               ) : (
                 <div className="studio-concealed">
-                  <span>{mode === 'dictation' ? (en ? 'Not completed' : 'Chưa hoàn thành') : en ? 'Transcript unavailable' : 'Chưa có bản chép'}</span>
+                  <span>
+                    {mode === 'dictation'
+                      ? en
+                        ? 'Not completed'
+                        : 'Chưa hoàn thành'
+                      : en
+                        ? 'Transcript unavailable'
+                        : 'Chưa có bản chép'}
+                  </span>
                   <span aria-hidden="true" className="studio-skeleton-line" />
                 </div>
               )}
@@ -170,11 +222,15 @@ export function TranscriptSidebar({
           );
         })}
         {flaggedOnly && !flags.size && (
-          <p className="studio-empty-note">{en ? 'Flag a sentence to practise it here.' : 'Gắn cờ câu bạn muốn luyện lại ở đây.'}</p>
+          <p className="studio-empty-note">
+            {en ? 'Flag a sentence to practise it here.' : 'Gắn cờ câu bạn muốn luyện lại ở đây.'}
+          </p>
         )}
         {!cues.length && (
           <p className="studio-empty-note">
-            {en ? 'This video has no verified timed transcript yet.' : 'Video chưa có bản chép với thời gian được xác minh.'}
+            {en
+              ? 'This video has no verified timed transcript yet.'
+              : 'Video chưa có bản chép với thời gian được xác minh.'}
           </p>
         )}
       </div>

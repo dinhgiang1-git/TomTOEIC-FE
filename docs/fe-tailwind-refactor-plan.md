@@ -14,19 +14,19 @@ Kết quả mong muốn gồm bố cục và trạng thái giao diện được 
 
 ## 2. Baseline trước refactor
 
-| Khu vực | Hiện trạng | Việc cần xử lý |
-| --- | --- | --- |
-| Framework | Next.js App Router, React, TypeScript, static export | Giữ tương thích với Server Components và các route sinh tĩnh |
-| Tailwind | Đã có `tailwindcss` và `@tailwindcss/postcss` v4 trong package, import trong `globals.css` | Thiết lập theme mapping và chuyển cách viết giao diện |
-| CSS | `globals.css` hơn 1.100 dòng, chứa layout, component, trạng thái và breakpoint | Chia trách nhiệm và chuyển dần rule sang utilities |
-| Token | `notebook-tokens.css` có semantic HSL, nhóm `--nh-*` và theme `cool` | Chọn nguồn token chuẩn và lập mapping tương thích |
-| Alias | `--ink`, `--white`, `--edge`, `--shelf` cùng tham chiếu các token nền | Giảm lớp alias sau khi các nơi sử dụng đã chuyển |
-| Component | 35 file TSX trong `components/`, nhiều nhóm nút, thẻ và field dùng class toàn cục | Tách primitive dùng chung và chuẩn hóa variant |
-| Modal | Auth, settings, shortcuts và mobile navigation drawer | Gom chuẩn kích thước và hành vi dialog, giữ drawer có quy tắc riêng |
-| Theme | Light, dark, system qua `ThemeProvider`, Neo và sketch qua preferences | Utilities phải đi theo class `.dark` và `data-ui-style` hiện tại |
-| Ngôn ngữ | Tiếng Việt, English, `usePreferences`, `UiText`, `interface-copy.ts` | Primitive nhận nội dung từ nơi gọi và hỗ trợ chuỗi dài |
-| Học tập | Hai luồng `LessonView` và `TopicStudy`, tiến độ lưu cục bộ | Kiểm tra cả hai entry point khi đổi primitive |
-| Build | Package gốc điều phối build, `webapp/out/` được stage qua `.openai/stage-webapp.mjs` | Kiểm tra build cả frontend và luồng đóng gói gốc |
+| Khu vực   | Hiện trạng                                                                                 | Việc cần xử lý                                                      |
+| --------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| Framework | Next.js App Router, React, TypeScript, static export                                       | Giữ tương thích với Server Components và các route sinh tĩnh        |
+| Tailwind  | Đã có `tailwindcss` và `@tailwindcss/postcss` v4 trong package, import trong `globals.css` | Thiết lập theme mapping và chuyển cách viết giao diện               |
+| CSS       | `globals.css` hơn 1.100 dòng, chứa layout, component, trạng thái và breakpoint             | Chia trách nhiệm và chuyển dần rule sang utilities                  |
+| Token     | `notebook-tokens.css` có semantic HSL, nhóm `--nh-*` và theme `cool`                       | Chọn nguồn token chuẩn và lập mapping tương thích                   |
+| Alias     | `--ink`, `--white`, `--edge`, `--shelf` cùng tham chiếu các token nền                      | Giảm lớp alias sau khi các nơi sử dụng đã chuyển                    |
+| Component | 35 file TSX trong `components/`, nhiều nhóm nút, thẻ và field dùng class toàn cục          | Tách primitive dùng chung và chuẩn hóa variant                      |
+| Modal     | Auth, settings, shortcuts và mobile navigation drawer                                      | Gom chuẩn kích thước và hành vi dialog, giữ drawer có quy tắc riêng |
+| Theme     | Light, dark, system qua `ThemeProvider`, Neo và sketch qua preferences                     | Utilities phải đi theo class `.dark` và `data-ui-style` hiện tại    |
+| Ngôn ngữ  | Tiếng Việt, English, `usePreferences`, `UiText`, `interface-copy.ts`                       | Primitive nhận nội dung từ nơi gọi và hỗ trợ chuỗi dài              |
+| Học tập   | Hai luồng `LessonView` và `TopicStudy`, tiến độ lưu cục bộ                                 | Kiểm tra cả hai entry point khi đổi primitive                       |
+| Build     | Package gốc điều phối build, `webapp/out/` được stage qua `.openai/stage-webapp.mjs`       | Kiểm tra build cả frontend và luồng đóng gói gốc                    |
 
 Các nhóm cần chú ý gồm selector `:has()`, `data-result`, `aria-pressed`, `aria-current`, pseudo-element, container query, `light-dark()`, CSS 3D và rule override ngoài cascade layer. Những nhóm này có thể thay đổi kết quả hiển thị khi chuyển sang Tailwind.
 
@@ -34,16 +34,16 @@ Các nhóm cần chú ý gồm selector `:has()`, `data-result`, `aria-pressed`,
 
 Workspace hiện đã có các phần của kiến trúc đề xuất. Bảng baseline phía trên ghi lại thời điểm lập kế hoạch. Danh sách giai đoạn phía dưới là checklist nghiệm thu, cần đối chiếu bằng bằng chứng trước khi đánh dấu hoàn tất.
 
-| Hạng mục | Bằng chứng trong workspace | Việc còn cần xác nhận |
-| --- | --- | --- |
-| Entry CSS | `app/globals.css` hiện có bốn dòng import | Thứ tự layer, CSS output và mọi route |
-| Token và theme | Đã có `styles/tokens.css`, `theme.css`, `base.css`, `effects.css` | Mapping token, độ tương phản và giá trị còn hardcode |
-| Source scanning | `theme.css` khai báo `@source` cho app, components, lib | Kiểm tra build từ cả thư mục gốc và frontend |
-| Primitive | Đã có 11 file trong `components/ui/`, 4 file trong `components/study/` | Hợp đồng props, ref, accessibility và các caller |
-| Component | Tổng 50 file TSX khi tính cả các thư mục con | Phân biệt đã chuyển style với đã nghiệm thu |
-| Legacy | `notebook-tokens.css` đã được thay bằng `styles/tokens.css`, chưa thấy `legacy.css` | Alias còn lại và selector đặc thù cần kiểm kê |
-| Quy ước | README frontend đã có mục kiến trúc Tailwind | Đối chiếu ví dụ với API thực tế |
-| Phiên bản | Lockfile ghi Tailwind và PostCSS plugin 4.3.5, package khai báo dải `^4.1.18` | Dùng lockfile hiện tại làm mốc tái lập build |
+| Hạng mục        | Bằng chứng trong workspace                                                          | Việc còn cần xác nhận                                |
+| --------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Entry CSS       | `app/globals.css` hiện có bốn dòng import                                           | Thứ tự layer, CSS output và mọi route                |
+| Token và theme  | Đã có `styles/tokens.css`, `theme.css`, `base.css`, `effects.css`                   | Mapping token, độ tương phản và giá trị còn hardcode |
+| Source scanning | `theme.css` khai báo `@source` cho app, components, lib                             | Kiểm tra build từ cả thư mục gốc và frontend         |
+| Primitive       | Đã có 11 file trong `components/ui/`, 4 file trong `components/study/`              | Hợp đồng props, ref, accessibility và các caller     |
+| Component       | Tổng 50 file TSX khi tính cả các thư mục con                                        | Phân biệt đã chuyển style với đã nghiệm thu          |
+| Legacy          | `notebook-tokens.css` đã được thay bằng `styles/tokens.css`, chưa thấy `legacy.css` | Alias còn lại và selector đặc thù cần kiểm kê        |
+| Quy ước         | README frontend đã có mục kiến trúc Tailwind                                        | Đối chiếu ví dụ với API thực tế                      |
+| Phiên bản       | Lockfile ghi Tailwind và PostCSS plugin 4.3.5, package khai báo dải `^4.1.18`       | Dùng lockfile hiện tại làm mốc tái lập build         |
 
 Ưu tiên tiếp theo là nghiệm thu cấu trúc hiện có, khép các điểm thiếu và cập nhật checklist. Các mục đã có implementation được ghi nhận bằng đường dẫn và kết quả kiểm tra.
 
@@ -118,21 +118,21 @@ Mapping Tailwind dùng `@theme inline` để utilities tham chiếu giá trị �
 
 ### 4.2. Nhóm token cần thống nhất
 
-| Nhóm | Token đề xuất | Nơi áp dụng |
-| --- | --- | --- |
-| Màu nền | `--app-paper`, `--app-surface`, `--app-surface-muted`, `--app-popover` | Trang, thẻ, panel, menu |
-| Chữ | `--app-ink`, `--app-ink-muted`, `--app-link` | Văn bản và liên kết |
-| Hành động | `--app-action`, `--app-action-ink` | Nút chính và trạng thái chọn |
-| Trạng thái | `--app-success`, `--app-danger`, foreground và surface tương ứng | Đáp án đúng/sai, lỗi, thông báo |
-| Viền và focus | `--app-edge`, `--app-line`, `--app-focus` | Control, divider, focus-visible |
-| Cấp độ | Surface và ink cho A1, A2, B1, B2, C1–C2 | Bìa sách, badge cấp độ |
-| Font | `--app-font-ui`, `--app-font-reading` | Itim cho UI, Lora theo vị trí đang dùng |
-| Bo góc | Control, card, modal | Quy mô nhỏ, vừa, lớn |
-| Shadow | Control, card, modal, pressed | Thống nhất độ nổi và nhấn |
-| Layout | Page max-width, reading width, sidebar width, page inset | Trang chủ, catalog, bài học, tài khoản |
-| Modal | Compact width, settings width, viewport gap, max-height | Các dialog |
-| Motion | Duration nhanh, duration lật thẻ, easing, press offset | Hover, active, flashcard |
-| Layer | Navigation, chat, menu theo kiến trúc thực tế | Tránh z-index tùy tiện |
+| Nhóm          | Token đề xuất                                                          | Nơi áp dụng                             |
+| ------------- | ---------------------------------------------------------------------- | --------------------------------------- |
+| Màu nền       | `--app-paper`, `--app-surface`, `--app-surface-muted`, `--app-popover` | Trang, thẻ, panel, menu                 |
+| Chữ           | `--app-ink`, `--app-ink-muted`, `--app-link`                           | Văn bản và liên kết                     |
+| Hành động     | `--app-action`, `--app-action-ink`                                     | Nút chính và trạng thái chọn            |
+| Trạng thái    | `--app-success`, `--app-danger`, foreground và surface tương ứng       | Đáp án đúng/sai, lỗi, thông báo         |
+| Viền và focus | `--app-edge`, `--app-line`, `--app-focus`                              | Control, divider, focus-visible         |
+| Cấp độ        | Surface và ink cho A1, A2, B1, B2, C1–C2                               | Bìa sách, badge cấp độ                  |
+| Font          | `--app-font-ui`, `--app-font-reading`                                  | Itim cho UI, Lora theo vị trí đang dùng |
+| Bo góc        | Control, card, modal                                                   | Quy mô nhỏ, vừa, lớn                    |
+| Shadow        | Control, card, modal, pressed                                          | Thống nhất độ nổi và nhấn               |
+| Layout        | Page max-width, reading width, sidebar width, page inset               | Trang chủ, catalog, bài học, tài khoản  |
+| Modal         | Compact width, settings width, viewport gap, max-height                | Các dialog                              |
+| Motion        | Duration nhanh, duration lật thẻ, easing, press offset                 | Hover, active, flashcard                |
+| Layer         | Navigation, chat, menu theo kiến trúc thực tế                          | Tránh z-index tùy tiện                  |
 
 Giá trị màu HSL hiện tại có dạng ba thành phần, vì vậy mapping phải dùng `hsl(var(--...))`. Các token mới lưu màu hoàn chỉnh có thể dùng trực tiếp `var(--...)`. Mỗi token phải có kiểu giá trị được ghi nhận trong file cấu hình.
 
@@ -141,7 +141,7 @@ Giá trị màu HSL hiện tại có dạng ba thành phần, vì vậy mapping 
 Ví dụ rút gọn theo tên token và utility đang có trong workspace. Import Tailwind và directives đặt trong `styles/theme.css`. File token định nghĩa các biến nguồn.
 
 ```css
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @custom-variant dark (&:where(.dark, .dark *));
 @custom-variant sketch (&:where([data-ui-style="sketch"], [data-ui-style="sketch"] *));
@@ -193,21 +193,21 @@ Chốt một cách xử lý cho mỗi primitive trước khi nghiệm thu.
 
 ## 5. Chuẩn component dùng chung
 
-| Component | Hợp đồng dự kiến | Trách nhiệm |
-| --- | --- | --- |
-| Button | Variant primary, secondary, ghost, danger. Size sm, md | Padding, viền, trạng thái chờ, disabled, focus |
-| ButtonLink | Variant và size cùng Button | Liên kết có hình thức nút, giữ semantic anchor |
-| IconButton | Accessible label bắt buộc, size thống nhất | Nút icon, phát âm, đóng, mở rộng |
-| Card | Tone surface, muted. Padding theo variant | Nền, bo góc, viền, shadow |
-| Dialog | Size compact, settings. Title, description tùy nội dung | Kích thước, cuộn, focus, Escape, backdrop |
-| Field | Label, hint, error, inputId | Gắn nhãn, lỗi, placeholder, focus |
-| Badge | Tone và size | Loại từ, cấp độ, trạng thái |
-| ProgressBar | Value, max, accessible label | Tiến độ sách và chủ đề |
-| PageContainer | Variant page, reading | Chiều rộng, inset, căn nội dung |
-| SectionHeading | Heading level, optional action | Tiêu đề section và đường kẻ |
-| EmptyState | Title, description, optional action | Loading/empty/error theo nơi sử dụng |
-| AnswerOption | Index, selected, result, disabled | Đáp án trắc nghiệm và điền câu |
-| StudyScore | Current, total, correct, answered | Bộ đếm chế độ học |
+| Component      | Hợp đồng dự kiến                                        | Trách nhiệm                                    |
+| -------------- | ------------------------------------------------------- | ---------------------------------------------- |
+| Button         | Variant primary, secondary, ghost, danger. Size sm, md  | Padding, viền, trạng thái chờ, disabled, focus |
+| ButtonLink     | Variant và size cùng Button                             | Liên kết có hình thức nút, giữ semantic anchor |
+| IconButton     | Accessible label bắt buộc, size thống nhất              | Nút icon, phát âm, đóng, mở rộng               |
+| Card           | Tone surface, muted. Padding theo variant               | Nền, bo góc, viền, shadow                      |
+| Dialog         | Size compact, settings. Title, description tùy nội dung | Kích thước, cuộn, focus, Escape, backdrop      |
+| Field          | Label, hint, error, inputId                             | Gắn nhãn, lỗi, placeholder, focus              |
+| Badge          | Tone và size                                            | Loại từ, cấp độ, trạng thái                    |
+| ProgressBar    | Value, max, accessible label                            | Tiến độ sách và chủ đề                         |
+| PageContainer  | Variant page, reading                                   | Chiều rộng, inset, căn nội dung                |
+| SectionHeading | Heading level, optional action                          | Tiêu đề section và đường kẻ                    |
+| EmptyState     | Title, description, optional action                     | Loading/empty/error theo nơi sử dụng           |
+| AnswerOption   | Index, selected, result, disabled                       | Đáp án trắc nghiệm và điền câu                 |
+| StudyScore     | Current, total, correct, answered                       | Bộ đếm chế độ học                              |
 
 Native `dialog` tiếp tục là nền tảng cho hộp thoại. Cần kiểm tra focus trap của trình duyệt, đóng bằng Escape, nhấn nền, trả focus về nút mở, scroll lock và khả năng có nhiều overlay.
 
@@ -217,30 +217,30 @@ Hợp đồng primitive phải quy định `type="button"` mặc định cho But
 
 ### Chuẩn kích thước cần giữ làm baseline
 
-| Loại giao diện | Kích thước chuẩn ban đầu |
-| --- | --- |
-| Đăng nhập, đăng ký | Tối đa 26rem, tương đương 416px khi root font 16px |
-| Phím tắt | Tối đa 26rem |
-| Cài đặt | Tối đa 28rem, tương đương 448px khi root font 16px |
-| Dialog height | Tối đa 40rem và được giới hạn bởi viewport |
-| Khoảng hở dialog trên viewport | Tổng 1.5rem theo mỗi chiều tính toán |
-| Page container | Max-width 76rem theo baseline hiện tại |
-| Topic grid | 1, 2, 3 hoặc 4 cột theo container |
-| Ảnh thẻ chủ đề | Tỉ lệ 2/1, chiều cao tối đa 11rem |
-| Flashcard | Hai mặt, xoay trục X, reduced-motion tắt transition |
+| Loại giao diện                 | Kích thước chuẩn ban đầu                            |
+| ------------------------------ | --------------------------------------------------- |
+| Đăng nhập, đăng ký             | Tối đa 26rem, tương đương 416px khi root font 16px  |
+| Phím tắt                       | Tối đa 26rem                                        |
+| Cài đặt                        | Tối đa 28rem, tương đương 448px khi root font 16px  |
+| Dialog height                  | Tối đa 40rem và được giới hạn bởi viewport          |
+| Khoảng hở dialog trên viewport | Tổng 1.5rem theo mỗi chiều tính toán                |
+| Page container                 | Max-width 76rem theo baseline hiện tại              |
+| Topic grid                     | 1, 2, 3 hoặc 4 cột theo container                   |
+| Ảnh thẻ chủ đề                 | Tỉ lệ 2/1, chiều cao tối đa 11rem                   |
+| Flashcard                      | Hai mặt, xoay trục X, reduced-motion tắt transition |
 
 Thay đổi các giá trị này trong giai đoạn refactor cần được so với ảnh baseline trước khi áp dụng đồng loạt.
 
 ## 6. Phân chia CSS và Tailwind
 
-| File | Trách nhiệm sau refactor |
-| --- | --- |
-| `tokens.css` | Giá trị token, light/dark, giá trị Neo/sketch |
-| `theme.css` | Mapping `@theme inline`, custom variant, utility đặc thù dùng lại |
-| `base.css` | Font-face, body, color-scheme, quy tắc nền tảng cần thiết |
-| `effects.css` | Nền giấy/vở, nét vẽ, pseudo-element, hiệu ứng cần CSS chuyên biệt |
-| `globals.css` | Entry point và thứ tự import/layer |
-| JSX | Tailwind cho layout, spacing, typography, border, radius, responsive và state |
+| File          | Trách nhiệm sau refactor                                                      |
+| ------------- | ----------------------------------------------------------------------------- |
+| `tokens.css`  | Giá trị token, light/dark, giá trị Neo/sketch                                 |
+| `theme.css`   | Mapping `@theme inline`, custom variant, utility đặc thù dùng lại             |
+| `base.css`    | Font-face, body, color-scheme, quy tắc nền tảng cần thiết                     |
+| `effects.css` | Nền giấy/vở, nét vẽ, pseudo-element, hiệu ứng cần CSS chuyên biệt             |
+| `globals.css` | Entry point và thứ tự import/layer                                            |
+| JSX           | Tailwind cho layout, spacing, typography, border, radius, responsive và state |
 
 Hiệu ứng flashcard ưu tiên utilities 3D của phiên bản Tailwind đã khóa. Phần hình học còn lại có thể nằm trong `effects.css` nếu giúp code rõ hơn.
 
@@ -464,18 +464,18 @@ Việc xóa alias/token và rule cũ là phần cuối của mỗi nhóm caller.
 
 ## 11. Rủi ro cần kiểm soát
 
-| Rủi ro | Cách xử lý |
-| --- | --- |
-| Legacy CSS thắng utilities do layer hoặc specificity | Kiểm kê selector, chuyển theo nhóm, kiểm tra computed styles |
-| Dark utilities chạy theo media query khác với nút cài đặt | Custom variant theo class `.dark` hiện có |
-| Build thiếu class do ghép chuỗi động | Bảng class tĩnh, xác nhận source scanning từ hai entry point |
-| Đổi token làm ảnh hưởng cả modal hoặc thẻ ngoài dự kiến | Mapping caller và so baseline trước khi đổi giá trị |
-| Đổi layout từ container query sang breakpoint viewport làm thẻ quá lớn | Giữ điều kiện theo độ rộng container thực tế |
-| Tách component vô tình đổi state hoặc storage key | Di chuyển UI theo đợt, kiểm tra dữ liệu cũ và route gốc |
-| Chuyển tất cả component thành client làm tăng bundle | Chỉ đặt client boundary tại phần tương tác |
-| Refactor mất focus, native dialog hoặc semantics của link | Primitive có hợp đồng ARIA, refs và focus được kiểm tra |
-| Thay đổi Google-rendered button bị SDK ghi đè | Bao lớp trình bày theo tích hợp hiện có, kiểm tra sau khi SDK tải |
-| CSS 3D bị flatten hoặc mặt sau bị đọc trùng | Giữ transform-style, backface visibility, ARIA và reduced-motion |
+| Rủi ro                                                                 | Cách xử lý                                                        |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Legacy CSS thắng utilities do layer hoặc specificity                   | Kiểm kê selector, chuyển theo nhóm, kiểm tra computed styles      |
+| Dark utilities chạy theo media query khác với nút cài đặt              | Custom variant theo class `.dark` hiện có                         |
+| Build thiếu class do ghép chuỗi động                                   | Bảng class tĩnh, xác nhận source scanning từ hai entry point      |
+| Đổi token làm ảnh hưởng cả modal hoặc thẻ ngoài dự kiến                | Mapping caller và so baseline trước khi đổi giá trị               |
+| Đổi layout từ container query sang breakpoint viewport làm thẻ quá lớn | Giữ điều kiện theo độ rộng container thực tế                      |
+| Tách component vô tình đổi state hoặc storage key                      | Di chuyển UI theo đợt, kiểm tra dữ liệu cũ và route gốc           |
+| Chuyển tất cả component thành client làm tăng bundle                   | Chỉ đặt client boundary tại phần tương tác                        |
+| Refactor mất focus, native dialog hoặc semantics của link              | Primitive có hợp đồng ARIA, refs và focus được kiểm tra           |
+| Thay đổi Google-rendered button bị SDK ghi đè                          | Bao lớp trình bày theo tích hợp hiện có, kiểm tra sau khi SDK tải |
+| CSS 3D bị flatten hoặc mặt sau bị đọc trùng                            | Giữ transform-style, backface visibility, ARIA và reduced-motion  |
 
 ## 12. Điểm bắt đầu sau rà soát
 
@@ -489,13 +489,13 @@ Workspace đã có token, primitive và nhiều component chuyển sang Tailwind
 
 ### Bảng nghiệm thu cho từng đợt
 
-| Nhóm | Đã có implementation | Typecheck/build | Kiểm tra giao diện/hành vi | Vấn đề còn lại |
-| --- | --- | --- | --- | --- |
-| Token và theme | Có, cần đối chiếu token mapping | Chưa xác nhận trong lần rà soát tài liệu này | Chưa xác nhận | Class conflict, layer, màu hardcode |
-| Primitive UI | Có | Chưa xác nhận | Chưa xác nhận | Contract props, refs và overlay |
-| Shell và catalog | Đã có nhiều component chuyển | Chưa xác nhận | Chưa xác nhận | Footer theo route, responsive |
-| Màn hình học | Đã có component chuyển | Chưa xác nhận | Chưa xác nhận | Phím tắt, điểm, tiến độ, lật thẻ |
-| Account, admin, chat | Đã có component chuyển | Chưa xác nhận | Chưa xác nhận | Kết nối, trạng thái lỗi, SDK |
+| Nhóm                 | Đã có implementation            | Typecheck/build                              | Kiểm tra giao diện/hành vi | Vấn đề còn lại                      |
+| -------------------- | ------------------------------- | -------------------------------------------- | -------------------------- | ----------------------------------- |
+| Token và theme       | Có, cần đối chiếu token mapping | Chưa xác nhận trong lần rà soát tài liệu này | Chưa xác nhận              | Class conflict, layer, màu hardcode |
+| Primitive UI         | Có                              | Chưa xác nhận                                | Chưa xác nhận              | Contract props, refs và overlay     |
+| Shell và catalog     | Đã có nhiều component chuyển    | Chưa xác nhận                                | Chưa xác nhận              | Footer theo route, responsive       |
+| Màn hình học         | Đã có component chuyển          | Chưa xác nhận                                | Chưa xác nhận              | Phím tắt, điểm, tiến độ, lật thẻ    |
+| Account, admin, chat | Đã có component chuyển          | Chưa xác nhận                                | Chưa xác nhận              | Kết nối, trạng thái lỗi, SDK        |
 
 Tách việc có implementation với việc đã vượt qua kiểm tra. Mỗi ô nghiệm thu được cập nhật kèm lệnh hoặc thao tác và kết quả. Các kiểm tra cần backend, Google hoặc kênh chat có blocker kết nối phải được ghi lại theo môi trường kiểm tra.
 

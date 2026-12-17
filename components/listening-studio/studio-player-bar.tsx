@@ -1,12 +1,59 @@
 'use client';
-import { Languages, Maximize2, Pause, Play, Repeat2, Scissors, SkipBack, SkipForward } from 'lucide-react';
+
+import {
+  Languages,
+  Maximize2,
+  Pause,
+  Play,
+  Repeat2,
+  Scissors,
+  SkipBack,
+  SkipForward,
+} from 'lucide-react';
 import { Button } from '../ui/button';
 import { videoTime } from '../../lib/listening-video-api';
+import { usePlaybackTime, type PlaybackClock } from './playback-clock';
+
+function StudioTimeline({
+  clock,
+  time,
+  duration,
+  ready,
+  seek,
+  en,
+}: {
+  clock?: PlaybackClock;
+  time?: number;
+  duration: number;
+  ready: boolean;
+  seek: (v: number) => void;
+  en: boolean;
+}) {
+  const currentTime = usePlaybackTime(clock, time ?? 0);
+  return (
+    <>
+      <input
+        type="range"
+        min={0}
+        max={duration || 1}
+        step={50}
+        value={Math.min(currentTime, duration || 1)}
+        disabled={!duration || !ready}
+        aria-label={en ? 'Playback position' : 'Vị trí phát'}
+        onChange={e => seek(Number(e.target.value))}
+      />
+      <span className="studio-time-readout">
+        {videoTime(currentTime)} / {duration ? videoTime(duration) : '—:—'}
+      </span>
+    </>
+  );
+}
 
 export function StudioPlayerBar({
   sentenceControls,
   canLoop,
   time,
+  clock,
   duration,
   playing,
   loop,
@@ -32,7 +79,8 @@ export function StudioPlayerBar({
 }: {
   sentenceControls: boolean;
   canLoop: boolean;
-  time: number;
+  time?: number;
+  clock?: PlaybackClock;
   duration: number;
   playing: boolean;
   loop: boolean;
@@ -60,27 +108,28 @@ export function StudioPlayerBar({
   return (
     <div className="studio-player-bar">
       <div className="studio-timeline">
-        <input
-          type="range"
-          min={0}
-          max={duration || 1}
-          step={50}
-          value={Math.min(time, duration || 1)}
-          disabled={!duration || !ready}
-          aria-label={en ? 'Playback position' : 'Vị trí phát'}
-          onChange={e => seek(Number(e.target.value))}
+        <StudioTimeline
+          clock={clock}
+          time={time}
+          duration={duration}
+          ready={ready}
+          seek={seek}
+          en={en}
         />
-        <span className="studio-time-readout">
-          {videoTime(time)} / {duration ? videoTime(duration) : '—:—'}
-        </span>
         <div className="studio-volume-control">
           <button
             type="button"
             className="studio-mute-btn"
-            aria-label={volume === 0 ? (en ? 'Unmute' : 'Bật âm thanh') : en ? 'Mute' : 'Tắt âm thanh'}
+            aria-label={
+              volume === 0 ? (en ? 'Unmute' : 'Bật âm thanh') : en ? 'Mute' : 'Tắt âm thanh'
+            }
             onClick={() => setVolume(volume > 0 ? 0 : 100)}
           >
-            <span className="tom-speaker" data-volume={volume === 0 ? 'muted' : volume < 50 ? 'low' : 'full'} aria-hidden="true" />
+            <span
+              className="tom-speaker"
+              data-volume={volume === 0 ? 'muted' : volume < 50 ? 'low' : 'full'}
+              aria-hidden="true"
+            />
           </button>
           <input
             type="range"
@@ -95,11 +144,26 @@ export function StudioPlayerBar({
         </div>
       </div>
       <div className="studio-controls-row">
-        <div className="studio-transport" role="group" aria-label={en ? 'Playback controls' : 'Điều khiển phát'}>
-          <Button size="sm" onClick={previous} disabled={!sentenceControls} aria-label={en ? 'Previous sentence' : 'Câu trước'}>
+        <div
+          className="studio-transport"
+          role="group"
+          aria-label={en ? 'Playback controls' : 'Điều khiển phát'}
+        >
+          <Button
+            size="sm"
+            onClick={previous}
+            disabled={!sentenceControls}
+            aria-label={en ? 'Previous sentence' : 'Câu trước'}
+          >
             <SkipBack size={16} />
           </Button>
-          <Button size="sm" pressed={loop} disabled={!canLoop} onClick={() => setLoop(!loop)} aria-label={en ? 'Loop sentence' : 'Lặp câu'}>
+          <Button
+            size="sm"
+            pressed={loop}
+            disabled={!canLoop}
+            onClick={() => setLoop(!loop)}
+            aria-label={en ? 'Loop sentence' : 'Lặp câu'}
+          >
             <Repeat2 size={16} />
           </Button>
           <Button
@@ -112,15 +176,29 @@ export function StudioPlayerBar({
           >
             {playing ? <Pause size={18} /> : <Play size={18} />}
           </Button>
-          <Button size="sm" onClick={next} disabled={!sentenceControls} aria-label={en ? 'Next sentence' : 'Câu tiếp'}>
+          <Button
+            size="sm"
+            onClick={next}
+            disabled={!sentenceControls}
+            aria-label={en ? 'Next sentence' : 'Câu tiếp'}
+          >
             <SkipForward size={16} />
           </Button>
-          <Button size="sm" onClick={expand} aria-label={en ? 'Expand player' : 'Mở rộng trình phát'}>
+          <Button
+            size="sm"
+            onClick={expand}
+            aria-label={en ? 'Expand player' : 'Mở rộng trình phát'}
+          >
             <Maximize2 size={15} />
           </Button>
         </div>
         <div className="studio-toggles">
-          <Button size="xs" pressed={autoPause} disabled={!sentenceControls} onClick={() => setAutoPause(!autoPause)}>
+          <Button
+            size="xs"
+            pressed={autoPause}
+            disabled={!sentenceControls}
+            onClick={() => setAutoPause(!autoPause)}
+          >
             <Scissors size={13} aria-hidden="true" />
             {en ? 'Auto-pause' : 'Tự ngắt câu'}
           </Button>
@@ -133,7 +211,11 @@ export function StudioPlayerBar({
           </Button>
           <label className="studio-speed">
             <span className="sr-only">{en ? 'Speed' : 'Tốc độ'}</span>
-            <select aria-label={en ? 'Playback speed' : 'Tốc độ phát'} value={speed} onChange={e => setSpeed(Number(e.target.value))}>
+            <select
+              aria-label={en ? 'Playback speed' : 'Tốc độ phát'}
+              value={speed}
+              onChange={e => setSpeed(Number(e.target.value))}
+            >
               {rates.map(v => (
                 <option key={v} value={v}>
                   {v}×

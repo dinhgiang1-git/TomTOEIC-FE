@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Sparkles, LayoutDashboard, LogOut, UserRound } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { auth, type AuthUser } from '../lib/auth';
-import { tierLabel, type BillingTier } from '../lib/billing-api';
+import { tierLabel, type BillingTier, type Entitlement } from '../lib/billing-api';
 import { usePreferences } from './preferences-provider';
 import { useEntitlement } from './use-entitlement';
 import { RankFrame } from './rank-frame';
@@ -17,7 +17,10 @@ import { Button } from './ui/button';
 
 function Avatar({ user, rank }: { user: AuthUser; rank?: number }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const url = user.avatarUrl && user.avatarUrl !== failedUrl ? user.avatarUrl : '/brand/tom-toeic-avatar-stylized.webp';
+  const url =
+    user.avatarUrl && user.avatarUrl !== failedUrl
+      ? user.avatarUrl
+      : '/brand/tom-toeic-avatar-stylized.webp';
   return (
     <span className={styles.avatar}>
       <Image
@@ -32,30 +35,66 @@ function Avatar({ user, rank }: { user: AuthUser; rank?: number }) {
           if (user.avatarUrl) setFailedUrl(user.avatarUrl);
         }}
       />
-      <RankFrame rank={rank}/>
+      <RankFrame rank={rank} />
     </span>
   );
 }
 
-function Identity({ user, rank, tier, en, detail = false }: {
-  user: AuthUser; rank?: number; tier?: BillingTier; en: boolean; detail?: boolean;
+function Identity({
+  user,
+  rank,
+  tier,
+  en,
+  detail = false,
+}: {
+  user: AuthUser;
+  rank?: number;
+  tier?: BillingTier;
+  en: boolean;
+  detail?: boolean;
 }) {
-  return <>
-    <Avatar user={user} rank={rank}/>
-    <span className={styles.identity}>
-      <strong title={user.displayName}>{user.displayName}</strong>
-      {detail && <small>{user.email}</small>}
-      {user.role !== "USER" ? <RoleBadge role={user.role} en={en}/> : tier && <MembershipBadge tier={tier} en={en}/>}
-    </span>
-  </>;
+  return (
+    <>
+      <Avatar user={user} rank={rank} />
+      <span className={styles.identity}>
+        <strong title={user.displayName}>{user.displayName}</strong>
+        {detail && <small>{user.email}</small>}
+        {user.role !== 'USER' ? (
+          <RoleBadge role={user.role} en={en} />
+        ) : (
+          tier && <MembershipBadge tier={tier} en={en} />
+        )}
+      </span>
+    </>
+  );
 }
 
 const labels = {
-  vi: { logout: 'Đăng xuất', working: 'Đang đăng xuất…', error: 'Chưa đăng xuất được. Hãy thử lại.', menu: 'Menu tài khoản' },
-  en: { logout: 'Sign out', working: 'Signing out…', error: 'Could not sign out. Please try again.', menu: 'Account menu' },
+  vi: {
+    logout: 'Đăng xuất',
+    working: 'Đang đăng xuất…',
+    error: 'Chưa đăng xuất được. Hãy thử lại.',
+    menu: 'Menu tài khoản',
+  },
+  en: {
+    logout: 'Sign out',
+    working: 'Signing out…',
+    error: 'Could not sign out. Please try again.',
+    menu: 'Account menu',
+  },
 };
 
-export function AccountMenu({ user, rank, onNavigate }: { user: AuthUser; rank?: number; onNavigate?: () => void }) {
+export function AccountMenu({
+  user,
+  rank,
+  entitlement: providedEntitlement,
+  onNavigate,
+}: {
+  user: AuthUser;
+  rank?: number;
+  entitlement?: Entitlement | null;
+  onNavigate?: () => void;
+}) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -64,7 +103,10 @@ export function AccountMenu({ user, rank, onNavigate }: { user: AuthUser; rank?:
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const { t, preferences } = usePreferences();
-  const entitlement = useEntitlement(user.role === "USER" ? user.id : null);
+  const fetchedEntitlement = useEntitlement(
+    providedEntitlement === undefined && user.role === 'USER' ? user.id : null
+  );
+  const entitlement = providedEntitlement !== undefined ? providedEntitlement : fetchedEntitlement;
   const en = preferences.language === 'en';
   const text = labels[preferences.language];
 
@@ -77,8 +119,17 @@ export function AccountMenu({ user, rank, onNavigate }: { user: AuthUser; rank?:
     const height = menu.offsetHeight || 240;
     const beside = window.innerWidth >= 768 && rect.right + 12 + width <= window.innerWidth - 12;
     setPosition({
-      left: Math.max(12, Math.min(beside ? rect.right + 12 : rect.left, window.innerWidth - width - 12)),
-      top: Math.max(12, Math.min(beside ? rect.bottom - height : rect.top - height - 10, window.innerHeight - height - 12)),
+      left: Math.max(
+        12,
+        Math.min(beside ? rect.right + 12 : rect.left, window.innerWidth - width - 12)
+      ),
+      top: Math.max(
+        12,
+        Math.min(
+          beside ? rect.bottom - height : rect.top - height - 10,
+          window.innerHeight - height - 12
+        )
+      ),
     });
   }, []);
 
@@ -99,7 +150,9 @@ export function AccountMenu({ user, rank, onNavigate }: { user: AuthUser; rank?:
   function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
-    const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)'));
+    const items = Array.from(
+      event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)')
+    );
     const index = items.indexOf(document.activeElement as HTMLElement);
     const next =
       event.key === 'Home'
@@ -137,7 +190,7 @@ export function AccountMenu({ user, rank, onNavigate }: { user: AuthUser; rank?:
         popoverTarget={id}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`${text.menu}: ${user.displayName}${user.role !== "USER" ? ", " + roleLabel(user.role, en) : entitlement ? ", " + tierLabel(entitlement.tier, en) : ""}${rank ? (en ? ", Points rank " : ", Hạng điểm ") + rank : ""}`}
+        aria-label={`${text.menu}: ${user.displayName}${user.role !== 'USER' ? ', ' + roleLabel(user.role, en) : entitlement ? ', ' + tierLabel(entitlement.tier, en) : ''}${rank ? (en ? ', Points rank ' : ', Hạng điểm ') + rank : ''}`}
         onClick={updatePosition}
         data-role={user.role}
         data-tier={entitlement?.tier}
@@ -147,14 +200,20 @@ export function AccountMenu({ user, rank, onNavigate }: { user: AuthUser; rank?:
           event.preventDefault();
           updatePosition();
           panel.current?.showPopover();
-          requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus());
+          requestAnimationFrame(() =>
+            panel.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+          );
         }}
       >
         <span aria-hidden="true" className={styles.rimLight} />
         <Identity user={user} rank={rank} tier={entitlement?.tier} en={en} />
         {(user.role === 'OWNER' || entitlement?.tier === 'INTENSIVE') && (
           <span className={styles.sky} aria-hidden="true">
-            <span/><span/><span/><span/><span/>
+            <span />
+            <span />
+            <span />
+            <span />
+            <span />
           </span>
         )}
       </Button>

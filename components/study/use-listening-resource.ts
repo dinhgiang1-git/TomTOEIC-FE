@@ -8,8 +8,18 @@ export function useListeningResource<T>(path: string | null) {
     if (!path) return;
     const controller = new AbortController();
     setState({ path });
-    listeningRequest<T>(path, { signal: controller.signal }).then(data => { if (!controller.signal.aborted) setState({ path, data }); }).catch(error => { if (!controller.signal.aborted) setState({ path, error }); });
+    listeningRequest<T>(path, { signal: controller.signal })
+      .then(data => {
+        if (!controller.signal.aborted) setState({ path, data });
+      })
+      .catch(error => {
+        if (!controller.signal.aborted) setState({ path, error });
+      });
     return () => controller.abort();
   }, [path, retryIndex]);
-  return { data: state.path === path ? state.data : undefined, error: state.path === path ? state.error : undefined, retry: () => setRetry(value => value + 1) };
+  return {
+    data: state.path === path ? state.data : undefined,
+    error: state.path === path ? state.error : undefined,
+    retry: () => setRetry(value => value + 1),
+  };
 }

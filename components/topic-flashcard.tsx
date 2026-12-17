@@ -24,7 +24,7 @@ export function TopicFlashcard({ word, cover, example, revealed, onFlip, part, f
   return (
     <button
       type="button"
-      data-dict-ignore={!revealed?'':undefined}
+      data-dict-ignore={!revealed ? '' : undefined}
       data-study-flashcard
       aria-keyshortcuts="Space Enter"
       className="perspective-card flex w-full flex-1 flex-col border-0 bg-transparent p-0 font-inherit text-inherit focus:outline-none focus-visible:outline-none"
@@ -35,7 +35,7 @@ export function TopicFlashcard({ word, cover, example, revealed, onFlip, part, f
         <span
           className={cx(
             faceBaseClass,
-            'rotate-x-0 bg-[color-mix(in_srgb,var(--app-surface-muted)_82%,var(--app-surface))] dark:bg-[color-mix(in_srgb,var(--app-surface-muted)_85%,var(--app-paper))]',
+            'rotate-x-0 bg-[color-mix(in_srgb,var(--app-surface-muted)_82%,var(--app-surface))] dark:bg-[color-mix(in_srgb,var(--app-surface-muted)_85%,var(--app-paper))]'
           )}
           aria-hidden={revealed}
         >
@@ -75,7 +75,11 @@ export function TopicFlashcard({ word, cover, example, revealed, onFlip, part, f
                   <span className="flex flex-wrap items-center justify-center gap-2.5 @[35rem]:justify-start">
                     {word.ipa && <span className="text-learning text-ink-muted">{word.ipa}</span>}
                     {part && (
-                      <Badge tone="outline" size="md" className="min-w-[2.2rem] border-edge/50 bg-surface/75 px-3 py-0.5 text-[0.95rem]">
+                      <Badge
+                        tone="outline"
+                        size="md"
+                        className="min-w-[2.2rem] border-edge/50 bg-surface/75 px-3 py-0.5 text-[0.95rem]"
+                      >
                         {part}
                       </Badge>
                     )}
@@ -88,15 +92,22 @@ export function TopicFlashcard({ word, cover, example, revealed, onFlip, part, f
         <span
           className={cx(
             faceBaseClass,
-            'rotate-x-180 bg-[color-mix(in_srgb,hsl(var(--accent))_30%,var(--app-surface))]',
+            'rotate-x-180 bg-[color-mix(in_srgb,hsl(var(--accent))_30%,var(--app-surface))]'
           )}
           aria-hidden={!revealed}
         >
-          <strong className="max-w-[60ch] text-[clamp(1.85rem,3.3vw,2.5rem)] leading-[1.22]" lang={sentence ? 'en' : 'vi'}>
+          <strong
+            className="max-w-[60ch] text-[clamp(1.85rem,3.3vw,2.5rem)] leading-[1.22]"
+            lang={sentence ? 'en' : 'vi'}
+          >
             {sentence ? word.example : word.meaning}
           </strong>
           {!sentence && part && (
-            <Badge tone="outline" size="md" className="min-w-[2.2rem] border-edge/50 bg-surface/75 px-3 py-0.5 text-[0.95rem]">
+            <Badge
+              tone="outline"
+              size="md"
+              className="min-w-[2.2rem] border-edge/50 bg-surface/75 px-3 py-0.5 text-[0.95rem]"
+            >
               {part}
             </Badge>
           )}

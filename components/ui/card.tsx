@@ -1,5 +1,13 @@
 import type { HTMLAttributes } from 'react';
-import { cardElevations, cardPaddings, cardTones, cx, type CardElevation, type CardPadding, type CardTone } from '../../lib/ui-variants';
+import {
+  cardElevations,
+  cardPaddings,
+  cardTones,
+  cx,
+  type CardElevation,
+  type CardPadding,
+  type CardTone,
+} from '../../lib/ui-variants';
 
 export type CardProps = HTMLAttributes<HTMLElement> & {
   as?: 'div' | 'section' | 'article';
@@ -27,7 +35,7 @@ export function Card({
         cardTones[tone],
         cardPaddings[padding],
         interactive && 'press-effect',
-        className,
+        className
       )}
       {...rest}
     >

@@ -5,7 +5,11 @@ import { grammarRequest } from '../lib/grammar-api';
 
 const grammarCache = new Map<string, unknown>();
 
-export function useGrammarResource<T>(path: string | null, loader: (path: string, signal: AbortSignal) => Promise<T> = grammarRequest, cache = true) {
+export function useGrammarResource<T>(
+  path: string | null,
+  loader: (path: string, signal: AbortSignal) => Promise<T> = grammarRequest,
+  cache = true
+) {
   const [version, setVersion] = useState(0);
   const cached = cache && path ? (grammarCache.get(path) as T | undefined) : undefined;
   const [state, setState] = useState<{ path: string; data?: T; error?: Error }>({ path: '' });

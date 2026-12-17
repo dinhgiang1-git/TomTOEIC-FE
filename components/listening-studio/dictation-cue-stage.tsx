@@ -39,7 +39,8 @@ export function DictationCueStage({
         <div className="studio-dictation-head">
           <label htmlFor={id}>{en ? 'What did you hear?' : 'Bạn nghe được gì?'}</label>
           <span className="studio-dictation-keys">
-            <kbd>Alt+R</kbd> {en ? 'replay' : 'nghe lại'} · <kbd>Enter</kbd> {en ? 'check' : 'kiểm tra'}
+            <kbd>Alt+R</kbd> {en ? 'replay' : 'nghe lại'} · <kbd>Enter</kbd>{' '}
+            {en ? 'check' : 'kiểm tra'}
           </span>
         </div>
         <textarea
@@ -72,12 +73,32 @@ export function DictationCueStage({
             <Button size="sm" variant="ghost" disabled={busy || !!result} onClick={requestHint}>
               {en ? 'Hint next word' : 'Gợi ý từ tiếp theo'}
             </Button>
-            <Button size="sm" variant="ghost" disabled={busy || !!result} onClick={() => submit(true)}>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={busy || !!result}
+              onClick={() => submit(true)}
+            >
               {en ? 'Reveal answer' : 'Xem đáp án'}
             </Button>
           </div>
-          <Button type="submit" variant="primary" size="sm" disabled={busy || (!result && !answer.trim())}>
-            {busy ? (en ? 'Checking…' : 'Đang kiểm tra…') : result ? (en ? 'Next sentence' : 'Câu tiếp') : en ? 'Check' : 'Kiểm tra'}
+          <Button
+            type="submit"
+            variant="primary"
+            size="sm"
+            disabled={busy || (!result && !answer.trim())}
+          >
+            {busy
+              ? en
+                ? 'Checking…'
+                : 'Đang kiểm tra…'
+              : result
+                ? en
+                  ? 'Next sentence'
+                  : 'Câu tiếp'
+                : en
+                  ? 'Check'
+                  : 'Kiểm tra'}
           </Button>
         </div>
       </form>
@@ -106,7 +127,11 @@ export function DictationCueStage({
               ? result.tokens.map((token, i) => (
                   <span key={i}>
                     {token.operation !== 'equal' && token.actual && <del>{token.actual} </del>}
-                    {token.expected && <span className={token.operation === 'equal' ? '' : 'studio-insert'}>{token.expected} </span>}
+                    {token.expected && (
+                      <span className={token.operation === 'equal' ? '' : 'studio-insert'}>
+                        {token.expected}{' '}
+                      </span>
+                    )}
                   </span>
                 ))
               : result.referenceText}

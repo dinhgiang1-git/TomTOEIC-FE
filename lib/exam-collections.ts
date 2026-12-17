@@ -20,5 +20,8 @@ export function groupExamCollections(items: readonly ExamSummary[]): ExamCollect
   }
   return [...groups.values()]
     .sort((a, b) => (a.number ?? Infinity) - (b.number ?? Infinity))
-    .map(group => ({ ...group, items: group.items.sort((a, b) => titleOrder.compare(a.title, b.title)) }));
+    .map(group => ({
+      ...group,
+      items: group.items.sort((a, b) => titleOrder.compare(a.title, b.title)),
+    }));
 }

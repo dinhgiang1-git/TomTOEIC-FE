@@ -2,20 +2,14 @@
 import { usePremiumPrompt } from './premium-prompt';
 import { PremiumMark } from './premium-mark';
 
-import {useContentAccess} from './use-content-access';
+import { useContentAccess } from './use-content-access';
 import { WritingIcon } from './ui/page-icons';
 import topics from '../lib/writing-topics.json';
 import { StableContent } from './ui/stable-content';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ArrowRight,
-  Clock3,
-  FileText,
-  Sparkles,
-  Trophy,
-} from 'lucide-react';
+import { ArrowRight, Clock3, FileText, Sparkles, Trophy } from 'lucide-react';
 import {
   loadCurrentWriting,
   loadWritingCatalog,
@@ -38,10 +32,7 @@ import { Card } from './ui/card';
 import { PageContainer } from './ui/page-container';
 import { usePageTitle } from './ui-text';
 
-const taskMeta: Record<
-  WritingTaskType,
-  { tone: 'violet' | 'blue' | 'amber'; partCode: string }
-> = {
+const taskMeta: Record<WritingTaskType, { tone: 'violet' | 'blue' | 'amber'; partCode: string }> = {
   OPINION: { tone: 'violet', partCode: 'TOEIC Q8' },
   EMAIL_REPLY: { tone: 'blue', partCode: 'TOEIC Q6–7' },
   PHOTO_SENTENCE: { tone: 'amber', partCode: 'TOEIC Q1–5' },
@@ -59,7 +50,9 @@ const originalTopics: Record<string, string> = {
 };
 
 function topicFor(slug: string) {
-  return topics.find(topic => topic.key === originalTopics[slug] || slug.startsWith('workshop-' + topic.key + '-'));
+  return topics.find(
+    topic => topic.key === originalTopics[slug] || slug.startsWith('workshop-' + topic.key + '-')
+  );
 }
 
 export function WritingCatalog() {
@@ -87,7 +80,9 @@ export function WritingCatalog() {
         <PanelSkeleton label={en ? 'Loading account…' : 'Đang tải tài khoản…'} />
       ) : !user ? (
         <Card>
-          <h2 className="m-0 text-section font-bold">{en ? 'A notebook for your writing' : 'Lưu lại hành trình luyện viết'}</h2>
+          <h2 className="m-0 text-section font-bold">
+            {en ? 'A notebook for your writing' : 'Lưu lại hành trình luyện viết'}
+          </h2>
           <p className="text-ui text-ink-muted">
             {en
               ? 'Sign in to save drafts, receive TOEIC Writing feedback, and keep your history.'
@@ -104,7 +99,13 @@ export function WritingCatalog() {
   );
 }
 
-function PrivateWriting({ en, access }: { en: boolean; access: ReturnType<typeof useContentAccess> }) {
+function PrivateWriting({
+  en,
+  access,
+}: {
+  en: boolean;
+  access: ReturnType<typeof useContentAccess>;
+}) {
   const promptPremium = usePremiumPrompt();
   const t = (vi: string, english: string) => (en ? english : vi);
   const router = useRouter();
@@ -157,8 +158,11 @@ function PrivateWriting({ en, access }: { en: boolean; access: ReturnType<typeof
     try {
       const current = await loadCurrentWriting(item.slug, controller.signal);
       if (controller.signal.aborted) return;
-      if (!job.current || job.current.slug !== item.slug) job.current = { slug: item.slug, requestId: crypto.randomUUID() };
-      const attempt = current.attempt ?? (await startWriting(item.slug, job.current.requestId, controller.signal));
+      if (!job.current || job.current.slug !== item.slug)
+        job.current = { slug: item.slug, requestId: crypto.randomUUID() };
+      const attempt =
+        current.attempt ??
+        (await startWriting(item.slug, job.current.requestId, controller.signal));
       if (!controller.signal.aborted) {
         rememberReturnedCard('writing', 'prompt:' + item.id);
         router.push('/luyen-viet/lam-bai/?attempt=' + encodeURIComponent(attempt.id));
@@ -174,14 +178,23 @@ function PrivateWriting({ en, access }: { en: boolean; access: ReturnType<typeof
   }
 
   const promptStatus = useMemo(() => {
-    const map = new Map<string, { hasDraft: boolean; bestScore: number | null; cefr: string | null }>();
+    const map = new Map<
+      string,
+      { hasDraft: boolean; bestScore: number | null; cefr: string | null }
+    >();
     for (const attempt of history ?? []) {
       const slug = attempt.prompt?.slug;
       if (!slug) continue;
       const prev = map.get(slug) ?? { hasDraft: false, bestScore: null, cefr: null };
       if (attempt.status === 'DRAFT') prev.hasDraft = true;
-      const score = attempt.job?.status === 'COMPLETED' ? (attempt.job.result?.overallScore ?? attempt.job.overallScore ?? null) : null;
-      const cefr = attempt.job?.status === 'COMPLETED' ? (attempt.job.result?.cefrLevel ?? attempt.job.cefrLevel ?? null) : null;
+      const score =
+        attempt.job?.status === 'COMPLETED'
+          ? (attempt.job.result?.overallScore ?? attempt.job.overallScore ?? null)
+          : null;
+      const cefr =
+        attempt.job?.status === 'COMPLETED'
+          ? (attempt.job.result?.cefrLevel ?? attempt.job.cefrLevel ?? null)
+          : null;
       if (score != null && (prev.bestScore == null || score > prev.bestScore)) {
         prev.bestScore = score;
         prev.cefr = cefr;
@@ -194,7 +207,10 @@ function PrivateWriting({ en, access }: { en: boolean; access: ReturnType<typeof
   const taskTabs = useMemo(() => {
     const counts = new Map<WritingTaskType, number>();
     for (const item of items ?? []) counts.set(item.taskType, (counts.get(item.taskType) ?? 0) + 1);
-    return TASK_ORDER.filter(type => counts.has(type)).map(type => ({ type, count: counts.get(type)! }));
+    return TASK_ORDER.filter(type => counts.has(type)).map(type => ({
+      type,
+      count: counts.get(type)!,
+    }));
   }, [items]);
 
   const shown = useMemo(() => {
@@ -217,7 +233,11 @@ function PrivateWriting({ en, access }: { en: boolean; access: ReturnType<typeof
         </div>
 
         {taskTabs.length > 1 && (
-          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label={t('Lọc theo dạng bài viết', 'Filter by writing task')}>
+          <div
+            className="flex flex-wrap items-center gap-1.5"
+            role="tablist"
+            aria-label={t('Lọc theo dạng bài viết', 'Filter by writing task')}
+          >
             <button
               type="button"
               role="tab"
@@ -227,7 +247,7 @@ function PrivateWriting({ en, access }: { en: boolean; access: ReturnType<typeof
                 'inline-flex min-h-[var(--ctrl-h-xs)] cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
                 filterType === ''
                   ? 'border-edge bg-action text-action-ink shadow-[1px_1px_0_var(--nh-shadow-color)]'
-                  : 'border-edge/20 bg-surface text-ink-muted hover:border-edge/45 hover:text-ink',
+                  : 'border-edge/20 bg-surface text-ink-muted hover:border-edge/45 hover:text-ink'
               )}
             >
               <span>{t('Tất cả dạng bài', 'All tasks')}</span>
@@ -244,7 +264,7 @@ function PrivateWriting({ en, access }: { en: boolean; access: ReturnType<typeof
                   'inline-flex min-h-[var(--ctrl-h-xs)] cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
                   filterType === type
                     ? 'border-edge bg-action text-action-ink shadow-[1px_1px_0_var(--nh-shadow-color)]'
-                    : 'border-edge/20 bg-surface text-ink-muted hover:border-edge/45 hover:text-ink',
+                    : 'border-edge/20 bg-surface text-ink-muted hover:border-edge/45 hover:text-ink'
                 )}
               >
                 <span>{writingTypeLabel(type, en)}</span>
@@ -257,23 +277,41 @@ function PrivateWriting({ en, access }: { en: boolean; access: ReturnType<typeof
 
       {error && (
         <p role="alert" className="m-0 text-ui text-ink-muted">
-          {t('Chưa tải được danh sách mới nhất. Hãy tải lại trang.', 'The latest list could not load. Please reload the page.')}
+          {t(
+            'Chưa tải được danh sách mới nhất. Hãy tải lại trang.',
+            'The latest list could not load. Please reload the page.'
+          )}
         </p>
       )}
 
       <StableContent pending={loading && !error}>
         {!items ? (
           loading ? (
-            <ListSkeleton kind="cards" count={2} label={t('Đang tải danh sách…', 'Loading catalog…')} />
+            <ListSkeleton
+              kind="cards"
+              count={2}
+              label={t('Đang tải danh sách…', 'Loading catalog…')}
+            />
           ) : (
             <Card className="min-h-56">
-              <p role="status">{loading ? t('Đang tải bài viết…', 'Loading tasks…') : t('Danh sách chưa khả dụng.', 'The list is unavailable.')}</p>
+              <p role="status">
+                {loading
+                  ? t('Đang tải bài viết…', 'Loading tasks…')
+                  : t('Danh sách chưa khả dụng.', 'The list is unavailable.')}
+              </p>
             </Card>
           )
         ) : !shown?.length ? (
           <Card className="grid min-h-56 content-center gap-3">
-            <h3 className="m-0 text-learning font-bold">{t('Bài luyện viết đang được chuẩn bị', 'Writing tasks are being prepared')}</h3>
-            <p className="m-0 text-ui text-ink-muted">{t('Bài sẽ xuất hiện khi nội dung được duyệt và xuất bản.', 'Tasks appear once reviewed content is published.')}</p>
+            <h3 className="m-0 text-learning font-bold">
+              {t('Bài luyện viết đang được chuẩn bị', 'Writing tasks are being prepared')}
+            </h3>
+            <p className="m-0 text-ui text-ink-muted">
+              {t(
+                'Bài sẽ xuất hiện khi nội dung được duyệt và xuất bản.',
+                'Tasks appear once reviewed content is published.'
+              )}
+            </p>
           </Card>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
@@ -294,8 +332,23 @@ function PrivateWriting({ en, access }: { en: boolean; access: ReturnType<typeof
                       type="button"
                       disabled={loading || Boolean(opening)}
                       aria-busy={opening === item.slug}
-                      aria-label={locked ? 'Premium · ' + item.title : (status?.hasDraft ? t('Tiếp tục viết', 'Continue writing') : t('Bắt đầu', 'Start')) + ' ' + item.title}
-                      onClick={() => locked ? promptPremium('writing', item.title, undefined, { contentId: item.id, onUnlocked: () => void open(item) }) : void open(item)}
+                      aria-label={
+                        locked
+                          ? 'Premium · ' + item.title
+                          : (status?.hasDraft
+                              ? t('Tiếp tục viết', 'Continue writing')
+                              : t('Bắt đầu', 'Start')) +
+                            ' ' +
+                            item.title
+                      }
+                      onClick={() =>
+                        locked
+                          ? promptPremium('writing', item.title, undefined, {
+                              contentId: item.id,
+                              onUnlocked: () => void open(item),
+                            })
+                          : void open(item)
+                      }
                       className="absolute inset-0 z-10 cursor-pointer rounded-card border-0 bg-transparent p-0 focus-visible:outline-none disabled:cursor-wait"
                     />
                     <div className="flex flex-1 flex-col gap-3.5 p-4 sm:p-5">
@@ -303,13 +356,20 @@ function PrivateWriting({ en, access }: { en: boolean; access: ReturnType<typeof
                         <span className="practice-catalog-badge inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold">
                           {writingTypeLabel(item.taskType, en)}
                         </span>
-                        <div className="ms-auto flex items-center gap-2">{locked && <PremiumMark />}<span className="rounded-md border border-edge/16 bg-surface-muted/75 px-2 py-0.5 font-mono text-[11px] font-bold text-ink-muted">
-                          {partCode}
-                        </span></div>
+                        <div className="ms-auto flex items-center gap-2">
+                          {locked && <PremiumMark />}
+                          <span className="rounded-md border border-edge/16 bg-surface-muted/75 px-2 py-0.5 font-mono text-[11px] font-bold text-ink-muted">
+                            {partCode}
+                          </span>
+                        </div>
                       </div>
 
                       <h3 className="m-0 text-[1.0625rem] font-bold leading-snug text-ink">
-                        {topic && <span className="mb-1 block text-caption font-semibold text-ink-muted">{en ? topic.en : topic.vi}</span>}
+                        {topic && (
+                          <span className="mb-1 block text-caption font-semibold text-ink-muted">
+                            {en ? topic.en : topic.vi}
+                          </span>
+                        )}
                         <span className="notebook-card-mark">{item.title}</span>
                       </h3>
 
@@ -334,7 +394,11 @@ function PrivateWriting({ en, access }: { en: boolean; access: ReturnType<typeof
                           </span>
                         ) : status?.bestScore != null ? (
                           <span className="inline-flex items-center gap-1.5 font-semibold tabular-nums text-ink">
-                            <Trophy size={13} aria-hidden="true" className="text-[hsl(var(--warning-text))]" />
+                            <Trophy
+                              size={13}
+                              aria-hidden="true"
+                              className="text-[hsl(var(--warning-text))]"
+                            />
                             {status.bestScore}/200{status.cefr ? ` · ${status.cefr}` : ''}
                           </span>
                         ) : (
@@ -345,11 +409,16 @@ function PrivateWriting({ en, access }: { en: boolean; access: ReturnType<typeof
                         )}
                       </div>
 
-                      <span aria-hidden="true" className={cx(
-                        buttonBaseClass, buttonVariants.primary, buttonSizes.sm,
-                        'practice-catalog-cta pointer-events-none',
-                        (loading || Boolean(opening)) && 'opacity-75',
-                      )}>
+                      <span
+                        aria-hidden="true"
+                        className={cx(
+                          buttonBaseClass,
+                          buttonVariants.primary,
+                          buttonSizes.sm,
+                          'practice-catalog-cta pointer-events-none',
+                          (loading || Boolean(opening)) && 'opacity-75'
+                        )}
+                      >
                         {opening === item.slug
                           ? t('Đang mở…', 'Opening…')
                           : status?.hasDraft
@@ -370,23 +439,36 @@ function PrivateWriting({ en, access }: { en: boolean; access: ReturnType<typeof
         {openError &&
           t(
             'Chưa xác nhận mở bài. Bấm lại cùng bài để tiếp tục hoặc khôi phục lượt vừa tạo.',
-            'The attempt could not be confirmed. Select the same task to resume or recover its creation.',
+            'The attempt could not be confirmed. Select the same task to resume or recover its creation.'
           )}
       </p>
 
       <section className="grid gap-3.5">
         <h2 className="m-0 text-section font-bold">{t('Bài viết của bạn', 'Your writing')}</h2>
         {historyError ? (
-          <p role="alert">{t('Chưa tải được lịch sử. Hãy tải lại trang.', 'History could not load. Please reload the page.')}</p>
+          <p role="alert">
+            {t(
+              'Chưa tải được lịch sử. Hãy tải lại trang.',
+              'History could not load. Please reload the page.'
+            )}
+          </p>
         ) : !history ? (
           <ListSkeleton kind="rows" count={3} label={t('Đang tải lịch sử…', 'Loading history…')} />
         ) : !history.length ? (
-          <p className="m-0 text-ui text-ink-muted">{t('Chưa có bài viết đã lưu.', 'No saved writing yet.')}</p>
+          <p className="m-0 text-ui text-ink-muted">
+            {t('Chưa có bài viết đã lưu.', 'No saved writing yet.')}
+          </p>
         ) : (
           <div className="overflow-hidden rounded-card border-2 border-edge/35 bg-surface shadow-[2px_2px_0_color-mix(in_srgb,var(--nh-shadow-color)_14%,transparent)]">
             {history.map(attempt => {
-              const score = attempt.job?.status === 'COMPLETED' ? (attempt.job.result?.overallScore ?? attempt.job.overallScore) : null;
-              const cefr = attempt.job?.status === 'COMPLETED' ? (attempt.job.result?.cefrLevel ?? attempt.job.cefrLevel) : null;
+              const score =
+                attempt.job?.status === 'COMPLETED'
+                  ? (attempt.job.result?.overallScore ?? attempt.job.overallScore)
+                  : null;
+              const cefr =
+                attempt.job?.status === 'COMPLETED'
+                  ? (attempt.job.result?.cefrLevel ?? attempt.job.cefrLevel)
+                  : null;
               return (
                 <Link
                   key={attempt.id}
@@ -396,7 +478,10 @@ function PrivateWriting({ en, access }: { en: boolean; access: ReturnType<typeof
                 >
                   <span className="min-w-0">
                     <strong className="block text-ui font-bold">{attempt.prompt.title}</strong>
-                    <time dateTime={attempt.startedAt} className="mt-0.5 block text-caption tabular-nums text-ink-muted">
+                    <time
+                      dateTime={attempt.startedAt}
+                      className="mt-0.5 block text-caption tabular-nums text-ink-muted"
+                    >
                       {new Intl.DateTimeFormat(en ? 'en-GB' : 'vi-VN', {
                         dateStyle: 'short',
                         timeStyle: 'short',
@@ -411,7 +496,7 @@ function PrivateWriting({ en, access }: { en: boolean; access: ReturnType<typeof
                         ? 'border-[var(--app-answer-correct-edge)]/45 bg-[var(--app-answer-correct-bg)] text-[var(--app-answer-correct-ink)]'
                         : attempt.status === 'EXPIRED'
                           ? 'border-edge/20 bg-surface-muted text-ink-muted'
-                          : 'border-link/40 bg-accent/55 text-link',
+                          : 'border-link/40 bg-accent/55 text-link'
                     )}
                   >
                     {attempt.status === 'SUBMITTED'

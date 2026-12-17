@@ -138,7 +138,10 @@
   border-radius: 12px;
   overflow: hidden;
   box-shadow: var(--studio-card-shadow);
-  transition: max-width 200ms ease, max-height 200ms ease, opacity 180ms ease;
+  transition:
+    max-width 200ms ease,
+    max-height 200ms ease,
+    opacity 180ms ease;
 }
 .studio-video > div > div:last-child {
   min-height: 0;
@@ -331,7 +334,9 @@
   font-family: inherit;
   color: inherit;
   cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
 }
 
 .studio-word > span {
@@ -354,7 +359,13 @@
   max-width: 100%;
   overflow-wrap: anywhere;
   line-height: 1.25;
-  font-family: 'Segoe UI', 'Noto Sans', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  font-family:
+    'Segoe UI',
+    'Noto Sans',
+    -apple-system,
+    BlinkMacSystemFont,
+    Arial,
+    sans-serif;
   color: var(--app-ink-muted);
   font-size: 0.78rem;
   font-weight: 450;
@@ -511,7 +522,9 @@
   box-shadow: var(--studio-card-shadow);
   scroll-margin-block: 12px;
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
 }
 .studio-cue:hover {
   background: color-mix(in srgb, var(--app-surface-muted) 55%, var(--app-surface));
@@ -577,7 +590,9 @@
   display: grid;
   place-items: center;
   color: var(--app-ink-muted);
-  transition: color 120ms ease, border-color 120ms ease;
+  transition:
+    color 120ms ease,
+    border-color 120ms ease;
 }
 .studio-flag:hover {
   border-color: var(--app-edge);

@@ -26,7 +26,9 @@ export function Field({
     <div className={cx('grid min-w-0 gap-1', className)}>
       <label
         htmlFor={inputId}
-        className={srOnlyLabel ? 'sr-only' : 'text-[0.84375rem] leading-[1.35] font-semibold text-ink'}
+        className={
+          srOnlyLabel ? 'sr-only' : 'text-[0.84375rem] leading-[1.35] font-semibold text-ink'
+        }
       >
         {label}
       </label>

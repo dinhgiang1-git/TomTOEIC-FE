@@ -5,7 +5,11 @@ export function remainingServerSeconds(expiresAt: string, serverNow: string, ela
   return Number.isFinite(value) ? Math.max(0, Math.ceil(value / 1000)) : 0;
 }
 export function reconciledElapsedMs(perfElapsedMs: number, wallElapsedMs: number) {
-  return Math.max(0, Number.isFinite(perfElapsedMs) ? perfElapsedMs : 0, Number.isFinite(wallElapsedMs) ? wallElapsedMs : 0);
+  return Math.max(
+    0,
+    Number.isFinite(perfElapsedMs) ? perfElapsedMs : 0,
+    Number.isFinite(wallElapsedMs) ? wallElapsedMs : 0
+  );
 }
 export function useServerDeadline(expiresAt: string, serverNow: string) {
   const [remaining, setRemaining] = useState(() => remainingServerSeconds(expiresAt, serverNow));

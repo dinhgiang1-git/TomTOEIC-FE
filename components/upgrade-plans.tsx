@@ -34,7 +34,8 @@ import {
   notifyBillingChanged,
   previewReferralCode,
   simulatePayOrder,
-  type BillingMeResponse, type BillingPlansResponse,
+  type BillingMeResponse,
+  type BillingPlansResponse,
   type OrderView,
   type PlanView,
   type ReferralPreview,
@@ -53,6 +54,40 @@ import { Dialog } from './ui/dialog';
 import { PageContainer } from './ui/page-container';
 import { usePageTitle } from './ui-text';
 
+export function isSafeCheckoutUrl(url: string | null | undefined): boolean {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url.trim());
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+export function readPendingRef(): string {
+  try {
+    return window.localStorage.getItem('tomtoeic_pending_ref')?.trim() ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function writePendingRef(code: string): void {
+  try {
+    window.localStorage.setItem('tomtoeic_pending_ref', code);
+  } catch {
+    // Ignore storage failures in private browsing or restricted contexts.
+  }
+}
+
+export function clearPendingRef(): void {
+  try {
+    window.localStorage.removeItem('tomtoeic_pending_ref');
+  } catch {
+    // Ignore storage failures in private browsing or restricted contexts.
+  }
+}
+
 export function UpgradePlans() {
   const { preferences } = usePreferences();
   const { user, ready } = useProgress();
@@ -63,7 +98,7 @@ export function UpgradePlans() {
   const dialogId = useId();
   usePageTitle(t('Nâng cấp TomTOEIC', 'Upgrade TomTOEIC'));
 
-  const [catalog,setCatalog] = useState<BillingPlansResponse>();
+  const [catalog, setCatalog] = useState<BillingPlansResponse>();
   const plans = catalog?.plans ?? [];
   const [plansStubMode, setPlansStubMode] = useState(false);
   const [plansLoading, setPlansLoading] = useState(true);
@@ -94,10 +129,10 @@ export function UpgradePlans() {
       setReturnTo(raw);
     }
     const urlRef = params.get('ref')?.trim();
-    const storedRef = window.localStorage.getItem('tomtoeic_pending_ref')?.trim();
+    const storedRef = readPendingRef();
     const activeRef = urlRef || storedRef;
     if (urlRef) {
-      window.localStorage.setItem('tomtoeic_pending_ref', urlRef);
+      writePendingRef(urlRef);
     }
     if (activeRef) {
       const controller = new AbortController();
@@ -105,7 +140,9 @@ export function UpgradePlans() {
         .then(data => {
           if (!controller.signal.aborted && data.valid) setRefPreview(data);
         })
-        .catch(() => { /* non-blocking */ });
+        .catch(() => {
+          /* non-blocking */
+        });
       return () => controller.abort();
     }
   }, []);
@@ -120,7 +157,7 @@ export function UpgradePlans() {
     setRefMessage(null);
     try {
       const res = await applyReferralCode(refPreview.code);
-      window.localStorage.removeItem('tomtoeic_pending_ref');
+      clearPendingRef();
       setRefMessage({ ok: true, text: res.message });
       if (res.qualified) {
         notifyBillingChanged();
@@ -129,7 +166,10 @@ export function UpgradePlans() {
     } catch (cause) {
       setRefMessage({
         ok: false,
-        text: cause instanceof Error ? cause.message : t('Không thể áp dụng mã mời này.', 'Could not apply this referral code.'),
+        text:
+          cause instanceof Error
+            ? cause.message
+            : t('Không thể áp dụng mã mời này.', 'Could not apply this referral code.'),
       });
     } finally {
       setRefApplying(false);
@@ -147,7 +187,7 @@ export function UpgradePlans() {
     const controller = new AbortController();
     setPlansLoading(true);
     setPlansError('');
-    loadBillingPlans(controller.signal,Boolean(user))
+    loadBillingPlans(controller.signal, Boolean(user))
       .then(data => {
         if (!controller.signal.aborted) {
           setCatalog(data);
@@ -159,7 +199,7 @@ export function UpgradePlans() {
           setPlansError(
             cause instanceof Error
               ? cause.message
-              : t('Chưa tải được danh sách gói nâng cấp.', 'Could not load upgrade plans.'),
+              : t('Chưa tải được danh sách gói nâng cấp.', 'Could not load upgrade plans.')
           );
         }
       })
@@ -167,19 +207,28 @@ export function UpgradePlans() {
         if (!controller.signal.aborted) setPlansLoading(false);
       });
     return () => controller.abort();
-  }, [version,user?.id]);
+  }, [version, user?.id]);
 
   // Keep daily/period balances current across tabs and when midnight passes.
   useEffect(() => {
     const usage = billingMe?.usage;
     if (!user || !usage) return;
-    const refresh = () => setVersion(v=>v+1);
-    const reset = Math.min(...[usage.dayResetAt,usage.periodResetAt,usage.activeUntil]
-      .filter((x): x is string=>Boolean(x)).map(x=>Date.parse(x)).filter(x=>x>Date.now()));
-    const timer = Number.isFinite(reset) ? window.setTimeout(refresh,Math.min(2147000000,reset-Date.now()+500)) : undefined;
-    window.addEventListener('focus',refresh);
-    return () => { window.clearTimeout(timer); window.removeEventListener('focus',refresh); };
-  },[billingMe,user]);
+    const refresh = () => setVersion(v => v + 1);
+    const reset = Math.min(
+      ...[usage.dayResetAt, usage.periodResetAt, usage.activeUntil]
+        .filter((x): x is string => Boolean(x))
+        .map(x => Date.parse(x))
+        .filter(x => x > Date.now())
+    );
+    const timer = Number.isFinite(reset)
+      ? window.setTimeout(refresh, Math.min(2147000000, reset - Date.now() + 500))
+      : undefined;
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [billingMe, user]);
 
   // Load caller entitlement & history when signed in
   useEffect(() => {
@@ -220,7 +269,9 @@ export function UpgradePlans() {
         }
       } catch {
         if (!cancelled) {
-          setPollingError(t('Đang kiểm tra lại trạng thái thanh toán…', 'Rechecking payment status…'));
+          setPollingError(
+            t('Đang kiểm tra lại trạng thái thanh toán…', 'Rechecking payment status…')
+          );
         }
       }
     }, 3000);
@@ -246,7 +297,10 @@ export function UpgradePlans() {
       setOrderError(
         cause instanceof Error
           ? cause.message
-          : t('Không thể tạo đơn thanh toán lúc này. Hãy thử lại.', 'Could not create payment order. Please try again.'),
+          : t(
+              'Không thể tạo đơn thanh toán lúc này. Hãy thử lại.',
+              'Could not create payment order. Please try again.'
+            )
       );
     } finally {
       setCreatingPlanCode(null);
@@ -266,7 +320,9 @@ export function UpgradePlans() {
       }
     } catch (cause) {
       setPollingError(
-        cause instanceof Error ? cause.message : t('Chưa thể xác nhận thanh toán thử.', 'Could not simulate payment.'),
+        cause instanceof Error
+          ? cause.message
+          : t('Chưa thể xác nhận thanh toán thử.', 'Could not simulate payment.')
       );
     } finally {
       setSimulating(false);
@@ -285,7 +341,10 @@ export function UpgradePlans() {
       }
       setVersion(v => v + 1);
     } catch (cause) {
-      const msg = cause instanceof Error ? cause.message : t('Chưa thể hủy đơn thanh toán này.', 'Could not cancel this order.');
+      const msg =
+        cause instanceof Error
+          ? cause.message
+          : t('Chưa thể hủy đơn thanh toán này.', 'Could not cancel this order.');
       if (activeOrder?.id === orderId) setPollingError(msg);
       else setOrderError(msg);
     } finally {
@@ -314,113 +373,185 @@ export function UpgradePlans() {
   const entitlement = billingMe?.entitlement;
   const isPaidTier = entitlement && entitlement.tier !== 'FREE';
   const qrIsImage = Boolean(
-    activeOrder?.qrCode && (/^https?:\/\//i.test(activeOrder.qrCode) || activeOrder.qrCode.startsWith('data:image/')),
+    activeOrder?.qrCode &&
+    (/^https?:\/\//i.test(activeOrder.qrCode) || activeOrder.qrCode.startsWith('data:image/'))
   );
 
   return (
     <PageContainer className={styles.page}>
       <header className={styles.intro}>
-        <h1><UpgradeIcon />TomTOEIC Premium</h1>
-        <p>{t('Chọn thời hạn học phù hợp với ngày thi của bạn.', 'Choose a study period that fits your exam date.')}</p>
+        <h1>
+          <UpgradeIcon />
+          TomTOEIC Premium
+        </h1>
+        <p>
+          {t(
+            'Chọn thời hạn học phù hợp với ngày thi của bạn.',
+            'Choose a study period that fits your exam date.'
+          )}
+        </p>
       </header>
 
       {ready && user && (
-        <section className={styles.account} aria-label={t('Gói hiện tại','Current plan')}>
+        <section className={styles.account} aria-label={t('Gói hiện tại', 'Current plan')}>
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <strong>{t('Gói hiện tại', 'Current plan')}</strong>
-              {entitlement ? <MembershipBadge tier={entitlement.tier} en={en}/> :
-                <span>{meLoading ? t('Đang kiểm tra…','Checking…') : t('Chưa tải được gói học','Plan unavailable')}</span>}
-              {entitlement?.activeUntil && <span>{t('Đến ', 'Until ')}{formatBillingDate(entitlement.activeUntil, en)}</span>}
+              {entitlement ? (
+                <MembershipBadge tier={entitlement.tier} en={en} />
+              ) : (
+                <span>
+                  {meLoading
+                    ? t('Đang kiểm tra…', 'Checking…')
+                    : t('Chưa tải được gói học', 'Plan unavailable')}
+                </span>
+              )}
+              {entitlement?.activeUntil && (
+                <span>
+                  {t('Đến ', 'Until ')}
+                  {formatBillingDate(entitlement.activeUntil, en)}
+                </span>
+              )}
             </div>
-            {billingMe?.usage?.paidThrough && billingMe.usage.paidThrough !== entitlement?.activeUntil &&
-              <p>{t('Đã thanh toán đến ', 'Paid through ')}{formatBillingDate(billingMe.usage.paidThrough,en)}</p>}
+            {billingMe?.usage?.paidThrough &&
+              billingMe.usage.paidThrough !== entitlement?.activeUntil && (
+                <p>
+                  {t('Đã thanh toán đến ', 'Paid through ')}
+                  {formatBillingDate(billingMe.usage.paidThrough, en)}
+                </p>
+              )}
             {!isPaidTier && billingMe?.dailyPass && (
               <p className="inline-flex items-center gap-1.5">
                 <KeyRound size={14} aria-hidden="true" />
                 {t(
                   `Chìa khóa ngày: Còn ${billingMe.dailyPass.remainingToday}/${billingMe.dailyPass.dailyLimit} lượt mở bài Premium 24h hôm nay.`,
-                  `Daily Pass: ${billingMe.dailyPass.remainingToday}/${billingMe.dailyPass.dailyLimit} 24h Premium unlock left today.`,
+                  `Daily Pass: ${billingMe.dailyPass.remainingToday}/${billingMe.dailyPass.dailyLimit} 24h Premium unlock left today.`
                 )}
               </p>
             )}
-            {isPaidTier && <p>{t('Khi gia hạn, thời gian mới được cộng vào cuối kỳ hiện tại.', 'Renewals start after your current plan ends.')}</p>}
+            {isPaidTier && (
+              <p>
+                {t(
+                  'Khi gia hạn, thời gian mới được cộng vào cuối kỳ hiện tại.',
+                  'Renewals start after your current plan ends.'
+                )}
+              </p>
+            )}
           </div>
-          <Button size="sm" variant="ghost" disabled={meLoading || plansLoading} onClick={() => setVersion(v => v + 1)}>
-            <RefreshCw size={15} aria-hidden/>{t('Cập nhật','Refresh')}
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={meLoading || plansLoading}
+            onClick={() => setVersion(v => v + 1)}
+          >
+            <RefreshCw size={15} aria-hidden />
+            {t('Cập nhật', 'Refresh')}
           </Button>
         </section>
       )}
 
       {refPreview && refPreview.valid && (
-        <aside className="flex flex-wrap items-center justify-between gap-3 rounded-control border-2 border-accent bg-accent/15 px-4 py-3 text-ui" role="status">
+        <aside
+          className="flex flex-wrap items-center justify-between gap-3 rounded-control border-2 border-accent bg-accent/15 px-4 py-3 text-ui"
+          role="status"
+        >
           <div className="min-w-0">
             <strong>
               {t(
                 `Lời mời từ ${refPreview.referrerName ?? 'bạn học'} · Nhận ngay +${refPreview.refereeRewardDays} ngày Premium miễn phí!`,
-                `Invited by ${refPreview.referrerName ?? 'a friend'} · Get +${refPreview.refereeRewardDays} free days of Premium!`,
+                `Invited by ${refPreview.referrerName ?? 'a friend'} · Get +${refPreview.refereeRewardDays} free days of Premium!`
               )}
             </strong>
             <p className="mb-0 mt-0.5 text-caption text-ink-muted">
               {t(
                 `Mã mời ${refPreview.code}. Áp dụng mã và hoàn thành 1 bài học đầu tiên để mở khóa ngay +${refPreview.refereeRewardDays} ngày Premium.`,
-                `Code ${refPreview.code}. Apply it and complete 1 lesson to unlock +${refPreview.refereeRewardDays} days of Premium.`,
+                `Code ${refPreview.code}. Apply it and complete 1 lesson to unlock +${refPreview.refereeRewardDays} days of Premium.`
               )}
             </p>
             {refMessage && (
-              <p className={`mb-0 mt-1 text-caption font-semibold ${refMessage.ok ? 'text-success' : 'text-danger'}`}>
+              <p
+                className={`mb-0 mt-1 text-caption font-semibold ${refMessage.ok ? 'text-success' : 'text-danger'}`}
+              >
                 {refMessage.text}
               </p>
             )}
           </div>
           {!refMessage?.ok && (
-            <Button size="sm" variant="primary" disabled={refApplying} busy={refApplying} onClick={() => void handleApplyBannerReferral()}>
+            <Button
+              size="sm"
+              variant="primary"
+              disabled={refApplying}
+              busy={refApplying}
+              onClick={() => void handleApplyBannerReferral()}
+            >
               <Sparkles size={15} aria-hidden="true" />
-              {user ? t('Áp dụng mã ngay', 'Apply invite code') : t('Đăng nhập để nhận quà', 'Sign in to claim')}
+              {user
+                ? t('Áp dụng mã ngay', 'Apply invite code')
+                : t('Đăng nhập để nhận quà', 'Sign in to claim')}
             </Button>
           )}
         </aside>
       )}
       {catalog?.earlyRenewal?.eligible && (
-        <aside className="rounded-control border-2 border-accent bg-accent/15 px-4 py-3 text-ui" role="status">
+        <aside
+          className="rounded-control border-2 border-accent bg-accent/15 px-4 py-3 text-ui"
+          role="status"
+        >
           <strong>
             {t(
               `Ưu đãi gia hạn sớm! Nhận thưởng +${catalog.earlyRenewal.quarterlyBonusDays} ngày (gói Quý) hoặc +${catalog.earlyRenewal.yearlyBonusDays} ngày (gói Năm).`,
-              `Early Renewal Bonus! Get +${catalog.earlyRenewal.quarterlyBonusDays} extra days (Quarterly) or +${catalog.earlyRenewal.yearlyBonusDays} extra days (Yearly).`,
+              `Early Renewal Bonus! Get +${catalog.earlyRenewal.quarterlyBonusDays} extra days (Quarterly) or +${catalog.earlyRenewal.yearlyBonusDays} extra days (Yearly).`
             )}
           </strong>{' '}
+          {t('Gia hạn trước ', 'Renew before ')}
+          {catalog.earlyRenewal.expiresAt
+            ? formatBillingDate(catalog.earlyRenewal.expiresAt, en)
+            : ''}
           {t(
-            'Gia hạn trước ',
-            'Renew before ',
+            ' để tự động cộng thêm ngày thưởng vào cuối kỳ hiện tại.',
+            ' to add bonus days automatically onto your current plan.'
           )}
-          {catalog.earlyRenewal.expiresAt ? formatBillingDate(catalog.earlyRenewal.expiresAt, en) : ''}
-          {t(' để tự động cộng thêm ngày thưởng vào cuối kỳ hiện tại.', ' to add bonus days automatically onto your current plan.')}
         </aside>
       )}
       {catalog?.sprintCredit?.eligible && (
-        <aside className="rounded-control border-2 border-success bg-success/10 px-4 py-3 text-ui" role="status">
+        <aside
+          className="rounded-control border-2 border-success bg-success/10 px-4 py-3 text-ui"
+          role="status"
+        >
           <strong>
             {t(
               `Ưu đãi trừ thẳng ${money(catalog.sprintCredit.discountVnd)} đang sẵn sàng!`,
-              `${money(catalog.sprintCredit.discountVnd)} Sprint upgrade credit active!`,
+              `${money(catalog.sprintCredit.discountVnd)} Sprint upgrade credit active!`
             )}
           </strong>{' '}
+          {t('Nâng lên gói Quý hoặc Năm trước ', 'Upgrade to Quarterly or Yearly before ')}
+          {catalog.sprintCredit.expiresAt
+            ? formatBillingDate(catalog.sprintCredit.expiresAt, en)
+            : ''}
           {t(
-            'Nâng lên gói Quý hoặc Năm trước ',
-            'Upgrade to Quarterly or Yearly before ',
+            ' để được giảm trực tiếp vào đơn thanh toán.',
+            ' to apply this discount automatically.'
           )}
-          {catalog.sprintCredit.expiresAt ? formatBillingDate(catalog.sprintCredit.expiresAt, en) : ''}
-          {t(' để được giảm trực tiếp vào đơn thanh toán.', ' to apply this discount automatically.')}
         </aside>
       )}
-      {ready && user && entitlement?.tier === 'FREE' && catalog && !plansError && <UpgradeReason key={user.id} library={catalog.library} en={en}/>}
-      {orderError && <p role="alert" className="m-0 text-danger">{orderError}</p>}
-      {user && billingMe?.usage && <UsagePanel usage={billingMe.usage} en={en}/>}
+      {ready && user && entitlement?.tier === 'FREE' && catalog && !plansError && (
+        <UpgradeReason key={user.id} library={catalog.library} en={en} />
+      )}
+      {orderError && (
+        <p role="alert" className="m-0 text-danger">
+          {orderError}
+        </p>
+      )}
+      {user && billingMe?.usage && <UsagePanel usage={billingMe.usage} en={en} />}
       <section aria-label={t('Chọn gói học', 'Choose a plan')}>
-        {plansLoading && !plans.length ? <ListSkeleton kind="plans" count={3}/> : plansError ? (
+        {plansLoading && !plans.length ? (
+          <ListSkeleton kind="plans" count={3} />
+        ) : plansError ? (
           <Card className="grid justify-items-center gap-3">
-            <p role="alert" className="m-0 text-danger">{plansError}</p>
-            <Button onClick={() => setVersion(v => v + 1)}>{t('Thử lại','Try again')}</Button>
+            <p role="alert" className="m-0 text-danger">
+              {plansError}
+            </p>
+            <Button onClick={() => setVersion(v => v + 1)}>{t('Thử lại', 'Try again')}</Button>
           </Card>
         ) : (
           <PremiumPricing
@@ -435,13 +566,30 @@ export function UpgradePlans() {
             retry={() => setVersion(v => v + 1)}
           />
         )}
-        {plansStubMode && <p className="mb-0 mt-2 rounded-control bg-warning/15 px-3 py-2 text-center text-caption">
-          {t('Chế độ thử nghiệm · Không chuyển tiền thật.', 'Test checkout · Do not send real money.')}
-        </p>}
+        {plansStubMode && (
+          <p className="mb-0 mt-2 rounded-control bg-warning/15 px-3 py-2 text-center text-caption">
+            {t(
+              'Chế độ thử nghiệm · Không chuyển tiền thật.',
+              'Test checkout · Do not send real money.'
+            )}
+          </p>
+        )}
       </section>
-      {catalog && !plansError && <PlanComparison plans={plans} library={catalog.library ?? []} freeTerms={catalog.freeTerms} en={en}/>}
+      {catalog && !plansError && (
+        <PlanComparison
+          plans={plans}
+          library={catalog.library ?? []}
+          freeTerms={catalog.freeTerms}
+          en={en}
+        />
+      )}
       {ready && user && (
-        <GrowthHub userId={user.id} en={en} revision={version} onRewarded={() => setVersion(v => v + 1)} />
+        <GrowthHub
+          userId={user.id}
+          en={en}
+          revision={version}
+          onRewarded={() => setVersion(v => v + 1)}
+        />
       )}
       {/* Order History for signed-in users */}
       {user && billingMe && billingMe.orders.length > 0 && (
@@ -478,7 +626,9 @@ export function UpgradePlans() {
                         disabled={cancellingId === order.id}
                         onClick={() => void handleCancelOrder(order.id)}
                       >
-                        {cancellingId === order.id ? t('Đang hủy…', 'Cancelling…') : t('Hủy đơn', 'Cancel')}
+                        {cancellingId === order.id
+                          ? t('Đang hủy…', 'Cancelling…')
+                          : t('Hủy đơn', 'Cancel')}
                       </Button>
                     </>
                   )}
@@ -519,16 +669,16 @@ export function UpgradePlans() {
                   {activeOrder.planType === 'TOPUP'
                     ? t(
                         `Đã cộng +${(activeOrder.creditAmount ?? 0).toLocaleString('vi-VN')} điểm AI vào ví dự phòng của bạn (hạn dùng ${activeOrder.durationDays} ngày).`,
-                        `We added +${(activeOrder.creditAmount ?? 0).toLocaleString('en-US')} AI credits to your reserve wallet (valid ${activeOrder.durationDays} days).`,
+                        `We added +${(activeOrder.creditAmount ?? 0).toLocaleString('en-US')} AI credits to your reserve wallet (valid ${activeOrder.durationDays} days).`
                       )
                     : activeOrder.planType === 'SQUAD'
                       ? t(
                           `Đã cộng ${activeOrder.durationDays} ngày Premium cho bạn và tạo 2 link mời Suất Nhóm Học Chung ở mục Quà tặng bên dưới!`,
-                          `We added ${activeOrder.durationDays} days of Premium for you and generated 2 Study Squad invite links below!`,
+                          `We added ${activeOrder.durationDays} days of Premium for you and generated 2 Study Squad invite links below!`
                         )
                       : t(
                           `Đã cộng ${activeOrder.durationDays} ngày học vào tài khoản của bạn.`,
-                          `We added ${activeOrder.durationDays} days to your account.`,
+                          `We added ${activeOrder.durationDays} days to your account.`
                         )}
                 </p>
                 {returnTo ? (
@@ -541,7 +691,11 @@ export function UpgradePlans() {
                     {t('Quay lại bài học vừa chọn', 'Return to your lesson')}
                   </Link>
                 ) : (
-                  <Button variant="primary" className="mt-2 w-full" onClick={() => setActiveOrder(null)}>
+                  <Button
+                    variant="primary"
+                    className="mt-2 w-full"
+                    onClick={() => setActiveOrder(null)}
+                  >
                     <Sparkles size={17} aria-hidden="true" />
                     {t('Bắt đầu học ngay', 'Start learning')}
                   </Button>
@@ -562,26 +716,37 @@ export function UpgradePlans() {
               <>
                 <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-control border border-line bg-surface-muted/70 px-4 py-3">
                   <div>
-                    <p className="m-0 text-caption text-ink-muted">{t('Số tiền thanh toán', 'Amount due')}</p>
-                    <p className="m-0 text-page font-bold tabular-nums">{money(activeOrder.amountVnd)}</p>
+                    <p className="m-0 text-caption text-ink-muted">
+                      {t('Số tiền thanh toán', 'Amount due')}
+                    </p>
+                    <p className="m-0 text-page font-bold tabular-nums">
+                      {money(activeOrder.amountVnd)}
+                    </p>
                     {activeOrder.planType === 'TOPUP' ? (
                       <p className="text-caption">
                         {t(
                           `Cộng ngay +${(activeOrder.creditAmount ?? 0).toLocaleString('vi-VN')} điểm AI vào ví dự phòng sau khi thanh toán (hạn dùng ${activeOrder.durationDays} ngày).`,
-                          `Adds +${(activeOrder.creditAmount ?? 0).toLocaleString('en-US')} AI credits to your reserve wallet immediately after payment (valid ${activeOrder.durationDays} days).`,
+                          `Adds +${(activeOrder.creditAmount ?? 0).toLocaleString('en-US')} AI credits to your reserve wallet immediately after payment (valid ${activeOrder.durationDays} days).`
                         )}
                       </p>
                     ) : billingMe?.usage?.paidThrough ? (
                       <p className="text-caption">
                         {t('Kỳ mới dự kiến bắt đầu ', 'New period expected to start ')}
                         {formatBillingDate(billingMe.usage.paidThrough, en)}.{' '}
-                        {t('Gia hạn không cấp lại Điểm AI ngay.', 'Renewing does not reset AI credits immediately.')}
+                        {t(
+                          'Gia hạn không cấp lại Điểm AI ngay.',
+                          'Renewing does not reset AI credits immediately.'
+                        )}
                       </p>
                     ) : null}
                   </div>
                   <div className="text-right">
-                    <p className="m-0 text-caption text-ink-muted">{t('Mã đơn hàng', 'Order code')}</p>
-                    <p className="m-0 font-mono text-ui font-bold">#{activeOrder.providerOrderCode}</p>
+                    <p className="m-0 text-caption text-ink-muted">
+                      {t('Mã đơn hàng', 'Order code')}
+                    </p>
+                    <p className="m-0 font-mono text-ui font-bold">
+                      #{activeOrder.providerOrderCode}
+                    </p>
                   </div>
                 </div>
 
@@ -610,13 +775,19 @@ export function UpgradePlans() {
                   )}
                   {activeOrder.qrCode && !qrIsImage && (
                     <div className="flex min-w-0 w-full items-center gap-2 rounded border border-line bg-surface px-2.5 py-1.5">
-                      <code className="min-w-0 flex-1 truncate text-xs text-ink-muted">{activeOrder.qrCode}</code>
+                      <code className="min-w-0 flex-1 truncate text-xs text-ink-muted">
+                        {activeOrder.qrCode}
+                      </code>
                       <button
                         type="button"
                         onClick={() => void handleCopyQr(activeOrder.qrCode!)}
                         className="inline-flex shrink-0 items-center gap-1 rounded border border-edge bg-surface-muted px-2 py-1 text-xs font-semibold text-ink hover:bg-accent/40"
                       >
-                        {copiedQr ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+                        {copiedQr ? (
+                          <Check size={13} aria-hidden="true" />
+                        ) : (
+                          <Copy size={13} aria-hidden="true" />
+                        )}
                         {copiedQr ? t('Đã chép', 'Copied') : t('Chép mã QR', 'Copy QR')}
                       </button>
                     </div>
@@ -640,9 +811,9 @@ export function UpgradePlans() {
                 )}
 
                 <div className="grid gap-2.5">
-                  {activeOrder.checkoutUrl && !activeOrder.stubMode && (
+                  {isSafeCheckoutUrl(activeOrder.checkoutUrl) && !activeOrder.stubMode && (
                     <a
-                      href={activeOrder.checkoutUrl}
+                      href={activeOrder.checkoutUrl!}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="press-effect sketch-surface inline-flex min-h-11 items-center justify-center gap-2 rounded-control border-2 border-edge bg-action px-4 py-2 font-semibold text-action-ink no-underline shadow-card"
@@ -668,7 +839,11 @@ export function UpgradePlans() {
                   )}
 
                   <div className="grid grid-cols-2 gap-2">
-                    <Button variant="secondary" className="w-full" onClick={() => setActiveOrder(null)}>
+                    <Button
+                      variant="secondary"
+                      className="w-full"
+                      onClick={() => setActiveOrder(null)}
+                    >
                       {t('Để sau', 'Close')}
                     </Button>
                     <Button
@@ -677,7 +852,9 @@ export function UpgradePlans() {
                       disabled={cancellingId === activeOrder.id}
                       onClick={() => void handleCancelOrder(activeOrder.id)}
                     >
-                      {cancellingId === activeOrder.id ? t('Đang hủy…', 'Cancelling…') : t('Hủy đơn này', 'Cancel order')}
+                      {cancellingId === activeOrder.id
+                        ? t('Đang hủy…', 'Cancelling…')
+                        : t('Hủy đơn này', 'Cancel order')}
                     </Button>
                   </div>
                 </div>

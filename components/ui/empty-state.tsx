@@ -23,12 +23,7 @@ export function EmptyState({
 }: EmptyStateProps) {
   const Heading = headingLevel === 1 ? 'h1' : 'h2';
   return (
-    <Card
-      as={as}
-      tone="surface"
-      padding="lg"
-      className={cx('max-w-[43rem] border-2', className)}
-    >
+    <Card as={as} tone="surface" padding="lg" className={cx('max-w-[43rem] border-2', className)}>
       <Heading
         className={
           headingLevel === 1

@@ -28,13 +28,15 @@ export function usePointsRank(userId?: string) {
       pending?.abort();
       const controller = new AbortController();
       pending = controller;
-      loadLeaderboard('score', true, controller.signal).then(({ self }) => {
-        if (!controller.signal.aborted && self && self.userId === userId) {
-          setCurrent({ userId: self.userId, rank: self.rank });
-        }
-      }).catch(() => {
-        if (!controller.signal.aborted) setCurrent(undefined);
-      });
+      loadLeaderboard('score', true, controller.signal)
+        .then(({ self }) => {
+          if (!controller.signal.aborted && self && self.userId === userId) {
+            setCurrent({ userId: self.userId, rank: self.rank });
+          }
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setCurrent(undefined);
+        });
     }
     window.addEventListener(rankEvent, receive);
     document.addEventListener('visibilitychange', refresh);

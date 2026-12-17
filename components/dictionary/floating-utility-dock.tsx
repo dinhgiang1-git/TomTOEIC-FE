@@ -44,11 +44,11 @@ export function FloatingUtilityDock({ userId }: { userId?: string }) {
       setIntent(
         selection
           ? { id: ++counter.current, term: selection.term, context: selection.context, action }
-          : { id: ++counter.current, term: '', action: 'focus' },
+          : { id: ++counter.current, term: '', action: 'focus' }
       );
       setActive('dictionary');
     },
-    [],
+    []
   );
 
   useEffect(() => {

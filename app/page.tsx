@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { GrammarShelf } from '../components/grammar-shelf';
@@ -9,13 +10,16 @@ import { SectionHeading } from '../components/ui/section-heading';
 import { UiText } from '../components/ui-text';
 import { VocabularyShelf } from '../components/vocabulary-shelf';
 
+export const metadata: Metadata = {
+  title: 'TomTOEIC — Học Tiếng Anh Cùng Tom & Jerry',
+  description:
+    'Luyện thi TOEIC miễn phí cùng Tom & Jerry: từ vựng theo chủ đề, ngữ pháp, luyện nghe Dictation/Shadowing, luyện nói, luyện viết và thi thử TOEIC.',
+};
+
 function ShelfHeading({ id, children, href }: { id: string; children: ReactNode; href: string }) {
   return (
     <SectionHeading id={id} level={2} lined>
-      <Link
-        href={href}
-        className="no-underline hover:text-link focus-visible:text-link"
-      >
+      <Link href={href} className="no-underline hover:text-link focus-visible:text-link">
         {children}
       </Link>
     </SectionHeading>

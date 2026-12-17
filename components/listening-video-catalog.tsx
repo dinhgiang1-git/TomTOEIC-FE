@@ -2,7 +2,7 @@
 import { usePremiumPrompt } from './premium-prompt';
 import { PremiumMark } from './premium-mark';
 
-import {useContentAccess} from './use-content-access';
+import { useContentAccess } from './use-content-access';
 import Link from 'next/link';
 import { ChevronRight, Headphones, Play, Search, Video } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
@@ -85,7 +85,11 @@ function VideoCard({
       <Link
         data-return-card={video.id}
         aria-haspopup={locked ? 'dialog' : undefined}
-        onClick={locked ? event => promptPremium('video', video.title, event, { contentId: video.id }) : undefined}
+        onClick={
+          locked
+            ? event => promptPremium('video', video.title, event, { contentId: video.id })
+            : undefined
+        }
         href={locked ? '/nang-cap/?from=video' : videoHref(video.id)}
         className="return-highlight-card notebook-card group flex h-full min-w-0 flex-col overflow-hidden rounded-card border-2 border-edge/80 bg-surface text-ink no-underline shadow-[1.5px_1.5px_0_var(--nh-shadow-color)] focus-visible:outline-2 focus-visible:outline-link focus-visible:outline-offset-4"
       >
@@ -116,10 +120,17 @@ function VideoCard({
           <h3 className="m-0 line-clamp-2 text-[0.9375rem] font-bold leading-snug text-ink">
             <span className="notebook-card-mark">{video.title}</span>
           </h3>
-          <div className="flex items-center justify-between gap-2"><p className="m-0 truncate text-xs text-ink-muted">{creator}</p>{locked && <PremiumMark />}</div>
+          <div className="flex items-center justify-between gap-2">
+            <p className="m-0 truncate text-xs text-ink-muted">{creator}</p>
+            {locked && <PremiumMark />}
+          </div>
           <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-2 text-[11.5px] text-ink-muted">
             <span className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 font-medium">
-              {video.cueCount > 0 && video.capabilities.timedTranscript ? <Headphones size={11} aria-hidden="true" /> : <Play size={10} aria-hidden="true" />}
+              {video.cueCount > 0 && video.capabilities.timedTranscript ? (
+                <Headphones size={11} aria-hidden="true" />
+              ) : (
+                <Play size={10} aria-hidden="true" />
+              )}
               {t(videoPracticeLabel(video, false), videoPracticeLabel(video, true))}
             </span>
             {progress ? (
@@ -210,7 +221,7 @@ export function ListeningVideoCatalog() {
           <p className="mb-0 mt-1 text-ui text-ink-muted">
             {t(
               'Chọn chủ đề bạn thích để luyện nghe – nói theo (Shadowing) từ A1 đến C1.',
-              'Pick a topic you enjoy and practise Shadowing from A1 to C1.',
+              'Pick a topic you enjoy and practise Shadowing from A1 to C1.'
             )}
           </p>
         </div>
@@ -236,7 +247,7 @@ export function ListeningVideoCatalog() {
                 'inline-flex min-h-[var(--ctrl-h-xs)] cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
                 !channel
                   ? 'border-edge bg-action text-action-ink shadow-[1px_1px_0_var(--nh-shadow-color)]'
-                  : 'border-edge/20 bg-surface text-ink-muted hover:border-edge/45 hover:text-ink',
+                  : 'border-edge/20 bg-surface text-ink-muted hover:border-edge/45 hover:text-ink'
               )}
             >
               <span>{t('Tất cả chủ đề', 'All topics')}</span>
@@ -255,7 +266,7 @@ export function ListeningVideoCatalog() {
                     'inline-flex min-h-[var(--ctrl-h-xs)] cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
                     selected
                       ? 'border-edge bg-action text-action-ink shadow-[1px_1px_0_var(--nh-shadow-color)]'
-                      : 'border-edge/20 bg-surface text-ink-muted hover:border-edge/45 hover:text-ink',
+                      : 'border-edge/20 bg-surface text-ink-muted hover:border-edge/45 hover:text-ink'
                   )}
                 >
                   <span>{group.title}</span>
@@ -355,9 +366,7 @@ export function ListeningVideoCatalog() {
                         </span>
                       </div>
                       {sub && (
-                        <p className="mb-0 mt-1 text-xs text-ink-muted">
-                          {en ? sub[1] : sub[0]}
-                        </p>
+                        <p className="mb-0 mt-1 text-xs text-ink-muted">{en ? sub[1] : sub[0]}</p>
                       )}
                     </div>
                     <button
@@ -371,7 +380,8 @@ export function ListeningVideoCatalog() {
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {preview.map(video => (
-                      <VideoCard locked={access.locked(video.id)}
+                      <VideoCard
+                        locked={access.locked(video.id)}
                         key={video.id}
                         video={video}
                         progress={resume[video.id]}
@@ -404,7 +414,8 @@ export function ListeningVideoCatalog() {
             )}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {filteredItems.map(video => (
-                <VideoCard locked={access.locked(video.id)}
+                <VideoCard
+                  locked={access.locked(video.id)}
                   key={video.id}
                   video={video}
                   progress={resume[video.id]}

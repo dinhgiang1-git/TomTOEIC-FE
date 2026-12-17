@@ -13,10 +13,18 @@ export function useApiResource<T>(path: string | null, authenticated = false, id
     const controller = new AbortController();
     setState({ key });
     vocabularyRequest<T>(path, { private: authenticated, signal: controller.signal })
-      .then(data => { if (!controller.signal.aborted) setState({ key, data }); })
-      .catch(error => { if (!controller.signal.aborted) setState({ key, error }); });
+      .then(data => {
+        if (!controller.signal.aborted) setState({ key, data });
+      })
+      .catch(error => {
+        if (!controller.signal.aborted) setState({ key, error });
+      });
     return () => controller.abort();
   }, [path, key, authenticated, version]);
-  return { data: state.key === key ? state.data : undefined, error: state.key === key ? state.error : undefined,
-    loading: Boolean(path) && (state.key !== key || (!state.data && !state.error)), retry };
+  return {
+    data: state.key === key ? state.data : undefined,
+    error: state.key === key ? state.error : undefined,
+    loading: Boolean(path) && (state.key !== key || (!state.data && !state.error)),
+    retry,
+  };
 }

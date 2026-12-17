@@ -11,7 +11,8 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'TomTOEIC — Học Tiếng Anh Cùng Tom & Jerry',
-  description: 'Học từ vựng tiếng Anh theo chủ đề, luyện trắc nghiệm và xem lời giải tiếng Việt. Dành cho người mới luyện TOEIC.',
+  description:
+    'Học từ vựng tiếng Anh theo chủ đề, luyện trắc nghiệm và xem lời giải tiếng Việt. Dành cho người mới luyện TOEIC.',
   icons: { icon: { url: '/brand/tom-toeic-icon-stylized.png', type: 'image/png', sizes: '64x64' } },
 };
 
@@ -19,18 +20,22 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="vi" className="dark" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `(function(){try{var theme=localStorage.getItem('tomtoeic/theme');document.documentElement.classList.toggle('dark',theme!=='light'&&(theme!=='system'||window.matchMedia('(prefers-color-scheme: dark)').matches));}catch{}})();` }} />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var theme=localStorage.getItem('tomtoeic/theme');document.documentElement.classList.toggle('dark',theme!=='light'&&(theme!=='system'||window.matchMedia('(prefers-color-scheme: dark)').matches));var rawPrefs=localStorage.getItem('tomtoeic/preferences');var prefs=rawPrefs?JSON.parse(rawPrefs):null;document.documentElement.dataset.uiStyle=prefs&&prefs.appearance==='sketch'?'sketch':'neo';}catch{}})();`,
+          }}
+        />
       </head>
       <body>
         <ThemeProvider>
           <PreferencesProvider>
-          <ProgressProvider>
-          <AuthModalProvider>
-            <SettingsModalProvider>
-            <AppShell footer={<SiteFooter />}>{children}</AppShell>
-            </SettingsModalProvider>
-          </AuthModalProvider>
-          </ProgressProvider>
+            <ProgressProvider>
+              <AuthModalProvider>
+                <SettingsModalProvider>
+                  <AppShell footer={<SiteFooter />}>{children}</AppShell>
+                </SettingsModalProvider>
+              </AuthModalProvider>
+            </ProgressProvider>
           </PreferencesProvider>
         </ThemeProvider>
       </body>

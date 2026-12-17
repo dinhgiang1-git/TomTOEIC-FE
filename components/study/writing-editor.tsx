@@ -7,7 +7,7 @@ export function countWritingWords(value: string): number {
 export function writingWordRangeStatus(
   words: number,
   minWords?: number | null,
-  maxWords?: number | null,
+  maxWords?: number | null
 ): 'UNDER' | 'IN_RANGE' | 'OVER' | null {
   const hasMin = typeof minWords === 'number' && minWords > 0;
   const hasMax = typeof maxWords === 'number' && maxWords > 0;
@@ -85,11 +85,7 @@ export function WritingEditor({
         : 'border-[hsl(var(--warning-border))] bg-[hsl(var(--warning-bg))] text-[hsl(var(--warning-text))]';
 
   const barTone =
-    rangeStatus === 'IN_RANGE'
-      ? 'bg-success'
-      : rangeStatus === 'OVER'
-        ? 'bg-danger'
-        : 'bg-action';
+    rangeStatus === 'IN_RANGE' ? 'bg-success' : rangeStatus === 'OVER' ? 'bg-danger' : 'bg-action';
 
   const targetRange =
     typeof minWords === 'number' && typeof maxWords === 'number' && maxWords > 0
@@ -102,7 +98,8 @@ export function WritingEditor({
       : typeof suggestedWords === 'number' && suggestedWords > 0
         ? suggestedWords
         : 0;
-  const progressPct = progressGoal > 0 ? Math.min(100, Math.round((words / progressGoal) * 100)) : 0;
+  const progressPct =
+    progressGoal > 0 ? Math.min(100, Math.round((words / progressGoal) * 100)) : 0;
 
   return (
     <div className="flex min-w-0 flex-col overflow-hidden rounded-[16px] border-2 border-edge bg-surface shadow-[2px_3px_0_color-mix(in_srgb,var(--nh-shadow-color)_16%,transparent)]">
@@ -115,11 +112,13 @@ export function WritingEditor({
             </label>
             <div className="flex items-center gap-2 text-xs tabular-nums text-ink-muted">
               <span>
-                <strong className="font-semibold text-ink">{paragraphs}</strong> {en ? 'para' : 'đoạn'}
+                <strong className="font-semibold text-ink">{paragraphs}</strong>{' '}
+                {en ? 'para' : 'đoạn'}
               </span>
               <span aria-hidden="true">·</span>
               <span>
-                <strong className="font-semibold text-ink">{sentences}</strong> {en ? 'sent' : 'câu'}
+                <strong className="font-semibold text-ink">{sentences}</strong>{' '}
+                {en ? 'sent' : 'câu'}
               </span>
             </div>
           </div>
@@ -128,13 +127,18 @@ export function WritingEditor({
             <span className="font-semibold tabular-nums text-ink">
               {words}
               {targetRange ? (
-                <span className="font-normal text-ink-muted"> / {targetRange} {en ? 'words' : 'từ'}</span>
+                <span className="font-normal text-ink-muted">
+                  {' '}
+                  / {targetRange} {en ? 'words' : 'từ'}
+                </span>
               ) : (
                 <span className="font-normal text-ink-muted"> {en ? 'words' : 'từ'}</span>
               )}
             </span>
             {rangeLabel && (
-              <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${rangeTone}`}>
+              <span
+                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${rangeTone}`}
+              >
                 {rangeLabel}
               </span>
             )}
@@ -177,9 +181,12 @@ export function WritingEditor({
           <span id={id + '-status'} role="status" aria-live="polite" className="font-medium">
             {status}
           </span>
-          <span aria-hidden="true" className="opacity-50">·</span>
+          <span aria-hidden="true" className="opacity-50">
+            ·
+          </span>
           <span className="shrink-0 tabular-nums opacity-80">
-            {value.length.toLocaleString(en ? 'en-GB' : 'vi-VN')} / {maxLength.toLocaleString(en ? 'en-GB' : 'vi-VN')}
+            {value.length.toLocaleString(en ? 'en-GB' : 'vi-VN')} /{' '}
+            {maxLength.toLocaleString(en ? 'en-GB' : 'vi-VN')}
           </span>
         </div>
         {footerActions && <div className="flex flex-wrap items-center gap-2">{footerActions}</div>}

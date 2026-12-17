@@ -1,8 +1,24 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { auth, type AuthUser as User } from '../lib/auth';
-import { emptyProgress, mergeProgress, progressKey, readProgress, type Lesson, type Progress } from '../lib/progress';
+import {
+  emptyProgress,
+  mergeProgress,
+  progressKey,
+  readProgress,
+  type Lesson,
+  type Progress,
+} from '../lib/progress';
 
 type ProgressContext = {
   progress: Progress;
@@ -20,6 +36,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState(false);
   const current = useRef({ key: progressKey, data: emptyProgress });
+  const loadedOwner = useRef<string | null | undefined>(undefined);
 
   const persist = useCallback((key: string, data: Progress) => {
     current.current = { key, data };
@@ -36,19 +53,35 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const load = (nextUser: User | null) => {
-      const key = nextUser ? `${progressKey}/${nextUser.id}` : progressKey;
-      const guest = readProgress(progressKey);
-      const account = current.current.key === key && (Object.keys(current.current.data.lessons).length || Object.keys(current.current.data.flags).length)
-        ? current.current.data
-        : readProgress(key);
-      persist(key, nextUser ? mergeProgress(account, guest) : account);
+      const nextOwner = nextUser?.id ?? null;
+      if (loadedOwner.current !== nextOwner) {
+        loadedOwner.current = nextOwner;
+        const key = nextUser ? `${progressKey}/${nextUser.id}` : progressKey;
+        const guest = readProgress(progressKey);
+        const account =
+          current.current.key === key &&
+          (Object.keys(current.current.data.lessons).length ||
+            Object.keys(current.current.data.flags).length)
+            ? current.current.data
+            : readProgress(key);
+        persist(key, nextUser ? mergeProgress(account, guest) : account);
+      }
       setUser(nextUser);
       setReady(true);
     };
     let active = true;
-    const unsubscribe = auth.subscribe(next => { if (active) load(next); });
-    void auth.refresh();
-    return () => { active = false; unsubscribe(); };
+    const unsubscribe = auth.subscribe(next => {
+      if (active) load(next);
+    });
+    void auth.refresh().finally(() => {
+      if (!active) return;
+      if (loadedOwner.current === undefined) load(null);
+      else setReady(true);
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [persist]);
 
   useEffect(() => {
@@ -65,18 +98,24 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
   // Guest/legacy lessons stay local. Account vocabulary states use useUnitLearning and the API.
 
-  function saveLesson(slug: string, lesson: Lesson) {
-    const { key, data } = current.current;
-    const updatedAt = Math.max(Date.now(), (data.lessons[slug]?.updatedAt ?? 0) + 1);
-    return persist(key, { ...data, lessons: { ...data.lessons, [slug]: { updatedAt, value: lesson } } });
-  }
-
-
-  return (
-    <Context.Provider value={{ progress, ready, user, storageError, saveLesson }}>
-      {children}
-    </Context.Provider>
+  const saveLesson = useCallback(
+    (slug: string, lesson: Lesson) => {
+      const { key, data } = current.current;
+      const updatedAt = Math.max(Date.now(), (data.lessons[slug]?.updatedAt ?? 0) + 1);
+      return persist(key, {
+        ...data,
+        lessons: { ...data.lessons, [slug]: { updatedAt, value: lesson } },
+      });
+    },
+    [persist]
   );
+
+  const value = useMemo(
+    () => ({ progress, ready, user, storageError, saveLesson }),
+    [progress, ready, user, storageError, saveLesson]
+  );
+
+  return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 
 export function useProgress() {

@@ -32,7 +32,8 @@ export function AnswerOption({
         'justify-start gap-3 text-start disabled:opacity-100',
         state
           ? answerOptionStates[state]
-          : disabled && 'disabled:border-line disabled:bg-transparent disabled:text-ink-muted disabled:opacity-65 disabled:shadow-none',
+          : disabled &&
+              'disabled:border-line disabled:bg-transparent disabled:text-ink-muted disabled:opacity-65 disabled:shadow-none'
       )}
     >
       {state === 'correct' || state === 'missed' ? (
@@ -48,13 +49,15 @@ export function AnswerOption({
           aria-hidden="true"
           className={cx(
             'inline-grid h-7 w-7 shrink-0 place-items-center rounded-[0.38rem] border text-ui',
-            disabled ? 'border-line text-ink-muted' : 'border-edge',
+            disabled ? 'border-line text-ink-muted' : 'border-edge'
           )}
         >
           {index + 1}
         </span>
       )}
-      <span lang={lang} className="text-learning leading-[1.55]">{label}</span>
+      <span lang={lang} className="text-learning leading-[1.55]">
+        {label}
+      </span>
     </Button>
   );
 }

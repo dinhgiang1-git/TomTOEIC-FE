@@ -84,7 +84,7 @@ export function OverviewTab({
       value: num.format(accounts.total),
       detail: t(
         `+${num.format(accounts.newInWindow)} mới (${monitoring.windowDays}N) · ${num.format(accounts.googleLinked)} Google`,
-        `+${num.format(accounts.newInWindow)} new (${monitoring.windowDays}d) · ${num.format(accounts.googleLinked)} Google`,
+        `+${num.format(accounts.newInWindow)} new (${monitoring.windowDays}d) · ${num.format(accounts.googleLinked)} Google`
       ),
       icon: Users,
       iconTone: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
@@ -97,7 +97,7 @@ export function OverviewTab({
       badge: `DAU ${num.format(engagement.dau)}`,
       detail: t(
         `${num.format(accounts.activeSessions)} phiên đăng nhập · ${num.format(engagement.totalEvents)} lượt học (${monitoring.windowDays}N)`,
-        `${num.format(accounts.activeSessions)} active sessions · ${num.format(engagement.totalEvents)} actions (${monitoring.windowDays}d)`,
+        `${num.format(accounts.activeSessions)} active sessions · ${num.format(engagement.totalEvents)} actions (${monitoring.windowDays}d)`
       ),
       icon: Activity,
       iconTone: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
@@ -106,11 +106,14 @@ export function OverviewTab({
       key: 'revenue',
       label: t(`Doanh thu (${monitoring.windowDays}N)`, `Revenue (${monitoring.windowDays}d)`),
       value: billing ? money(billing.totalGrossVnd) : '—',
-      badge: t(`${num.format(accounts.activePremium)} Premium`, `${num.format(accounts.activePremium)} Premium`),
+      badge: t(
+        `${num.format(accounts.activePremium)} Premium`,
+        `${num.format(accounts.activePremium)} Premium`
+      ),
       detail: billing
         ? t(
             `${num.format(billing.totalPaidOrders)} đơn đã trả · Giảm trừ ${money(billing.totalDiscountVnd)}`,
-            `${num.format(billing.totalPaidOrders)} paid orders · Discounts ${money(billing.totalDiscountVnd)}`,
+            `${num.format(billing.totalPaidOrders)} paid orders · Discounts ${money(billing.totalDiscountVnd)}`
           )
         : t('Đang tải số liệu doanh thu…', 'Loading revenue metrics…'),
       icon: TrendingUp,
@@ -119,13 +122,19 @@ export function OverviewTab({
     },
     {
       key: 'ai',
-      label: t(`Chi phí AI (${monitoring.windowDays}N)`, `Est. AI Cost (${monitoring.windowDays}d)`),
+      label: t(
+        `Chi phí AI (${monitoring.windowDays}N)`,
+        `Est. AI Cost (${monitoring.windowDays}d)`
+      ),
       value: billing ? money(billing.estimatedAiCostVnd) : '—',
-      badge: billing && billing.totalGrossVnd > 0 ? `${billing.estimatedGrossMarginPct}% ${t('biên', 'margin')}` : undefined,
+      badge:
+        billing && billing.totalGrossVnd > 0
+          ? `${billing.estimatedGrossMarginPct}% ${t('biên', 'margin')}`
+          : undefined,
       detail: billing
         ? t(
             `${num.format(billing.aiUsageByFeature.reduce((s, r) => s + r.usedCalls, 0))} lượt gọi AI · ${num.format(billing.dailyPassRedemptions)} chìa khóa ngày`,
-            `${num.format(billing.aiUsageByFeature.reduce((s, r) => s + r.usedCalls, 0))} AI calls · ${num.format(billing.dailyPassRedemptions)} daily passes`,
+            `${num.format(billing.aiUsageByFeature.reduce((s, r) => s + r.usedCalls, 0))} AI calls · ${num.format(billing.dailyPassRedemptions)} daily passes`
           )
         : t('Đang ước tính chi phí AI…', 'Estimating AI usage…'),
       icon: Sparkles,
@@ -151,7 +160,13 @@ export function OverviewTab({
       label: t('Nghe & Dictation', 'Listening'),
       primary: `${num.format(contentInventory.listeningVideos)} ${t('video', 'videos')}`,
       secondary: `${num.format(contentInventory.listeningCues)} ${t('câu thoại', 'cues')}`,
-      warning: contentInventory.listeningCueFlags > 0 ? t(`${contentInventory.listeningCueFlags} báo lỗi`, `${contentInventory.listeningCueFlags} flagged`) : undefined,
+      warning:
+        contentInventory.listeningCueFlags > 0
+          ? t(
+              `${contentInventory.listeningCueFlags} báo lỗi`,
+              `${contentInventory.listeningCueFlags} flagged`
+            )
+          : undefined,
       icon: Headphones,
     },
     {
@@ -163,25 +178,37 @@ export function OverviewTab({
     {
       label: t('Luyện viết', 'Writing'),
       primary: `${num.format(contentInventory.writingPromptsPublished)} ${t('đề', 'prompts')}`,
-      secondary: t(`${num.format(engagement.writingAttempts)} bài nộp (${monitoring.windowDays}N)`, `${num.format(engagement.writingAttempts)} attempts (${monitoring.windowDays}d)`),
+      secondary: t(
+        `${num.format(engagement.writingAttempts)} bài nộp (${monitoring.windowDays}N)`,
+        `${num.format(engagement.writingAttempts)} attempts (${monitoring.windowDays}d)`
+      ),
       icon: PenTool,
     },
     {
       label: t('Luyện nói', 'Speaking'),
       primary: `${num.format(contentInventory.speakingPromptsPublished)} ${t('đề', 'prompts')}`,
-      secondary: t(`${num.format(engagement.speakingAttempts)} lượt nói (${monitoring.windowDays}N)`, `${num.format(engagement.speakingAttempts)} attempts (${monitoring.windowDays}d)`),
+      secondary: t(
+        `${num.format(engagement.speakingAttempts)} lượt nói (${monitoring.windowDays}N)`,
+        `${num.format(engagement.speakingAttempts)} attempts (${monitoring.windowDays}d)`
+      ),
       icon: Mic,
     },
     {
       label: 'TomWork',
       primary: `${num.format(contentInventory.workplaceScenariosActive)} ${t('kịch bản', 'scenarios')}`,
-      secondary: t(`${num.format(engagement.workplaceSessions)} phiên (${monitoring.windowDays}N)`, `${num.format(engagement.workplaceSessions)} sessions (${monitoring.windowDays}d)`),
+      secondary: t(
+        `${num.format(engagement.workplaceSessions)} phiên (${monitoring.windowDays}N)`,
+        `${num.format(engagement.workplaceSessions)} sessions (${monitoring.windowDays}d)`
+      ),
       icon: Briefcase,
     },
     {
       label: t('Kiểm tra đầu vào', 'Diagnostic'),
       primary: `${num.format(contentInventory.diagnosticQuestionsActive)} ${t('câu', 'questions')}`,
-      secondary: t(`${num.format(engagement.examAttempts)} lượt thi (${monitoring.windowDays}N)`, `${num.format(engagement.examAttempts)} exam runs (${monitoring.windowDays}d)`),
+      secondary: t(
+        `${num.format(engagement.examAttempts)} lượt thi (${monitoring.windowDays}N)`,
+        `${num.format(engagement.examAttempts)} exam runs (${monitoring.windowDays}d)`
+      ),
       icon: Database,
     },
   ];
@@ -214,7 +241,7 @@ export function OverviewTab({
               }
               className={cx(
                 'group flex flex-col justify-between gap-2.5 rounded-[0.95rem] border border-edge bg-surface p-4 transition-colors',
-                clickable && 'cursor-pointer hover:border-link',
+                clickable && 'cursor-pointer hover:border-link'
               )}
             >
               <div className="flex items-center justify-between gap-2">
@@ -266,14 +293,17 @@ export function OverviewTab({
               <p className="mb-0 mt-0.5 text-caption text-ink-muted">
                 {t(
                   'Chỉ theo dõi số liệu đồng bộ từ AI / script — không cần nhập tay trên dashboard.',
-                  'Read-only live counts synced via AI & scripts — no manual editing needed here.',
+                  'Read-only live counts synced via AI & scripts — no manual editing needed here.'
                 )}
               </p>
             </div>
             {contentInventory.listeningCueFlags > 0 && (
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
                 <AlertTriangle size={13} aria-hidden="true" />
-                {t(`${contentInventory.listeningCueFlags} cờ lỗi nghe`, `${contentInventory.listeningCueFlags} audio flags`)}
+                {t(
+                  `${contentInventory.listeningCueFlags} cờ lỗi nghe`,
+                  `${contentInventory.listeningCueFlags} audio flags`
+                )}
               </span>
             )}
           </div>
@@ -291,8 +321,12 @@ export function OverviewTab({
                     <Icon size={14} aria-hidden="true" className="shrink-0 opacity-75" />
                   </div>
                   <div>
-                    <strong className="block text-ui font-bold leading-snug tabular-nums">{item.primary}</strong>
-                    <span className="block text-[11px] leading-snug text-ink-muted">{item.secondary}</span>
+                    <strong className="block text-ui font-bold leading-snug tabular-nums">
+                      {item.primary}
+                    </strong>
+                    <span className="block text-[11px] leading-snug text-ink-muted">
+                      {item.secondary}
+                    </span>
                     {item.warning && (
                       <span className="mt-1 inline-block rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
                         {item.warning}
@@ -312,7 +346,10 @@ export function OverviewTab({
             <div className="flex items-center justify-between gap-2">
               <h2 className="m-0 flex items-center gap-2 text-learning font-bold">
                 <Crown size={17} aria-hidden="true" className="text-amber-500" />
-                {t(`Học viên tích cực (${monitoring.windowDays}N)`, `Most active learners (${monitoring.windowDays}d)`)}
+                {t(
+                  `Học viên tích cực (${monitoring.windowDays}N)`,
+                  `Most active learners (${monitoring.windowDays}d)`
+                )}
               </h2>
               <button
                 type="button"
@@ -324,7 +361,10 @@ export function OverviewTab({
             </div>
             {monitoring.topLearners.length === 0 ? (
               <p className="m-0 py-3 text-caption text-ink-muted">
-                {t('Chưa có dữ liệu học viên hoạt động trong khoảng thời gian này.', 'No learner activity recorded in this window yet.')}
+                {t(
+                  'Chưa có dữ liệu học viên hoạt động trong khoảng thời gian này.',
+                  'No learner activity recorded in this window yet.'
+                )}
               </p>
             ) : (
               <ul className="m-0 grid list-none gap-2 p-0">
@@ -346,12 +386,18 @@ export function OverviewTab({
                             </span>
                           )}
                         </div>
-                        <span className="block truncate text-[11px] text-ink-muted">{learner.email}</span>
+                        <span className="block truncate text-[11px] text-ink-muted">
+                          {learner.email}
+                        </span>
                       </div>
                     </div>
                     <div className="shrink-0 text-right tabular-nums">
-                      <strong className="block text-ui">{num.format(learner.eventsCount)} {t('lượt', 'act.')}</strong>
-                      <span className="text-[11px] text-ink-muted">{formatShortDateTime(learner.lastActiveAt, en)}</span>
+                      <strong className="block text-ui">
+                        {num.format(learner.eventsCount)} {t('lượt', 'act.')}
+                      </strong>
+                      <span className="text-[11px] text-ink-muted">
+                        {formatShortDateTime(learner.lastActiveAt, en)}
+                      </span>
                     </div>
                   </li>
                 ))}
@@ -390,12 +436,18 @@ export function OverviewTab({
                       <div className="min-w-0">
                         <strong className="block truncate text-ui">{order.displayName}</strong>
                         <span className="block truncate text-[11px] text-ink-muted">
-                          {order.planNameVi} · {formatShortDateTime(order.paidAt ?? order.createdAt, en)}
+                          {order.planNameVi} ·{' '}
+                          {formatShortDateTime(order.paidAt ?? order.createdAt, en)}
                         </span>
                       </div>
                       <div className="flex shrink-0 items-center gap-2 tabular-nums">
                         <strong className="text-ui">{money(order.amountVnd)}</strong>
-                        <span className={cx('rounded-full border px-2 py-0.5 text-[11px] font-semibold', st.tone)}>
+                        <span
+                          className={cx(
+                            'rounded-full border px-2 py-0.5 text-[11px] font-semibold',
+                            st.tone
+                          )}
+                        >
                           {st.label}
                         </span>
                       </div>

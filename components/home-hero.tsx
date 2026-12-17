@@ -16,9 +16,17 @@ export function HomeHero({ donationQr }: { donationQr: string | null }) {
         <h1
           id="home-title"
           className="flex items-center gap-2.5 m-0 text-[clamp(1.65rem,2.5vw,2.35rem)] leading-[1.14] tracking-[-0.025em] max-[650px]:text-[clamp(1.5rem,4.75vw,2rem)]"
-        ><HomeIcon /><span className="min-w-0 [overflow-wrap:anywhere]">{ui('learnWith')} <span className="hero-highlight">{ui('tomAndJerry')}</span></span></h1>
+        >
+          <HomeIcon />
+          <span className="min-w-0 [overflow-wrap:anywhere]">
+            {ui('learnWith')} <span className="hero-highlight">{ui('tomAndJerry')}</span>
+          </span>
+        </h1>
         <p className="mt-[0.65rem] mb-0 max-w-[48ch] text-ink-muted">{ui('homeDescription')}</p>
-        <p className="mt-[0.9rem] mb-0 flex items-center gap-[0.4rem] text-ui font-bold text-link" lang="en">
+        <p
+          className="mt-[0.9rem] mb-0 flex items-center gap-[0.4rem] text-ui font-bold text-link"
+          lang="en"
+        >
           <Coffee size={17} aria-hidden="true" />
           Buy me a coffee
         </p>
@@ -46,7 +54,14 @@ export function HomeHero({ donationQr }: { donationQr: string | null }) {
           </p>
         </aside>
         <div className="hero-art grid min-w-0 place-items-center p-[0.35rem] max-[650px]:p-[0.3rem] max-[365px]:p-[0.35rem]">
-          <Image src="/brand/tom-toeic-hero-stylized.webp" alt="" width={660} height={660} preload unoptimized />
+          <Image
+            src="/brand/tom-toeic-hero-stylized.webp"
+            alt=""
+            width={660}
+            height={660}
+            preload
+            unoptimized
+          />
         </div>
       </div>
     </header>

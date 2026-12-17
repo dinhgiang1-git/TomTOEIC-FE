@@ -3,12 +3,19 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../../backend/target');
 const dict = path.join(root, 'video-subtitles/ipa-dict');
-const { segments } = JSON.parse(fs.readFileSync(path.join(root, 'listening-studio/audio.source.json'), 'utf8'));
-const normalize = word => word.normalize('NFKC').toLowerCase().replace(/[‘’]/g, "'").replace(/^[^a-z]+|[^a-z]+$/g, '');
+const { segments } = JSON.parse(
+  fs.readFileSync(path.join(root, 'listening-studio/audio.source.json'), 'utf8')
+);
+const normalize = word =>
+  word
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[‘’]/g, "'")
+    .replace(/^[^a-z]+|[^a-z]+$/g, '');
 const tokens = segments.flatMap(s => s.textEn.split(/\s+/).map(normalize)).filter(Boolean);
 const vocabulary = new Set(tokens);
 const entries = Object.create(null);
-const ambiguous = new Set(['read','live','lead','record','present']);
+const ambiguous = new Set(['read', 'live', 'lead', 'record', 'present']);
 for (const row of fs.readFileSync(path.join(dict, 'en_US.txt'), 'utf8').split(/\r?\n/)) {
   const [term, raw] = row.split('\t');
   if (!vocabulary.has(term) || ambiguous.has(term) || !raw) continue;
@@ -18,7 +25,17 @@ for (const row of fs.readFileSync(path.join(dict, 'en_US.txt'), 'utf8').split(/\
 const data = {
   source: 'https://github.com/open-dict-data/ipa-dict/blob/master/data/en_US.txt',
   license: fs.readFileSync(path.join(dict, 'LICENSE'), 'utf8'),
-  entries
+  entries,
 };
-fs.writeFileSync(path.join(__dirname, '../lib/listening-ipa-us.json'), JSON.stringify(data, null, 2) + '\n');
-console.log(Object.keys(entries).length, 'entries;', tokens.filter(t => entries[t]).length, 'of', tokens.length, 'word occurrences');
+fs.writeFileSync(
+  path.join(__dirname, '../lib/listening-ipa-us.json'),
+  JSON.stringify(data, null, 2) + '\n'
+);
+console.log(
+  Object.keys(entries).length,
+  'entries;',
+  tokens.filter(t => entries[t]).length,
+  'of',
+  tokens.length,
+  'word occurrences'
+);

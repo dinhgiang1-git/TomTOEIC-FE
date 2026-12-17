@@ -78,7 +78,8 @@ export function DailyTrendChart({
   const activePoint = hoveredIdx !== null ? series[hoveredIdx] : null;
   const meta = METRIC_META[metric];
 
-  const formatMetricValue = (v: number) => (metric === 'revenueVnd' ? formatVnd(v, en) : number.format(v));
+  const formatMetricValue = (v: number) =>
+    metric === 'revenueVnd' ? formatVnd(v, en) : number.format(v);
 
   // SVG dimensions
   const width = 640;
@@ -117,7 +118,10 @@ export function DailyTrendChart({
         </div>
 
         {allowedMetrics.length > 1 && (
-          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-line bg-surface-muted p-0.5" role="group">
+          <div
+            className="flex flex-wrap items-center gap-1 rounded-lg border border-line bg-surface-muted p-0.5"
+            role="group"
+          >
             {allowedMetrics.map(key => {
               const active = key === metric;
               return (
@@ -133,7 +137,7 @@ export function DailyTrendChart({
                     'rounded-md border-0 px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer',
                     active
                       ? 'bg-surface text-ink shadow-xs'
-                      : 'bg-transparent text-ink-muted hover:text-ink',
+                      : 'bg-transparent text-ink-muted hover:text-ink'
                   )}
                 >
                   {en ? METRIC_META[key].en : METRIC_META[key].vi}
@@ -215,7 +219,7 @@ export function DailyTrendChart({
                         ? 'fill-current opacity-15'
                         : isHovered
                           ? meta.barActiveClass
-                          : meta.barClass,
+                          : meta.barClass
                     )}
                   />
                   {/* Date tick */}
@@ -223,7 +227,9 @@ export function DailyTrendChart({
                     <text
                       x={xCenter}
                       y={height - 6}
-                      textAnchor={idx === 0 ? 'start' : idx === series.length - 1 ? 'end' : 'middle'}
+                      textAnchor={
+                        idx === 0 ? 'start' : idx === series.length - 1 ? 'end' : 'middle'
+                      }
                       className="fill-[var(--app-ink-muted)] text-[10px]"
                     >
                       {shortDayLabel(point.date)}
@@ -249,7 +255,15 @@ const DOMAIN_META: Record<string, { vi: string; en: string; bar: string }> = {
   DIAGNOSTIC: { vi: 'Đầu vào', en: 'Diagnostic', bar: 'bg-indigo-400' },
 };
 
-const ORDERED_DOMAINS = ['VOCABULARY', 'GRAMMAR', 'LISTENING', 'EXAM', 'WRITING', 'SPEAKING', 'DIAGNOSTIC'] as const;
+const ORDERED_DOMAINS = [
+  'VOCABULARY',
+  'GRAMMAR',
+  'LISTENING',
+  'EXAM',
+  'WRITING',
+  'SPEAKING',
+  'DIAGNOSTIC',
+] as const;
 
 export function SkillBreakdownBars({
   items,
@@ -266,7 +280,9 @@ export function SkillBreakdownBars({
   }, [items]);
 
   const rows = useMemo(() => {
-    const base = ORDERED_DOMAINS.map(domain => byDomain.get(domain) ?? { domain, events: 0, learners: 0, accuracyPct: null });
+    const base = ORDERED_DOMAINS.map(
+      domain => byDomain.get(domain) ?? { domain, events: 0, learners: 0, accuracyPct: null }
+    );
     return base.sort((a, b) => b.events - a.events);
   }, [byDomain]);
 
@@ -294,8 +310,15 @@ export function SkillBreakdownBars({
 
       <div className="grid gap-2.5">
         {rows.map(row => {
-          const meta = DOMAIN_META[row.domain] ?? { vi: row.domain, en: row.domain, bar: 'bg-action' };
-          const pct = totalEvents > 0 ? Math.max(row.events > 0 ? 4 : 0, Math.round((row.events / maxEvents) * 100)) : 0;
+          const meta = DOMAIN_META[row.domain] ?? {
+            vi: row.domain,
+            en: row.domain,
+            bar: 'bg-action',
+          };
+          const pct =
+            totalEvents > 0
+              ? Math.max(row.events > 0 ? 4 : 0, Math.round((row.events / maxEvents) * 100))
+              : 0;
           return (
             <div key={row.domain} className="grid gap-1">
               <div className="flex items-center justify-between gap-2 text-caption">
@@ -307,8 +330,8 @@ export function SkillBreakdownBars({
                     </span>
                   )}
                   <span>
-                    <strong className="text-ink">{number.format(row.events)}</strong> · {number.format(row.learners)}{' '}
-                    {en ? 'users' : 'HV'}
+                    <strong className="text-ink">{number.format(row.events)}</strong> ·{' '}
+                    {number.format(row.learners)} {en ? 'users' : 'HV'}
                   </span>
                 </span>
               </div>
