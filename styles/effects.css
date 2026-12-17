@@ -268,26 +268,12 @@ body:has(#mobile-navigation[open]) {
   }
 }
 
-/* Keep the lesson outline scrollbar separate from the pattern cards. */
-.grammar-outline-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--app-ink-muted) 40%, transparent) transparent;
+.grammar-outline-scroll,
+.notebook-scroll {
   scrollbar-gutter: stable;
+}
+.grammar-outline-scroll {
   overscroll-behavior-y: contain;
-}
-.grammar-outline-scroll::-webkit-scrollbar {
-  width: 6px;
-}
-.grammar-outline-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-.grammar-outline-scroll::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--app-ink-muted) 40%, transparent);
-}
-.grammar-outline-scroll::-webkit-scrollbar-button {
-  display: none;
-  height: 0;
 }
 
 /* Quiet margin note with a content-sized disclosure. */
@@ -836,28 +822,6 @@ audio[controls]::-webkit-media-controls-mute-button {
   :is(.vocab-answer-miss,.study-answer-miss) [role="status"] { animation: none; }
 }
 
-/* Quiet notebook scrollbar; retain a visible, draggable thumb and stable content width. */
-.notebook-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--app-ink-muted) 40%, transparent) transparent;
-  scrollbar-gutter: stable;
-}
-@supports selector(::-webkit-scrollbar) {
-  /* Chromium's native thin scrollbar takes precedence over its pseudo-elements. */
-  .notebook-scroll { scrollbar-width: auto; scrollbar-color: auto; }
-  .notebook-scroll::-webkit-scrollbar { width: 7px; height: 7px; }
-  .notebook-scroll::-webkit-scrollbar-track { background: transparent; margin-block: 12px; }
-  .notebook-scroll::-webkit-scrollbar-thumb {
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--app-ink-muted) 38%, transparent);
-  }
-  .notebook-scroll::-webkit-scrollbar-thumb:hover {
-    background: color-mix(in srgb, var(--app-ink-muted) 60%, transparent);
-  }
-  .notebook-scroll::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
-  .notebook-scroll::-webkit-scrollbar-corner { background: transparent; }
-}
-
 /* Shared return cue for cards and compact history rows, without changing their geometry. */
 .return-highlight-card { scroll-margin-block: 6rem 2rem; }
 .return-highlight-card[data-last-viewed="true"] {
@@ -886,22 +850,30 @@ audio[controls]::-webkit-media-controls-mute-button {
 @media (prefers-reduced-motion: reduce) { .vocabulary-completion-mark { animation: none; } }
 
 /* One-shot paper fireworks and falling confetti, clipped to the summary. */
-.completion-confetti { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; user-select: none; }
+.completion-confetti {
+  position: absolute; inset: 0; z-index: 0; container-type: size;
+  overflow: hidden; pointer-events: none; user-select: none;
+  mask-image: linear-gradient(to bottom, black 20%, rgba(0,0,0,.55) 48%, transparent 87%);
+}
 .completion-confetti i { position: absolute; display: block; opacity: 0; }
-.completion-confetti-rain { top: -22px; animation: completion-paper-fall 3200ms cubic-bezier(.25,.1,.6,1) both; }
-.completion-confetti-burst { top: 32%; border-radius: 1px; animation: completion-paper-burst 3300ms cubic-bezier(.18,.7,.45,1) both; }
+.completion-confetti-rain { top: -12px; animation: completion-paper-fall 2s linear; }
+.completion-confetti-burst { top: 44%; animation: completion-paper-burst 2s linear; }
 @keyframes completion-paper-fall {
-  0% { opacity: 0; transform: translate3d(0,-20px,0) rotate(0deg); }
-  8% { opacity: 1; }
-  75% { opacity: .95; }
-  100% { opacity: 0; transform: translate3d(var(--paper-drift),650px,0) rotate(var(--paper-spin)); }
+  0% { opacity: 0; transform: translate3d(0,0,0) rotate(0deg) rotateX(0deg); }
+  10%, 75% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--paper-drift),100cqh,0) rotate(var(--paper-spin)) rotateX(540deg); }
 }
 @keyframes completion-paper-burst {
-  0% { opacity: 0; transform: translate3d(0,0,0) rotate(0deg) scale(.5); }
-  7% { opacity: 1; }
-  28% { opacity: 1; transform: translate3d(var(--paper-x),var(--paper-y),0) rotate(130deg) scale(1); }
-  72% { opacity: .9; }
-  100% { opacity: 0; transform: translate3d(var(--paper-end-x),650px,0) rotate(var(--paper-spin)) scale(.85); }
+  0% { opacity: 0; transform: translate3d(0,0,0) rotate(0deg) rotateX(0deg); animation-timing-function: cubic-bezier(.15,.6,.45,1); }
+  5%, 72% { opacity: 1; }
+  36% {
+    transform: translate3d(var(--paper-x),var(--paper-y),0) rotate(calc(var(--paper-spin) * .45)) rotateX(210deg);
+    animation-timing-function: cubic-bezier(.35,0,.7,.55);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--paper-x) + var(--paper-drift)),56cqh,0) rotate(var(--paper-spin)) rotateX(600deg);
+  }
 }
 @media (prefers-reduced-motion: reduce) { .completion-confetti { display: none; } .completion-confetti i { animation: none; } }
 
@@ -1411,54 +1383,80 @@ select:focus-visible {
 }
 .book-card-copy > small { font-size: clamp(.75rem, 7.8cqw, .82rem); font-variant-numeric: tabular-nums; }
 .book-card-title { font-size: clamp(.8125rem, 8.3cqw, .975rem); }
-.book-progress-indicator { display:block; min-width:0; --progress-ink:var(--cover-ink,var(--app-action)); color:var(--progress-ink); }
-[data-last-viewed="true"] .book-progress-indicator { --progress-ink: var(--app-link); }
-.dark .book-progress-indicator { --progress-ink: var(--cover-paper, var(--app-action)); }
-.book-progress-indicator[data-state="hidden"] { display:none; }
-.book-progress-indicator[data-state="loading"] .book-progress-line { visibility: hidden; }
-.book-card-footer:has([data-state="hidden"]) { grid-template-columns: minmax(0,1fr); }
-.book-progress-ring { display:none; width:44px; height:44px; flex-shrink:0; }
-
-.book-progress-ring svg { display:block; overflow:visible; font-family:inherit; }
-.book-progress-disc { fill:color-mix(in srgb,var(--cover-paper,var(--app-surface)) 34%,var(--app-surface)); }
-.dark .book-progress-disc { fill:color-mix(in srgb,var(--app-action) 16%,var(--app-surface)); }
-.book-progress-track { stroke:color-mix(in srgb,var(--cover-ink,var(--app-ink)) 18%,transparent); }
-.dark .book-progress-track { stroke:color-mix(in srgb,var(--app-ink) 18%,transparent); }
-.book-progress-arc { stroke:var(--progress-ink); }
-.book-progress-ring text { fill:var(--progress-ink); font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:-.04em; }
-.dark .book-progress-ring text { fill:var(--app-ink); }
-.book-progress-ring text:has(tspan) { font-size:12.5px; }
-.book-progress-ring .book-progress-unit { font-size:8.5px; font-weight:600; opacity:.72; }
-.book-progress-tip { fill:var(--app-warning); }
-.book-progress-small { display:flex; min-height:1rem; align-items:center; gap:.4rem; }
+.book-progress-indicator { display: contents; }
+.book-progress-indicator[data-state="hidden"] { display: none; }
 .book-progress-line {
   display: block;
-  flex: 1;
+  --accent-ink: light-dark(var(--cover-ink), var(--cover-paper));
   height: .5rem;
   overflow: hidden;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--progress-ink) 12%, var(--app-surface));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--progress-ink) 50%, transparent);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--accent-ink) 18%, var(--app-surface));
+}
+.book-progress-line[data-tier="idle"] {
+  background: color-mix(in srgb, var(--app-ink) 12%, transparent);
 }
 .book-progress-line > span {
   display: block;
+  min-width: 3px;
   height: 100%;
   border-radius: inherit;
-  background: var(--progress-ink);
+  background-color: var(--accent-ink);
 }
-.book-progress-indicator:is([data-state="spark"],[data-state="active"],[data-state="momentum"]) .book-progress-line > span {
-  min-width: 5px;
+.book-progress-line[data-tier="spark"] {
+  display: flex;
+  align-items: center;
+  padding-inline: .1rem;
 }
-.book-progress-label { min-width:2.4em; text-align:end; font-size:.7rem; line-height:1; font-weight:700; font-variant-numeric:tabular-nums; }
-.book-progress-indicator:is([data-state="idle"],[data-state="loading"]) .book-progress-disc { opacity:0; }
-.book-progress-indicator:is([data-state="idle"],[data-state="loading"]) .book-progress-track { opacity:.22; stroke:var(--progress-ink); }
-.book-progress-indicator:is([data-state="idle"],[data-state="loading"]) .book-progress-arc { opacity:0; }
-.book-progress-indicator[data-state="idle"] text,.book-progress-indicator[data-state="idle"] .book-progress-label { opacity:.8; }
-
-.book-progress-indicator[data-state="complete"] { --progress-ink:var(--app-success); }
-.book-progress-indicator[data-state="complete"] .book-progress-ring { transform:rotate(-6deg); }
-.book-progress-indicator[data-state="complete"] .book-progress-disc { fill:var(--app-answer-correct-bg); }
-.book-progress-check { stroke:var(--app-success); }
+.book-progress-line[data-tier="spark"] > span {
+  min-width: .3rem;
+  height: .3rem;
+}
+.book-progress-line[data-tier="quarter"] > span {
+  background-image: repeating-linear-gradient(120deg, transparent 0 5px, rgb(255 255 255 / 28%) 5px 8px);
+}
+.book-progress-line[data-tier="half"] > span {
+  background-image:
+    linear-gradient(45deg, transparent 40%, rgb(255 255 255 / 32%) 40% 60%, transparent 60%),
+    linear-gradient(135deg, transparent 40%, rgb(255 255 255 / 32%) 40% 60%, transparent 60%);
+  background-position: left top, left bottom;
+  background-size: .68rem 50%;
+  background-repeat: repeat-x;
+}
+.book-progress-line[data-tier="final"] > span {
+  background-image: linear-gradient(90deg, transparent 35%, var(--cover-paper) 75%, #ffda70);
+}
+.book-progress-line[data-tier="complete"] > span {
+  background:
+    repeating-linear-gradient(115deg, transparent 0 12px, rgb(255 255 255 / 40%) 12px 15px, transparent 15px 18px),
+    linear-gradient(90deg, #eda634, #ffe18a 50%, #f4b334);
+  box-shadow: inset 0 0 0 1px rgb(149 97 16 / 28%);
+}
+/* One short sweep per filled bar. Alternate the two series within each level. */
+@keyframes book-progress-glint {
+  0% { transform: translateX(-100%); opacity: 0; }
+  .5%, 1.5% { opacity: 1; }
+  2%, 100% { transform: translateX(100%); opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-variant="ielts"] { --glint-offset: 7s; }
+  :is(.book-shelf-item, .roadmap-stage):nth-child(2) { --glint-start: 19s; }
+  :is(.book-shelf-item, .roadmap-stage):nth-child(3) { --glint-start: 33s; }
+  :is(.book-shelf-item, .roadmap-stage):nth-child(4) { --glint-start: 47s; }
+  :is(.book-shelf-item, .roadmap-stage):nth-child(5) { --glint-start: 61s; }
+  .book-progress-line > span {
+    position: relative;
+    overflow: hidden;
+  }
+  .book-progress-line > span::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    background: linear-gradient(110deg, transparent 27%, rgb(255 255 255 / 38%) 50%, transparent 73%);
+    animation: book-progress-glint 70s linear calc(var(--glint-start, 5s) + var(--glint-offset, 0s)) infinite;
+  }
+}
 .shelf-heading { min-width:0; flex-wrap:wrap; }
 .shelf-dash { flex:1; min-width:.5rem; border-top:2px dashed color-mix(in srgb,var(--app-link) 43%,transparent); }
 .shelf-series-progress { display:inline-flex; align-items:center; flex-wrap:wrap; gap:.25rem; max-width:100%; padding:.25rem .4rem; border:1px solid var(--app-line); border-radius:.45rem; background:var(--app-surface); color:var(--app-ink-muted); font-size:.75rem; line-height:1.3; font-weight:600; font-variant-numeric:tabular-nums; }
@@ -1467,19 +1465,20 @@ select:focus-visible {
 .shelf-series-detail { display:none; }
 @media(min-width:420px) { .shelf-series-bar { display:block; } }
 @media(min-width:640px) { .shelf-series-detail { display:inline; } }
-.book-summary-extra { display:none; }
-@container shelf-book (min-width:13rem) {
- .book-card-footer { grid-template-columns:minmax(0,1fr) 44px; column-gap:.32rem; align-items:center; padding-inline-end:.45rem; }
- /* Keep a single bar below the counts, with the ring beside both rows. */
- .book-progress-indicator { display: contents; }
- .book-progress-ring { display: block; grid-column: 2; grid-row: 1 / span 2; }
- .book-progress-small { grid-column: 1; grid-row: 2; min-height: .5rem; }
- .book-progress-label { display: none; }
- .book-card-title { font-size: clamp(.8rem, calc(9cqw - .28rem), .94rem); letter-spacing: -.012em; }
- .book-card-title:lang(en) { font-size: clamp(.78rem, calc(8cqw - .28rem), .915rem); letter-spacing: -.025em; }
- .book-card-copy > small { font-size: clamp(.75rem, 6cqw, .82rem); }
+.book-card-copy > small:has(.book-summary-extra) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: .9rem;
+  overflow: hidden;
 }
-@container shelf-book (min-width:20rem) { .book-summary-extra { display:inline; } }
+/* When the topic count wraps, the separator falls outside the clipped row. */
+.book-summary-extra { position: relative; }
+.book-summary-extra::before {
+  content: '·';
+  position: absolute;
+  right: calc(100% + .3rem);
+}
 
 /* Illustrations and lettering share the width of a single card, even in the 2/3-column layouts. */
 .book-card-cover, .book-cover-placeholder {
@@ -1573,8 +1572,8 @@ select:focus-visible {
   .book-card-title { font-size: clamp(.81rem, 4cqw, 1rem); }
   .book-card-copy > small { font-size: clamp(.75rem, 3.7cqw, .86rem); }
 }
-/* Vocabulary cards: one reading order at every width. */
-:is([data-variant="toeic"], [data-variant="ielts"]) .book-card-footer {
+/* All book shelves share the same footer at every width. */
+.book-shelf-item .book-card-footer {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -1583,9 +1582,7 @@ select:focus-visible {
   padding: .75rem clamp(.55rem, 5.5cqw, .95rem);
   background: linear-gradient(135deg, color-mix(in srgb, var(--cover-paper) 8%, transparent), transparent 85%);
 
-  & .book-card-copy,
-  & .book-progress-indicator:not([data-state="hidden"]),
-  & .book-progress-small { display: contents; }
+  & .book-card-copy { display: contents; }
 
   & .book-card-title {
     grid-column: 1 / -1;
@@ -1603,42 +1600,31 @@ select:focus-visible {
     line-height: 1.3;
     overflow-wrap: anywhere;
   }
-  &:has([data-state="hidden"], [data-state="idle"], [data-state="loading"]) small { grid-column: 1 / -1; }
-  & .book-progress-ring,
-  & :is([data-state="idle"], [data-state="loading"]) .book-progress-label { display: none; }
+  &:has([data-state="hidden"], [data-state="loading"]) small { grid-column: 1 / -1; }
   & .book-progress-label {
     display: block;
     grid-area: 2 / 2;
     padding: .22rem .44rem;
     border-radius: .45rem;
     background: color-mix(in srgb, var(--cover-paper) 24%, var(--app-surface));
-    color: var(--progress-ink);
+    color: light-dark(var(--cover-ink), var(--cover-paper));
     text-align: center;
     font-size: .78rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
-  & .book-progress-line {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    height: .42rem;
-    background: color-mix(in srgb, var(--progress-ink) 15%, var(--app-surface));
-    box-shadow: none;
-  }
-  & .book-progress-line > span { background: var(--progress-ink); }
+  & .book-progress-line { grid-column: 1 / -1; grid-row: 3; }
 }
 @container wide-book (width > 0px) {
-  :is([data-variant="toeic"], [data-variant="ielts"]) .book-card-footer {
+  .book-shelf-item .book-card-footer {
     align-content: center;
     padding: .5rem;
     gap: .32rem;
   }
-  :is([data-variant="toeic"], [data-variant="ielts"]) .book-card-footer .book-card-title {
+  .book-shelf-item .book-card-footer .book-card-title {
     font-size: clamp(.9rem, 4.4cqw, 1.08rem);
   }
 }
-.book-progress-shadow { fill:color-mix(in srgb,var(--progress-ink) 22%,transparent); }
-.book-progress-indicator:is([data-state="idle"],[data-state="loading"],[data-state="hidden"]) .book-progress-shadow { opacity:0; }
 
 /* A returned card keeps its blue identity with matching 2-layer shadows so hover/focus transitions never cross-overlap or replay the return pulse. */
 .notebook-card[data-last-viewed="true"]:is(:focus-visible,:has(:focus-visible)) { box-shadow:0 0 0 0px color-mix(in srgb,var(--app-action) 0%,transparent),4.5px 6px 0 var(--app-action); }

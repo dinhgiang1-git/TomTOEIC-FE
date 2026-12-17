@@ -1,5 +1,7 @@
+import { usePremiumPrompt } from './premium-prompt';
+import { PremiumMark } from './premium-mark';
 import Link from 'next/link';
-import { ArrowRight, Clock3, ListChecks, LockKeyhole, Users } from 'lucide-react';
+import { ArrowRight, Clock3, ListChecks, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cx } from '../lib/ui-variants';
 
@@ -33,6 +35,7 @@ function AnswerSheet({ number }: { number: number }) {
 }
 
 export function ExamCatalogCard(props: ExamCatalogCardProps) {
+  const promptPremium = usePremiumPrompt();
   const { collection, title, number, minutes, questions, attempts, status, details, active, completed, locked, action, en, href, onOpen, disabled, returnId } = props;
   const collectionTitle = title.match(/^TOEIC LR Collection\s+(\d+)\s+Test\s+(\d+)$/i);
   const heading = collectionTitle ? `${en ? 'Collection' : 'Bộ'} ${collectionTitle[1]} · ${en ? 'Test' : 'Đề'} ${collectionTitle[2].padStart(2, '0')}` : title;
@@ -49,12 +52,12 @@ export function ExamCatalogCard(props: ExamCatalogCardProps) {
     </span>
     <span className="mx-4 flex items-center gap-2 border-t border-line pt-2.5 text-caption text-ink-muted"><Users size={15} className="shrink-0" aria-hidden="true" />{attempts}</span>
     <span className="mt-auto flex flex-wrap items-center justify-between gap-2 px-4 pb-3 pt-3">
-      <span className="grid gap-0.5 text-xs text-ink-muted"><span className={active ? 'font-semibold text-link' : ''}>{status}</span>{details && <span className="inline-flex flex-wrap items-center gap-2 tabular-nums">{details}</span>}</span>
+      <span className="grid gap-0.5 text-xs text-ink-muted"><span className={active ? 'font-semibold text-link' : ''}>{locked ? <PremiumMark /> : status}</span>{details && <span className="inline-flex flex-wrap items-center gap-2 tabular-nums">{details}</span>}</span>
       <span className={cx('inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-caption font-semibold', active ? 'bg-link text-surface' : 'bg-link/10 text-link group-hover:bg-link/15')}>
-        {locked && <LockKeyhole size={14} aria-hidden="true" />}{action}<ArrowRight size={14} aria-hidden="true" />
+        {action}<ArrowRight size={14} aria-hidden="true" />
       </span>
     </span>
   </>;
-  return href ? <Link href={href} prefetch={false} data-return-card={returnId} className={className}>{content}</Link>
+  return href ? <Link aria-haspopup={locked ? 'dialog' : undefined} onClick={locked ? event => promptPremium('exam', title, event) : undefined} href={href} prefetch={false} data-return-card={returnId} className={className}>{content}</Link>
     : <button type="button" data-return-open data-return-card={returnId} className={className} onClick={onOpen} disabled={disabled}>{content}</button>;
 }

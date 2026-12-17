@@ -7,7 +7,7 @@ export type GrammarMcqDraft = { id: string | null; revision: number; patternId: 
 export type StoredGrammarMcq = { id: string; patternId: string; exampleId: string; sourceSentence: string; document: string; revision: number; published: boolean };
 async function request<T>(path: string, signal: AbortSignal, body?: unknown, privateRequest = false): Promise<T> {
   const init: RequestInit = { method: body === undefined ? 'GET' : 'POST', cache: 'no-store', signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]), headers: body === undefined ? undefined : { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) };
-  const response = privateRequest ? await auth.fetch(path, init) : await fetch(apiUrl + path, init);
+  const response = privateRequest ? await auth.fetch(path, init) : await auth.learning(path, init);
   if (!response.ok) { const problem = await response.json().catch(() => null); throw new ApiError(response.status, problem?.detail ?? 'Chưa tải được bài trắc nghiệm.'); }
   return response.json() as Promise<T>;
 }

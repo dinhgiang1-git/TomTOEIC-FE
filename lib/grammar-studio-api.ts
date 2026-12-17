@@ -73,7 +73,7 @@ export type BossResult = {
   byPattern: { patternId: string; correct: number; total: number }[];
 };
 export async function studioRequest<T>(path: string, signal?: AbortSignal, body?: unknown): Promise<T> {
-  const response = await fetch(`${apiUrl}/api/grammar${path}`, {
+  const response = await auth.learning(`/api/grammar${path}`, {
     method: body === undefined ? 'GET' : 'POST',
     cache: 'no-store',
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000),

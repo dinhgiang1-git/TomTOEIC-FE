@@ -2,18 +2,20 @@
 import { Headphones, Pause, Play, Repeat2, RotateCcw } from 'lucide-react';
 import { useEffect, useState, type RefObject } from 'react';
 import type { ListeningSegment } from '../../lib/listening-api';
+import { sentenceAudioUrl } from '../../lib/listening-studio';
+import { usePreferences } from '../preferences-provider';
 import { Button } from '../ui/button';
 
 const time = (value: number) => Number.isFinite(value) ? `${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, '0')}` : '0:00';
 export function ListeningAudio({ segment, audioRef, en }: { segment: ListeningSegment; audioRef: RefObject<HTMLAudioElement | null>; en: boolean }) {
-  const [voice, setVoice] = useState(0);
+  const { preferences } = usePreferences();
   const [speed, setSpeed] = useState(1);
   const [loop, setLoop] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
   const [error, setError] = useState('');
-  const source = segment.audio[voice]?.url;
+  const source = sentenceAudioUrl(segment, preferences.voice);
   useEffect(() => {
     const audio = audioRef.current;
     setPlaying(false); setPosition(0); setDuration(0); setError('');
@@ -43,7 +45,6 @@ export function ListeningAudio({ segment, audioRef, en }: { segment: ListeningSe
     </div>
     <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-sm">
       <label className="inline-flex items-center gap-2">{en ? 'Speed' : 'Tốc độ'}<select aria-label={en ? 'Playback speed' : 'Tốc độ phát'} value={speed} onChange={event => { const next = Number(event.target.value); setSpeed(next); if (audioRef.current) audioRef.current.playbackRate = next; }} className="min-h-10 rounded-control border border-line bg-surface px-2">{[0.75, 1, 1.25].map(value => <option key={value} value={value}>{value}×</option>)}</select></label>
-      {segment.audio.length > 1 && <label className="inline-flex items-center gap-2">{en ? 'Voice' : 'Giọng'}<select value={voice} aria-label={en ? 'Audio voice' : 'Giọng audio'} onChange={event => setVoice(Number(event.target.value))} className="min-h-10 max-w-36 rounded-control border border-line bg-surface px-2">{segment.audio.map((item, index) => <option key={item.id} value={index}>{item.gender === 'FEMALE' ? (en ? 'Female' : 'Nữ') : item.gender === 'MALE' ? (en ? 'Male' : 'Nam') : (en ? `Voice ${index + 1}` : `Giọng ${index + 1}`)}{item.locale && item.locale !== 'und' ? ` · ${item.locale}` : ''}</option>)}</select></label>}
     </div>
     {error && <div role="alert" className="mt-3 flex flex-wrap items-center gap-2 text-sm text-danger"><span>{error}</span><button type="button" className="font-bold underline" onClick={() => { audioRef.current?.load(); void play(true); }}>{en ? 'Retry' : 'Thử lại'}</button></div>}
   </div>;

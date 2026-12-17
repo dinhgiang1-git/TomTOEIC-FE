@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import TextareaAutosize from 'react-textarea-autosize';
 import { ChevronDown, MessageCircle, Send, X } from 'lucide-react';
 import { reviewId } from '../lib/grammar-studio-api';
+import { ApiError } from '../lib/vocabulary-api';
 import { assessmentRequest } from '../lib/assessment-api';
 import { Button } from './ui/button';
 
@@ -16,7 +17,7 @@ function Composer({ paper, en, parent, target = parent, repliesLoading = false, 
 }) {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState('');
   const pending = useRef(false);
   const requestId = useRef('');
   const input = useRef<HTMLTextAreaElement>(null);
@@ -40,7 +41,7 @@ function Composer({ paper, en, parent, target = parent, repliesLoading = false, 
     if (pending.current || !draft.trim()) return;
     pending.current = true;
     setSending(true);
-    setFailed(false);
+    setFailed('');
     try {
       requestId.current ||= reviewId();
       const saved = await assessmentRequest<Comment>('/api/exams/sample/' + paper + '/comments',
@@ -50,8 +51,10 @@ function Composer({ paper, en, parent, target = parent, repliesLoading = false, 
       setDraft('');
       requestId.current = '';
       onPosted(saved);
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailed(error instanceof ApiError && error.status === 422
+        ? t('Hãy bỏ nội dung quảng cáo, spam hoặc lời xúc phạm rồi gửi lại.', 'Remove ads, spam or insults and try again.')
+        : t('Chưa gửi được. Bấm gửi để thử lại.', 'Could not send. Press send to retry.'));
     } finally {
       pending.current = false;
       setSending(false);
@@ -70,7 +73,7 @@ function Composer({ paper, en, parent, target = parent, repliesLoading = false, 
         <label htmlFor={inputId} className="sr-only">{parent ? t('Trả lời ', 'Reply to ') + target?.name : t('Bình luận của bạn','Your comment')}</label>
         <TextareaAutosize ref={input} id={inputId} minRows={1} maxRows={5} maxLength={2000}
           value={draft} readOnly={sending}
-          onChange={event => { setDraft(event.target.value); requestId.current = ''; setFailed(false); }}
+          onChange={event => { setDraft(event.target.value); requestId.current = ''; setFailed(''); }}
           placeholder={parent ? t('Viết câu trả lời…','Write a reply…') : t('Bạn muốn hỏi gì về đề này?','What would you like to ask about this test?')}
           className="min-h-9 min-w-0 flex-1 resize-none border-0 bg-transparent px-2 py-2 text-ui leading-5 text-ink outline-none focus-visible:outline-none"/>
         <button type="submit" disabled={sending || !draft.trim()} aria-label={action}
@@ -79,7 +82,8 @@ function Composer({ paper, en, parent, target = parent, repliesLoading = false, 
         </button>
       </div>
       {draft.length > 1800 && <span className="text-right text-xs tabular-nums text-ink-muted">{draft.length}/2000</span>}
-      {failed && <p role="alert" className="m-0 text-caption text-ink-muted">{t('Chưa gửi được. Bấm gửi để thử lại.','Could not send. Press send to retry.')}</p>}
+      {draft.trim() && <p className="m-0 text-caption text-ink-muted">{t('Google AI có thể kiểm tra bình luận khi bạn gửi. Tránh chia sẻ thông tin cá nhân.', 'Google AI may review submitted comments. Avoid sharing personal information.')}</p>}
+      {failed && <p role="alert" className="m-0 text-caption text-ink-muted">{failed}</p>}
     </form>
   );
 }

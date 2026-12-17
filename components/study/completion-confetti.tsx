@@ -1,20 +1,33 @@
 import type { CSSProperties } from 'react';
 
 const colors = ['#7d9eff', '#f2d94e', '#92d9ac', '#ffd0ab', '#d4b8ff'];
-// Fixed trajectories keep SSR/hydration identical; each piece animates only once.
+// Stable variation keeps the server and client in sync without randomising on render.
+function sample(i: number, channel: number) {
+  let n = Math.imul(i + 1, 2654435761) ^ Math.imul(channel + 1, 1597334677);
+  n = Math.imul(n ^ (n >>> 16), 2246822507);
+  return ((n ^ (n >>> 13)) >>> 0) / 4294967296;
+}
+
 export function CompletionConfetti({ intensity = 'standard' }: { intensity?: 'standard' | 'perfect' }) {
+  const perfect = intensity === 'perfect';
+  const burstCount = perfect ? 34 : 22;
   return <div className="completion-confetti" data-intensity={intensity} aria-hidden="true">
-    {Array.from({ length: 32 }, (_, i) => <i key={'rain-' + i} className="completion-confetti-rain" style={{
-      left: `${(i * 37 + 11) % 100}%`, backgroundColor: colors[i % colors.length],
-      '--paper-drift': `${((i * 23) % 120) - 60}px`, '--paper-spin': `${(i % 2 ? 1 : -1) * (240 + i * 27)}deg`,
-      animationDelay: `${(intensity === 'perfect' ? 450 : 80) + (i % 9) * 95}ms`, animationDuration: `${2800 + (i % 5) * 180}ms`,
-      width: `${5 + i % 4}px`, height: `${8 + i % 5}px`, borderRadius: i % 3 === 0 ? '50%' : '1px',
-    } as CSSProperties} />)}
-    {[-1, 1].flatMap(side => Array.from({ length: 16 }, (_, i) => <i key={`${side}-${i}`} className="completion-confetti-burst" style={{
-      left: side === 1 ? '0%' : '100%', backgroundColor: colors[(i + 2) % colors.length],
-      '--paper-x': `${side * (70 + i * 14)}px`, '--paper-y': `${-45 - (i % 6) * 26}px`,
-      '--paper-end-x': `${side * (130 + i * 19)}px`, '--paper-spin': `${side * (180 + i * 39)}deg`,
-      animationDelay: `${i % 4 * 40}ms`, width: `${5 + i % 3}px`, height: `${9 + i % 5}px`,
-    } as CSSProperties} />))}
+    {Array.from({ length: perfect ? 62 : 38 }, (_, i) => {
+      const burst = i < burstCount;
+      const side = i % 2 ? 1 : -1;
+      const reach = side * (8 + sample(i, 0) * 35);
+      const spin = (sample(i, 1) < .5 ? -1 : 1) * (360 + sample(i, 2) * 550);
+      return <i key={i} className={burst ? 'completion-confetti-burst' : 'completion-confetti-rain'} style={{
+        left: burst ? (side > 0 ? '1%' : '99%') : `${Math.round(sample(i, 3) * 98)}%`,
+        backgroundColor: colors[i % colors.length],
+        '--paper-x': `${reach.toFixed(2)}cqw`,
+        '--paper-y': `-${Math.round(12 + sample(i, 4) * 28)}cqh`,
+        '--paper-drift': `${Math.round(sample(i, 5) * 18 - 9)}cqw`,
+        '--paper-spin': `${Math.round(spin)}deg`,
+        animationDelay: `${Math.round(burst ? sample(i, 6) * 140 + (side < 0 ? 75 : 0) : 180 + sample(i, 6) * 620)}ms`,
+        animationDuration: `${Math.round((burst ? 1500 : 1750) + sample(i, 7) * 850)}ms`,
+        width: `${5 + i % 4}px`, height: `${8 + i % 5}px`, borderRadius: i % 5 === 0 ? '50%' : '1px',
+      } as CSSProperties} />;
+    })}
   </div>;
 }

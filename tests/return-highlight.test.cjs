@@ -50,6 +50,33 @@ test('an asynchronously loaded card receives the return cue and nearest scrollin
   const card = h.card('two'); h.root.cards.push(card); h.mutate(); h.flush(); h.mutate(); h.flush();
   assert.equal(card.dataset.lastViewed, 'true'); assert.equal(card.scrolls.length, 1); assert.equal(card.scrolls[0].block, 'nearest'); screen.cleanup(); assert.equal(h.observer.disconnected, true);
 });
+test('back restores the session viewport after async loading without focus or highlight', () => {
+  const h = harness();
+  const first = h.card('/grammar/?lesson=one'), second = h.card('/grammar/?lesson=two');
+  const offsets = [];
+  h.window.history = { state: { route: 'roadmap' }, replaceState(state) { this.state = state; } };
+  h.window.scrollBy = options => offsets.push(options.top);
+  second.isConnected = true;
+  second.getBoundingClientRect = () => ({ top: 470 });
+  const list = h.render({ restorePosition: true });
+  h.root.cards = [first, second];
+  list.result.props.onClickCapture(h.click(new h.HTMLAnchorElement(second)));
+  list.cleanup();
+  h.root.cards = [];
+  const returned = h.render({ restorePosition: true });
+  assert.equal(h.window.history.state.route, 'roadmap');
+  second.getBoundingClientRect = () => ({ top: 1320 });
+  const options = [];
+  second.focus = value => options.push(value.preventScroll);
+  h.root.cards = [first, second];
+  h.mutate(); h.flush(); h.mutate(); h.flush();
+  assert.deepEqual(options, []);
+  assert.deepEqual(offsets, [850]);
+  assert.equal(first.dataset.lastViewed, undefined);
+  assert.equal(second.dataset.lastViewed, undefined);
+  assert.equal(second.scrolls.length, 0);
+  returned.cleanup();
+});
 test('a replaced DOM card between load and animation frame still restores the current card', () => {
   const h = harness(); h.api.rememberReturnedCard('cards', 'one'); const removed = h.card('one'); h.root.cards = [removed]; const screen = h.render();
   const current = h.card('one'); h.root.cards = [current]; h.mutate(); h.flush(); h.flush();

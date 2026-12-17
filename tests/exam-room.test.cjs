@@ -18,7 +18,16 @@ test('Part palette switches filters without touching answers and reports accessi
 function materialView(autoPlay=true){const h=harness(),audio={plays:0,pauses:0,play(){this.plays++;return Promise.reject(Error('autoplay'));},pause(){this.pauses++;}},api=load('components/study/exam-material.tsx',name=>name==='react'?h.react:name.endsWith('exam-navigation')?nav:name.endsWith('/button')?stub('Button'):require(name));let props={group:{id:'a',part:3,audioUrl:'https://example.test/a.mp3',questions:[]},en:true,autoPlay};let tree;const render=()=>{tree=h.render(()=>api.ExamMaterial(props));const node=nodes(tree).find(n=>n.type==='audio');if(node)node.props.ref.current=audio;return tree;};render();return{h,audio,props,render,tree:()=>tree};}
 test('audio simulation rejection gives manual Play fallback, group changes pause previous media, expiry cannot play',async()=>{const v=materialView();v.props.group={...v.props.group,id:'b'};v.render();await Promise.resolve();assert.equal(v.audio.plays,1);assert.match(text(v.render()),/Automatic playback was blocked/);v.props.disabled=true;let tree=v.render();assert.ok(v.audio.pauses>=1);const played=v.audio.plays;nodes(tree).find(n=>n.type==='audio').props.onPlay();assert.equal(v.audio.plays,played);assert.ok(v.audio.pauses>=2);v.h.dispose();});
 test('practice mode never invokes play and submitted Listening transcripts are expanded only when supplied',()=>{const v=materialView(false);v.props.group={...v.props.group,id:'b'};v.render();assert.equal(v.audio.plays,0);assert.equal(nodes(v.tree()).some(n=>n.type==='details'),false);v.props.transcript='Synthetic review transcript';const tree=v.render();assert.equal(nodes(tree).find(n=>n.type==='details').props.open,true);v.h.dispose();});
-test('group room wires all siblings to distinct question IDs and preserves independent answer mutations',()=>{const h=harness(),mutations=[],questions=[q(32),q(33),q(34)],group={id:'g',part:3,questions,audioUrl:'https://example.test/a.mp3'},attempt={id:'a',testTitle:'Fixture',status:'IN_PROGRESS',expiresAt:'future',serverNow:'now',questions,groups:[group]},state={attempt,answers:[{questionId:'q32',selectedKey:'A',flagged:true,durationMs:20}],result:null};const session={subscribe(){},getState:()=>state,select:a=>mutations.push(a)};const api=load('components/exam-practice.tsx',name=>{if(name==='react')return h.react;if(name==='react/jsx-runtime'||name==='lucide-react')return require(name);if(name.endsWith('exam-navigation'))return nav;if(name.endsWith('use-server-deadline'))return{useServerDeadline:()=>600};if(name==='next/link')return {default:()=>null};if(name==='next/navigation')return{};if(name.endsWith('answer-session')||name.endsWith('exam-api')||name.endsWith('auth-modal')||name.endsWith('preferences-provider')||name.endsWith('progress-provider'))return{};return stub(name.split('/').at(-1).split('-').map(s=>s[0].toUpperCase()+s.slice(1)).join(''));},{requestAnimationFrame:fn=>fn(),document:{getElementById:()=>null}},'\nexport { ExamRoom };');const tree=h.render(()=>api.ExamRoom({session,en:true,reload(){}}));const panels=nodes(tree).filter(n=>n.type?.name==='ExamQuestionPanel');assert.equal(panels.length,3);panels[1].props.onAnswer('C',false,5);panels[0].props.onAnswer('B',true,10);assert.equal(mutations[0].questionId,'q33');assert.equal(mutations[0].durationMs,5);assert.equal(mutations[1].questionId,'q32');assert.equal(mutations[1].flagged,true);assert.equal(mutations[1].durationMs,30);h.dispose();});
+test('group room wires all siblings to distinct question IDs and preserves independent answer mutations',()=>{const h=harness(),mutations=[],questions=[q(32),q(33),q(34)],group={id:'g',part:3,questions,audioUrl:'https://example.test/a.mp3'},attempt={id:'a',testTitle:'Fixture',status:'IN_PROGRESS',expiresAt:'future',serverNow:'now',questions,groups:[group]},state={attempt,answers:[{questionId:'q32',selectedKey:'A',flagged:true,durationMs:20}],result:null};const session={subscribe(){},getState:()=>state,select:a=>mutations.push(a)};const api=load('components/exam-practice.tsx',name=>{if(name==='react')return h.react;if(name==='react/jsx-runtime'||name==='lucide-react')return require(name);if(name.endsWith('exam-navigation'))return nav;if(name.endsWith('use-server-deadline'))return{useServerDeadline:()=>600};if(name==='next/link')return {default:()=>null};if(name==='next/navigation')return{};if(name.endsWith('answer-session')||name.endsWith('exam-api')||name.endsWith('auth-modal')||name.endsWith('preferences-provider')||name.endsWith('progress-provider'))return{};return stub(name.split('/').at(-1).split('-').map(s=>s[0].toUpperCase()+s.slice(1)).join(''));},{requestAnimationFrame:fn=>fn(),document:{getElementById:()=>null}},'\nexport { ExamRoom };');const tree=h.render(()=>api.ExamRoom({session,en:true,reload(){}}));const room=tree.props;
+assert.deepEqual(plain(room.groups[0].questions.map(item=>item.number)),['32','33','34']);
+assert.equal(room.a.answers['32'],'A');
+assert.deepEqual(plain(room.a.flags),['32']);
+room.onAnswer('33','C',false,5);
+room.onAnswer('32','B',true,10);
+room.onAnswer('32',null,true,0);
+assert.equal(mutations[2].selectedKey,null);
+assert.equal(mutations[2].flagged,true);
+assert.equal(mutations[0].questionId,'q33');assert.equal(mutations[0].durationMs,5);assert.equal(mutations[1].questionId,'q32');assert.equal(mutations[1].flagged,true);assert.equal(mutations[1].durationMs,30);h.dispose();});
 
 test('200-question CAS session retains later group edits while an older save is pending and submits only after all saves',async()=>{
  const {createAnswerSession}=load('lib/answer-session.ts');const questions=Array.from({length:200},(_,i)=>q(i+1)),initial={id:'a',revision:0,questions,answers:[]};let resolveFirst,revision=0;const writes=[],server=new Map();
@@ -44,5 +53,26 @@ test('shared Listening pauses on deadline and unmount, and refuses playback whil
  tree=h.render(()=>api.SharedExamAudio({...props,disabled:true}));
  assert.equal(player.pauses,1);
  nodes(tree).find(n=>n.type==='audio').props.onPlay();assert.equal(player.pauses,2);
+ h.dispose();
+});
+
+test('Listening shows all selected Parts together and filters keep original question positions',()=>{
+ const h=harness(), chosen=[];
+ const {ExamQuestionPalette}=load('components/study/exam-question-palette.tsx',name=>name==='react'?h.react:name.endsWith('exam-navigation')?nav:name.endsWith('/button')?stub('Button'):require(name));
+ const questions=Array.from({length:100},(_,i)=>q(i+1,i<6?1:i<31?2:i<70?3:4));
+ const props={questions,answers:[{questionId:'q2',selectedKey:'B',flagged:true},{questionId:'q91',selectedKey:null,flagged:true}],index:0,en:true,onNavigate:i=>chosen.push(i)};
+ const render=()=>nodes(h.render(()=>ExamQuestionPalette(props)));
+ const numbers=tree=>tree.filter(n=>n.type?.name==='Button'&&n.props['aria-label']?.startsWith('Question '));
+ let tree=render();
+ assert.equal(numbers(tree).length,100);
+ assert.deepEqual(tree.filter(n=>n.type==='section').map(n=>n.props['aria-label']),['Part 1','Part 2','Part 3','Part 4']);
+ numbers(tree)[99].props.onClick();
+ tree.find(n=>text(n)==='Flagged').props.onClick();
+ tree=render();
+ assert.equal(numbers(tree).length,2);
+ numbers(tree)[1].props.onClick();
+ assert.deepEqual(chosen,[99,90]);
+ tree.find(n=>text(n)==='Unanswered').props.onClick();
+ assert.equal(numbers(render()).length,99);
  h.dispose();
 });

@@ -2,9 +2,19 @@
 import type { StudioCue, StudioWord } from '../../lib/listening-studio';
 import { activeWord } from '../../lib/listening-studio';
 
+import dictionary from '../../lib/listening-ipa-us.json';
+
+const pronunciations: Record<string, string> = dictionary.entries;
+
+function wordIpa(word: StudioWord) {
+  if (word.ipa?.trim()) return word.ipa.trim();
+  const key = word.text.normalize('NFKC').toLowerCase().replace(/[‘’]/g, "'").replace(/^[^a-z]+|[^a-z]+$/g, '');
+  return Object.hasOwn(pronunciations, key) ? pronunciations[key] : '';
+}
+
 function primaryIpa(raw?: string): string {
   if (!raw) return '';
-  return raw.split(' · ')[0]?.trim() ?? '';
+  return raw.split(' · ')[0].trim().replace(/^\/|\/$/g, '');
 }
 
 export function WordLine({
@@ -25,14 +35,15 @@ export function WordLine({
   return (
     <div className="studio-words" lang="en">
       {words.map((w, i) => {
-        const displayIpa = primaryIpa(w.ipa);
+        const pronunciation = ipa ? wordIpa(w) : undefined;
+        const displayIpa = primaryIpa(pronunciation);
         return (
           <button
             type="button"
             key={i}
-            title={w.ipa ? `${w.text} · /${w.ipa}/` : w.text}
+            title={displayIpa ? `${w.text} · /${displayIpa}/` : w.text}
             className={'studio-word ' + (i === active ? 'is-speaking' : '')}
-            onClick={() => onWord(w)}
+            onClick={() => onWord(pronunciation ? { ...w, ipa: pronunciation } : w)}
           >
             {ipa && <small aria-hidden={!displayIpa || undefined}>{displayIpa || ' '}</small>}
             <span>{w.text}</span>

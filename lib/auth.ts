@@ -35,6 +35,13 @@ async function request(path: string, body?: object, authenticated = false, signa
 }
 
 export const auth = {
+  async learning(path: string, init: RequestInit = {}): Promise<Response> {
+    if (refreshRequest) await refreshRequest;
+    if (accessToken) return auth.fetch(path,init);
+    const response = await fetch(apiUrl + path,{...init,cache:'no-store'});
+    if (response.status === 403 && (accessToken || await auth.refresh())) return auth.fetch(path,init);
+    return response;
+  },
   async fetch(path: string, init: RequestInit = {}): Promise<Response> {
     if (!accessToken && !await auth.refresh()) throw new Error('Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.');
     const load = () => fetch(`${apiUrl}${path}`, {

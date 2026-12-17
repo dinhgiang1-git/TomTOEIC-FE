@@ -27,3 +27,19 @@ test('guest stamp keeps best full score without changing pattern mastery',()=>{
  assert.equal(e.readGrammarProgressV2().boss['a1:l'].correct,9);assert.equal(e.writes(),1);
  assert.deepEqual(plain(e.readGrammarProgressV2().lessons),{});
 });
+
+test('a finished round automatically completes a pattern and persists the last full first score',()=>{
+ const e=setup();
+ const save=(answered,correct,firstScore)=>e.updatePatternProgress('a1:one',0,e.practiceProgressPatch({answered,total:4,graded:answered,correct,firstScore}));
+ assert.equal(save(3,3).record.mastered,false);
+ const result=save(4,3,{total:4,graded:4,correct:3});
+ assert.equal(result.record.mastered,true);
+ assert.equal(result.record.cachedPercent,100);
+ assert.equal(result.record.practicePassed,false);
+ save(4,4);save(1,0);
+ const saved=()=>e.readGrammarProgressV2().lessons['a1:one'][0];
+ assert.equal(saved().lastResult.correct,3);
+ assert.equal(saved().practiceFinished,true);
+ save(4,2,{total:4,graded:4,correct:2});
+ assert.equal(saved().lastResult.correct,2);
+});

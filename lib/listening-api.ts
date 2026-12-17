@@ -13,7 +13,7 @@ export type ListeningProgress = { lessonId: string; contentVersion: string; revi
 export type ListeningPage = ApiPage<ListeningLesson>;
 export async function listeningRequest<T>(path: string, options: { private?: boolean; signal?: AbortSignal; method?: string; body?: object } = {}): Promise<T> {
   const init: RequestInit = { method: options.method ?? 'GET', cache: 'no-store', signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000), headers: options.body ? { 'Content-Type': 'application/json' } : undefined, body: options.body ? JSON.stringify(options.body) : undefined };
-  const response = options.private ? await auth.fetch(`/api/listening${path}`, init) : await fetch(`${apiUrl}/api/listening${path}`, init);
+  const response = options.private ? await auth.fetch(`/api/listening${path}`, init) : await auth.learning(`/api/listening${path}`, init);
   if (!response.ok) { const problem = await response.json().catch(() => null); throw new ApiError(response.status, problem?.detail || `Không tải được bài nghe (${response.status}).`); }
   return response.json() as Promise<T>;
 }

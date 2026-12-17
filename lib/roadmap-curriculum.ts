@@ -4,7 +4,7 @@ import { computeVocabularyBookProgress } from './book-progress';
 import { computeShelfGrammarBookProgress, type GrammarProgressV2 } from './grammar-progress';
 import type { ApiCollection, ApiPage, ApiUnit, BookProgress, UnitProgress } from './vocabulary-api';
 import type { GrammarBookDto, GrammarLessonDto } from './grammar-api';
-import type { ListeningLesson } from './listening-api';
+import type { ListeningDetail, ListeningLesson, ListeningProgress } from './listening-api';
 import type { ListeningVideo } from './listening-video-api';
 
 export type Track = 'TOEIC' | 'IELTS';
@@ -76,6 +76,22 @@ export function suggestedStage(path: Stage[], score = 0) {
 }
 
 // Preserve both books' published order and distribute the lessons once across the topics.
+export function sessionPercent(value: number, total: number) {
+  if (!Number.isSafeInteger(value) || !Number.isSafeInteger(total) || total <= 0 || value < 0 || value > total) return;
+  return value === total ? 100 : Math.min(99, Math.round(value * 100 / total));
+}
+
+// Listening stores a resume position, not a count of correct answers.
+export function listeningPosition(lesson: Pick<ListeningLesson, 'id' | 'contentVersion' | 'segmentCount'>, saved: Pick<ListeningProgress, 'lessonId' | 'contentVersion' | 'segmentId' | 'completed'> | null, detail?: ListeningDetail) {
+  if (!saved) return { percent: 0, sentence: 0 };
+  if (saved.lessonId !== lesson.id || saved.contentVersion !== lesson.contentVersion) return;
+  if (saved.completed) return { percent: 100, sentence: lesson.segmentCount };
+  if (detail?.id !== lesson.id || detail.contentVersion !== lesson.contentVersion || detail.segments.length !== lesson.segmentCount) return;
+  const index = detail.segments.findIndex(segment => segment.id === saved.segmentId);
+  if (index < 0) return;
+  return { percent: sessionPercent(index, lesson.segmentCount)!, sentence: index + 1 };
+}
+
 export function studySessions(units: ApiUnit[], lessons: GrammarLessonDto[], audio: ListeningLesson[], progress?: UnitProgress[]) {
   const ordered = [...units].filter(u => u.wordCount > 0).sort((a, b) => a.position - b.position);
   const available = lessons.filter(l => l.available).sort((a, b) => a.position - b.position);

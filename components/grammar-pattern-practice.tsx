@@ -38,6 +38,7 @@ export function GrammarPatternPractice({ direction='en-vi', active=true, content
   const [hintOpen, setHintOpen] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [understood, setUnderstood] = useState<boolean | null>(null);
+  const [useAi,setUseAi] = useState(true);
   const [grading, setGrading] = useState(false);
   const [grade, setGrade] = useState<GrammarGrade | null>(null);
   const request = useRef<AbortController | null>(null);
@@ -84,8 +85,9 @@ export function GrammarPatternPractice({ direction='en-vi', active=true, content
   }
 
   async function check() {
+    // Local matching is always available without using a turn.
     if (!draft.trim() || result || request.current) return;
-    if (!example.exerciseId) {
+    if (!example.exerciseId || !useAi) {
       const matches = matchesGrammarAnswer(draft, toEnglish?example.english:example.vietnamese, toEnglish?example.acceptedEnglish:example.acceptedVietnamese);
       setResult(matches ? 'match' : 'compare');
       setUnderstood(matches ? true : null);
@@ -190,6 +192,10 @@ export function GrammarPatternPractice({ direction='en-vi', active=true, content
           </div>}
         </div>
 
+        {!result && example.exerciseId && <label className="flex items-center gap-2 text-caption text-ink-muted">
+          <input type="checkbox" checked={useAi} disabled={grading} onChange={e=>setUseAi(e.target.checked)}/>
+          {label('Nhờ AI khi khác đáp án · tối đa 1 lượt. Bỏ chọn để tự đối chiếu.', 'Ask AI when answers differ · up to 1 turn. Uncheck to compare locally.')}
+        </label>}
         <div className="flex flex-wrap items-center justify-between gap-2">
           {result ? <Button variant={grade?.verdict==='partial'?'primary':'ghost'} size="sm" onClick={revise}>{grade?.verdict==='partial'?label('Chỉnh lại cho chuẩn 100%','Refine it to 100%'):label('Viết lại','Try again')}</Button>
             : <button type="button" disabled={grading} aria-expanded={hintOpen} aria-controls={id + '-hint'} className="inline-flex cursor-pointer items-center gap-2 py-2 text-sm text-ink-muted hover:text-link" onClick={() => setHintOpen(!hintOpen)}><Lightbulb size={15} aria-hidden="true" />{hintOpen ? label('Ẩn gợi ý', 'Hide hint') : label('Gợi ý', 'Hint')}</button>}

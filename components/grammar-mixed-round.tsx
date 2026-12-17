@@ -1,22 +1,21 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, ChevronRight, Lightbulb, RotateCcw, Undo2, X } from 'lucide-react';
+import { ChevronRight, Lightbulb, RotateCcw, Undo2, X } from 'lucide-react';
 import { checkGrammarMcq, type GrammarMcq } from '../lib/grammar-mcq-api';
 import { checkGrammarCloze, checkGrammarError, type GrammarCloze, type GrammarErrorSpot } from '../lib/grammar-studio-api';
 import { gradeGrammarTranslation } from '../lib/grammar-api';
+import { chunkSentence, tileCoach } from '../lib/grammar-round-plan';
 import { sentenceTokens, sentenceDistractors, matchesTileSequence } from '../lib/grammar-studio';
 import { shuffledWithSeed } from '../lib/distractor-engine';
 import type { GrammarExample } from '../lib/grammar-learning';
-import type { PracticeProgress } from '../lib/grammar-progress';
+import type { PracticeProgress, PracticeResult } from '../lib/grammar-progress';
 import { usePreferences } from './preferences-provider';
 import { useProgress } from './progress-provider';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
-import { ProgressBar } from './ui/progress-bar';
+import { AnswerSuccessBurst } from './study/answer-success-burst';
 import { RoundCelebration } from './study/round-celebration';
-import { ComboPill } from './study/combo-pill';
-import { useStudyCombo } from './study/use-study-combo';
 import { useAnswerFeedback } from './study/use-answer-feedback';
 
 export type GrammarRoundItem =
@@ -45,7 +44,7 @@ export function GrammarQuestionInput({
   en: boolean;
   review?: boolean;
 }) {
-  const q = question as GrammarMcq & GrammarErrorSpot & GrammarCloze & { promptVi: string; tokens: { id: string; text: string }[]; hint?: string };
+  const q = question as GrammarMcq & GrammarErrorSpot & GrammarCloze & { promptVi: string; mismatch?: number; extra?: boolean; tokens: { id: string; text: string }[]; hint?: string };
   const [anchor, setAnchor] = useState<number>();
   const options = useMemo(() => (kind === 'mcq' ? shuffledWithSeed(q.options, `${q.id}:${q.revision}:studio`) : []), [kind, q.id, q.revision]);
 
@@ -200,8 +199,8 @@ export function GrammarQuestionInput({
 
   const bank = q.tokens as unknown as { id: string; text: string }[];
   const used = new Set(draft.tileIds);
-  if (review) return (
-    <div className="grid min-w-0 gap-5">
+  return (
+    <div className="grid min-w-0 gap-3">
       <div className="book-grid-paper rounded-xl border border-edge/15 bg-paper px-4 py-4 [--book-grid-line:color-mix(in_srgb,var(--app-ink)_4%,transparent)] sm:px-5">
         <p className="m-0 mb-2 text-caption font-semibold text-ink-muted">{en ? 'Build the English sentence' : 'Ghép câu tiếng Anh theo nghĩa sau'}</p>
         <p className="m-0 text-xl font-semibold leading-relaxed text-ink" lang="vi">{q.promptVi}</p>
@@ -221,10 +220,10 @@ export function GrammarQuestionInput({
           </div>
         </div>
         <div role="group" aria-label={en ? 'Your sentence' : 'Câu của bạn'}
-          className={'flex min-h-28 flex-wrap content-start items-start gap-2 rounded-xl border-2 p-3 transition-colors ' +
+          className={'flex min-h-20 flex-wrap content-start items-start gap-2 rounded-xl border-2 p-3 transition-colors ' +
             (draft.tileIds.length ? 'border-link/35 bg-link/5' : 'border-dashed border-edge/25 bg-surface-muted/30')}>
           {draft.tileIds.length ? draft.tileIds.map((id, index) => (
-            <Button key={id} size="sm" disabled={disabled} className="border-link/30 bg-surface text-link"
+            <Button key={id} size="sm" disabled={disabled} className={index === q.mismatch ? 'border-warning bg-warning/15 text-ink underline decoration-wavy' : 'border-link/30 bg-surface text-link'}
               aria-label={(en ? 'Remove ' : 'Bỏ từ ') + bank.find(tile => tile.id === id)?.text}
               onClick={() => onChange({ ...draft, tileIds: draft.tileIds.filter((_, i) => i !== index) })}>
               <span lang="en">{bank.find(tile => tile.id === id)?.text}</span><X size={12} aria-hidden="true"/>
@@ -235,55 +234,15 @@ export function GrammarQuestionInput({
       <div className="grid gap-2">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <span className="text-ui font-semibold">{en ? 'Word bank' : 'Các từ cho sẵn'}</span>
-          <span className="text-caption text-ink-muted">{en ? 'Some words are extra.' : 'Có từ không cần dùng.'}</span>
+          {q.extra && <span className="text-caption text-ink-muted">{en ? 'Some words are extra.' : 'Có từ không cần dùng.'}</span>}
         </div>
         <div role="group" aria-label={en ? 'Word bank' : 'Các từ cho sẵn'} className="flex flex-wrap content-start gap-2 rounded-xl border border-edge/15 bg-surface-muted/40 p-3">
           {bank.map(tile => <Button key={tile.id} size="sm" disabled={disabled || used.has(tile.id)}
-            className={used.has(tile.id) ? 'invisible' : 'bg-surface'}
+            className={used.has(tile.id) ? 'opacity-30 line-through' : 'bg-surface'}
             onClick={() => onChange({ ...draft, tileIds: [...draft.tileIds, tile.id] })}>
             <span lang="en">{tile.text}</span>
           </Button>)}
         </div>
-      </div>
-    </div>
-  );
-  return (
-    <div className="grid gap-4">
-      <div className="book-grid-paper [--book-grid-line:color-mix(in_srgb,var(--app-ink)_4.5%,transparent)] rounded-control border border-edge/15 bg-paper/90 px-4 py-3.5 sm:px-5">
-        <span className="mb-1 block text-[0.7rem] font-bold uppercase tracking-wider text-ink-muted">
-          {en ? 'Meaning to build' : 'Nghĩa cần ghép'}
-        </span>
-        <p className="m-0 text-learning font-semibold text-ink" lang="vi">
-          {q.promptVi}
-        </p>
-      </div>
-      <div className="grid gap-1.5">
-        <span className="text-caption font-semibold text-ink-muted">{en ? 'Your sentence' : 'Câu của bạn'}</span>
-        <div className="flex min-h-24 flex-wrap content-start gap-2 rounded-control border border-link/30 bg-paper bg-[repeating-linear-gradient(to_bottom,transparent_0_43px,var(--app-line)_43px_44px)] p-3">
-          {draft.tileIds.length ? (
-            draft.tileIds.map((id, i) => (
-              <Button
-                key={id}
-                size="xs"
-                disabled={disabled}
-                onClick={() => onChange({ ...draft, tileIds: draft.tileIds.filter((_, j) => i !== j) })}
-              >
-                <span lang="en">{bank.find(t => t.id === id)?.text}</span>
-              </Button>
-            ))
-          ) : (
-            <span className="self-center text-ui text-ink-muted">{en ? 'Tap word tiles below to assemble…' : 'Chạm các mảnh từ bên dưới để ghép câu…'}</span>
-          )}
-        </div>
-      </div>
-      <div className="flex min-h-20 flex-wrap content-start gap-2 rounded-control border border-edge/10 bg-surface-muted/40 p-3">
-        {bank
-          .filter(t => !used.has(t.id))
-          .map(t => (
-            <Button key={t.id} size="sm" disabled={disabled} onClick={() => onChange({ ...draft, tileIds: [...draft.tileIds, t.id] })}>
-              <span lang="en">{t.text}</span>
-            </Button>
-          ))}
       </div>
     </div>
   );
@@ -293,8 +252,12 @@ export function GrammarMixedRound({
   items: availableItems,
   active = true,
   onPracticeProgress,
-  title,
+  title, plan, onNextPattern, savedPractice, lastPattern,
 }: {
+  plan?: (round: number) => GrammarRoundItem[];
+  savedPractice?: "mastered" | PracticeResult;
+  lastPattern?: boolean;
+  onNextPattern?: () => boolean | void;
   items: GrammarRoundItem[];
   active?: boolean;
   onPracticeProgress?: (p: PracticeProgress) => void;
@@ -303,29 +266,55 @@ export function GrammarMixedRound({
   const { preferences } = usePreferences();
   const { user } = useProgress();
   const en = preferences.language === 'en';
-  const [items, setItems] = useState(availableItems);
+  const round = useRef(0);
+  const promptTop = useRef<HTMLHeadingElement>(null);
+  const moveToPrompt = useRef(false);
+  useEffect(() => {
+    const heading = promptTop.current;
+    if (!moveToPrompt.current || !heading) return;
+    moveToPrompt.current = false;
+    heading.focus({ preventScroll: true });
+    const box = heading.getBoundingClientRect();
+    const container = heading.closest('dialog')?.getBoundingClientRect();
+    if (box.top < Math.max(64, container?.top ?? 0) || box.bottom > window.innerHeight) {
+      heading.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
+  });
+  const [reviewing, setReviewing] = useState(false);
+  const [grouped, setGrouped] = useState(true);
+  const [revision, setRevision] = useState(0);
+  const [snapshot, setItems] = useState<GrammarRoundItem[] | null>(null);
+  const items = snapshot ?? availableItems;
+  function edit(value: GrammarQuestionDraft) {
+    if (!snapshot) setItems(items);
+    setDraft(value);
+  }
   const [index, setIndex] = useState(0);
   const [draft, setDraft] = useState(emptyQuestionDraft);
   const [result, setResult] = useState<{ correct?: boolean; reference?: string; explanation?: string }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const originalTotal = useRef(0);
+  const [outcomes, setOutcomes] = useState<Record<string, boolean | undefined>>({});
   const [answers, setAnswers] = useState<Record<string, boolean | undefined>>({});
   const request = useRef<AbortController | null>(null);
   const locked = useRef(false);
   const feedback = useAnswerFeedback();
-  const combo = useStudyCombo();
   const q = items[index];
+  const tokens = useMemo(() => q?.kind === 'tiles' ? sentenceTokens(q.question.english) : [], [q]);
+  const long = tokens.filter(t => /[\p{L}\p{N}]/u.test(t)).length >= 10;
+  const chunks = long && grouped;
+  const expected = useMemo(() => chunks ? chunkSentence(tokens) : tokens, [chunks, tokens]);
   const tileBank = useMemo(() => {
     if (q?.kind !== 'tiles') return [];
-    const tokens = sentenceTokens(q.question.english);
-    return shuffledWithSeed(
-      [...tokens, ...sentenceDistractors(tokens)].map((text, id) => ({ id: String(id), text })),
-      q.id,
-    );
-  }, [q]);
+    const choices = chunks ? expected : [...expected, ...sentenceDistractors(tokens)];
+    return shuffledWithSeed(choices.map((text, id) => ({id:String(id),text})), q.id + ':' + round.current);
+  }, [q, expected, chunks, tokens, items]);
+  const actual = draft.tileIds.map(id => tileBank.find(t => t.id === id)?.text ?? '');
+  const mismatch = actual.findIndex((token, i) => token !== expected[i]);
   const question =
     q?.kind === 'tiles'
-      ? { promptVi: q.question.vietnamese, tokens: tileBank }
+      ? { promptVi: q.question.vietnamese, tokens: tileBank, extra: tileBank.length > expected.length, mismatch: result?.correct === false ? mismatch : -1 }
       : q?.kind === 'vi_en' || q?.kind === 'en_vi'
         ? { promptVi: q.kind === 'vi_en' ? q.question.vietnamese : q.question.english, hint: q.kind === 'vi_en' ? q.question.hint : undefined }
         : q?.question;
@@ -334,20 +323,28 @@ export function GrammarMixedRound({
 
   function record(value: { correct?: boolean; reference?: string; explanation?: string }) {
     locked.current = true;
+    if (!snapshot) setItems(items);
     setResult(value);
-    const next = { ...answers, [q.id]: value.correct };
-    setAnswers(next);
+    if (value.correct !== undefined) feedback.play(value.correct);
+    // Keep the first score separate from mastery across retries and smaller review rounds.
+    const first = !(q.id in answers);
+    const scores = first ? { ...answers, [q.id]: value.correct } : answers;
+    if (first) setAnswers(scores);
+    if (!reviewing) originalTotal.current = items.length;
+    if (q.id in outcomes && (value.correct === undefined || outcomes[q.id] === value.correct)) return;
+    const next = { ...outcomes, [q.id]: value.correct };
+    setOutcomes(next);
     const values = Object.values(next);
+    const attempts = Object.values(scores);
     onPracticeProgress?.({
+      ...(!reviewing && first && attempts.length === items.length ? { firstScore: {
+        total: items.length, graded: attempts.filter(v => v !== undefined).length, correct: attempts.filter(Boolean).length,
+      }} : {}),
       answered: values.length,
       graded: values.filter(v => v !== undefined).length,
       correct: values.filter(v => v === true).length,
-      total: items.length,
+      total: originalTotal.current,
     });
-    if (value.correct !== undefined) {
-      const state = combo.record(value.correct, q.id);
-      feedback.play(value.correct, state.streak);
-    }
   }
 
   async function check() {
@@ -357,6 +354,7 @@ export function GrammarMixedRound({
     if ((q.kind === 'cloze' || q.kind === 'vi_en' || q.kind === 'en_vi') && !draft.answer.trim()) return;
     if (q.kind === 'tiles' && !draft.tileIds.length) return;
     locked.current = true;
+    if (!snapshot) setItems(items);
     setBusy(true);
     setError(false);
     const controller = new AbortController();
@@ -378,11 +376,9 @@ export function GrammarMixedRound({
         value = { correct: r.correct, reference: r.correctedSentence, explanation: r.explanationVi };
       } else if (q.kind === 'tiles') {
         value = {
-          correct: matchesTileSequence(
-            draft.tileIds.map(id => tileBank.find(t => t.id === id)!.text),
-            sentenceTokens(q.question.english),
-          ),
+          correct: matchesTileSequence(actual, expected),
           reference: q.question.english,
+          explanation: tileCoach(actual, expected, en),
         };
       } else {
         if (!q.question.exerciseId) throw Error('No grading source');
@@ -404,24 +400,47 @@ export function GrammarMixedRound({
     }
   }
 
-  function restart() {
+  function restart(missed?: GrammarRoundItem[]) {
     request.current?.abort();
     request.current = null;
     setBusy(false);
-    setItems(availableItems);
+    moveToPrompt.current = true;
+    if (!missed) {
+      round.current++;
+      setOutcomes({});
+    }
+    setReviewing(!!missed);
+    setItems(missed ?? plan?.(round.current) ?? availableItems);
+    setGrouped(true);
+    setRevision(r => r + 1);
     setIndex(0);
     setDraft(emptyQuestionDraft());
     setResult(undefined);
     setAnswers({});
     setError(false);
     locked.current = false;
-    combo.reset();
     feedback.stop();
+  }
+
+  const retryable = result?.correct === false;
+
+  function retryQuestion(updated: GrammarQuestionDraft = emptyQuestionDraft()) {
+    if (!active || busy || !retryable) return;
+    feedback.stop();
+    setDraft(updated);
+    if (!updated.tileIds.length) {
+      moveToPrompt.current = true;
+      setRevision(r => r + 1);
+    }
+    setResult(undefined);
+    locked.current = false;
   }
 
   function next() {
     if (!result) return;
     feedback.stop();
+    setGrouped(true);
+    moveToPrompt.current = true;
     setIndex(i => i + 1);
     setDraft(emptyQuestionDraft());
     setResult(undefined);
@@ -429,15 +448,30 @@ export function GrammarMixedRound({
     locked.current = false;
   }
 
-  if (!q) {
+  const continueLabel = lastPattern ? (en ? 'Back to patterns' : 'Về danh sách mẫu') : (en ? 'Next pattern' : 'Mẫu tiếp theo');
+  const restored = snapshot ? undefined : savedPractice;
+  if (restored || !q) {
+    if (!active) return null;
+    const missed = restored ? [] : items.filter(item => outcomes[item.id] !== true);
+    const attempts = Object.values(answers);
+    const score = restored === 'mastered' ? undefined : restored;
+    const total = restored ? score?.total ?? 0 : items.length;
+    const answered = restored ? total : attempts.length;
+    const correct = restored
+      ? score && score.graded === total ? score.correct : undefined
+      : attempts.every(v => v !== undefined) ? attempts.filter(Boolean).length : undefined;
     return (
       <RoundCelebration
-        total={items.length}
-        answered={Object.keys(answers).length}
-        correct={Object.values(answers).every(v => v !== undefined) ? Object.values(answers).filter(Boolean).length : undefined}
-        completed={items.length > 0 && Object.keys(answers).length === items.length}
-        bestStreak={combo.bestStreak}
-        actions={<Button onClick={restart}>{en ? 'Practise again' : 'Luyện lại'}</Button>}
+        total={total}
+        answered={answered}
+        correct={correct}
+        completed={!!restored || (total > 0 && answered === total)}
+        description={reviewing ? (en ? 'Review does not change the original score.' : 'Lượt ôn giữ nguyên điểm ban đầu.') : undefined}
+        actions={<>
+          {missed.length > 0 && <Button variant="primary" onClick={() => restart(missed)}>{missed.some(item => outcomes[item.id] === undefined) ? (en ? 'Retry remaining questions' : 'Làm lại câu chưa đạt') : (en ? 'Review mistakes' : 'Ôn câu sai')} ({missed.length})</Button>}
+          {onNextPattern && <Button variant="primary" onClick={onNextPattern}>{continueLabel} <ChevronRight size={16}/></Button>}
+          {items.length > 0 && <Button onClick={() => restart()}>{en ? 'New round' : 'Luyện lượt mới'}</Button>}
+        </>}
       />
     );
   }
@@ -451,69 +485,82 @@ export function GrammarMixedRound({
     en_vi: en ? 'Translate into Vietnamese' : 'Dịch Anh → Việt',
   }[q.kind];
 
+  const translation = q.kind === 'vi_en' || q.kind === 'en_vi';
+  const incomplete = q.kind === 'tiles' ? !draft.tileIds.length :
+    q.kind === 'mcq' || q.kind === 'error_spot' ? draft.selectedIndex === undefined :
+    !draft.answer.trim();
+  const current = index + 1;
+  const summary = reviewing ? (en ? 'Review mistakes' : 'Ôn câu sai') : title;
+
   return (
-    <Card padding="lg" className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="grid gap-1">
-          <h2 className="m-0 text-section font-bold">{title ?? (en ? 'Smart Mix' : 'Lộ trình tự động')}</h2>
-          <div className="flex flex-wrap items-center gap-2 text-caption">
-            <span className="inline-flex items-center rounded-full border border-link/30 bg-accent/55 px-2.5 py-0.5 text-xs font-semibold text-link">
-              {kindLabel}
-            </span>
-            <span className="tabular-nums text-ink-muted">
-              {index + 1}/{items.length}
-            </span>
-          </div>
-        </div>
-        <ComboPill combo={combo} en={en} />
+    <Card padding="md" className="grid min-w-0 gap-3 sm:gap-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 tabIndex={-1} ref={promptTop} className="m-0 scroll-mt-20 text-section font-bold outline-none">{kindLabel}</h2>
+        <span className="rounded-full bg-accent/60 px-2.5 py-1 text-caption font-semibold tabular-nums text-link">
+          {en ? 'Question' : 'Câu'} {current}/{items.length}
+        </span>
+      </div>
+      <ol className="m-0 flex list-none gap-1.5 p-0" aria-label={summary}>
+        {items.map((item,i) => {
+          const outcome = item.id in answers ? outcomes[item.id] : undefined;
+          const status = outcome === true ? (en ? 'Correct' : 'Đúng') : outcome === false ? (en ? 'Review' : 'Cần ôn')
+            : i < index ? (en ? 'Self checked' : 'Tự đối chiếu') : (en ? 'Not answered' : 'Chưa trả lời');
+          return <li key={item.id} aria-current={i === index ? 'step' : undefined} title={status}
+            className={'h-1.5 flex-1 rounded-full ' + (outcome === true ? 'bg-success' : outcome === false ? 'bg-warning' :
+              i === index ? 'bg-link' : 'bg-edge/15')}><span className="sr-only">{i + 1} · {status}</span></li>;
+        })}
+      </ol>
+      {reviewing && <span className="text-caption font-semibold text-link">{summary} · {en ? 'Practice only' : 'Không đổi điểm'}</span>}
+      {long && <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-ink-muted">
+        <span>{en ? 'Long sentence' : 'Câu dài'}</span>
+        <Button size="xs" variant="ghost" disabled={busy || !active || !!result || draft.tileIds.length > 0}
+          onClick={() => { if (!snapshot) setItems(items); setGrouped(g => !g); }}>{grouped ? (en ? 'Split into words' : 'Tách từng từ') : (en ? 'Group words' : 'Ghép theo cụm')}</Button>
+      </div>}
+      <div key={q.id + ':' + revision} className="study-question-enter relative min-w-0">
+        {result?.correct && <div className="pointer-events-none absolute inset-0 z-10 overflow-clip">
+          <AnswerSuccessBurst />
+          <span role="status" className="sr-only">{en ? 'Correct' : 'Chính xác'}</span>
+        </div>}
+        <GrammarQuestionInput kind={q.kind} question={question} draft={draft} onChange={retryable && q.kind === 'tiles' ? retryQuestion : edit} disabled={busy || (!!result && !(retryable && q.kind === 'tiles')) || !active} en={en} />
       </div>
 
-      <ProgressBar value={Object.keys(answers).length} max={items.length} aria-label={en ? 'Practice progress' : 'Tiến độ luyện tập'} />
-
-      <div key={q.id} className="study-question-enter">
-        <GrammarQuestionInput kind={q.kind} question={question} draft={draft} onChange={setDraft} disabled={busy || !!result || !active} en={en} />
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-edge/15 pt-3">
+        {translation && !retryable && (
+          <Button className={result ? 'invisible' : undefined} disabled={busy || !active || !!result}
+            onClick={() => record({ reference: q.kind === 'vi_en' ? q.question.english : q.question.vietnamese })}>
+            {en ? 'Compare without grading' : 'Tự đối chiếu không chấm'}
+          </Button>
+        )}
+        {retryable && (
+          <Button type="button" variant="primary" disabled={busy || !active} onClick={() => retryQuestion()}>
+            <RotateCcw size={16} aria-hidden="true" />
+            {en ? 'Try again' : 'Làm lại'}
+          </Button>
+        )}
+        <Button className={translation ? 'w-56 max-w-full [--nh-press:0px]' : 'w-28 [--nh-press:0px]'} variant={retryable ? 'secondary' : 'primary'}
+          busy={busy} disabled={busy || !active || (!result && incomplete)} onClick={result ? next : () => void check()}>
+          {result ? (en ? 'Next' : 'Tiếp') : translation ? (en ? 'Check · up to 1 turn' : 'Kiểm tra · tối đa 1 lượt') : en ? 'Check' : 'Kiểm tra'}
+          {result && <ChevronRight size={16} aria-hidden="true" />}
+        </Button>
       </div>
 
-      <div className="min-h-20" aria-live="polite">
+      {((result && !result.correct) || error) && <div aria-live="polite">
         {result && (
-          <div
-            role="status"
-            className={`study-feedback-panel grid gap-1.5 rounded-control border px-4 py-3 ${
-              result.correct === true
-                ? 'border-success/40 bg-success/10'
-                : result.correct === false
-                  ? 'border-warning/55 bg-warning/12'
-                  : 'border-line bg-surface-muted/65'
-            }`}
-          >
-            <strong
-              className={`flex items-center gap-1.5 text-ui ${
-                result.correct === true ? 'text-success' : result.correct === false ? 'text-[var(--warning-text)]' : 'text-ink-muted'
-              }`}
-            >
-              {result.correct === true ? (
-                <CheckCircle2 size={16} aria-hidden="true" />
-              ) : result.correct === false ? (
-                <RotateCcw size={15} aria-hidden="true" />
-              ) : null}
-              {result.correct === true
-                ? en
-                  ? 'Well done!'
-                  : 'Làm tốt lắm!'
-                : result.correct === false
-                  ? en
-                    ? 'Compare and try again'
-                    : 'Cùng đối chiếu lại nhé'
-                  : en
-                    ? 'Self comparison · not graded'
-                    : 'Tự đối chiếu · chưa chấm điểm'}
+          <div role="status" className={`study-feedback-panel grid gap-1.5 rounded-control border px-4 py-3 ${
+            retryable ? 'border-warning/55 bg-warning/12' : 'border-line bg-surface-muted/65'
+          }`}>
+            <strong className="flex items-center gap-1.5 text-ui">
+              {retryable && <RotateCcw size={15} aria-hidden="true" />}
+              {retryable ? (en ? 'Compare and try again' : 'Cùng đối chiếu lại nhé')
+                : (en ? 'Self comparison · not graded' : 'Tự đối chiếu · chưa chấm điểm')}
             </strong>
             {result.reference && (
               <p className="m-0 text-learning font-semibold text-ink" lang={q.kind === 'en_vi' ? 'vi' : 'en'}>
                 {result.reference}
               </p>
             )}
-            {result.explanation && <p className="m-0 text-ui leading-relaxed text-ink-muted">{result.explanation}</p>}
+            {result.explanation && <p className="m-0 text-ui leading-relaxed text-ink">{result.explanation}</p>}
+            {retryable && q.kind === 'tiles' && <p className="m-0 text-caption text-ink-muted">{en ? 'Tap a word to edit, or try again to start over.' : 'Chạm vào từ để sửa hoặc bấm Làm lại để ghép từ đầu.'}</p>}
           </div>
         )}
         {error && (
@@ -521,24 +568,11 @@ export function GrammarMixedRound({
             {en ? 'Could not check. Retry; your answer has been kept.' : 'Chưa chấm được. Thử lại nhé, câu trả lời vẫn được giữ.'}
           </p>
         )}
-      </div>
+        {error && <Button className="mt-2" disabled={busy} onClick={() => restart()}>
+          {en ? 'Start a fresh round' : 'Bắt đầu lượt mới'}
+        </Button>}
+      </div>}
 
-      <div className="flex flex-wrap justify-end gap-2">
-        {error && (
-          <Button disabled={busy} onClick={restart}>
-            {en ? 'Start a fresh round' : 'Bắt đầu lượt mới'}
-          </Button>
-        )}
-        {error && (q.kind === 'vi_en' || q.kind === 'en_vi') && (
-          <Button onClick={() => record({ reference: q.kind === 'vi_en' ? q.question.english : q.question.vietnamese })}>
-            {en ? 'Compare without grading' : 'Tự đối chiếu không chấm'}
-          </Button>
-        )}
-        <Button variant="primary" busy={busy} disabled={busy || !active} onClick={result ? next : () => void check()}>
-          {result ? (en ? 'Next' : 'Tiếp') : en ? 'Check' : 'Kiểm tra'}
-          {result && <ChevronRight size={16} aria-hidden="true" />}
-        </Button>
-      </div>
     </Card>
   );
 }

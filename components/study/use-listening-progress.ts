@@ -4,7 +4,7 @@ import { ApiError } from '../../lib/vocabulary-api';
 import { listeningRequest, type ListeningDetail, type ListeningMode, type ListeningProgress } from '../../lib/listening-api';
 export type ListeningCheckpoint = { lessonId: string; title: string; contentVersion: string; segmentId: string; mode: ListeningMode; completed: boolean; updatedAt: string };
 export const listeningLastKey = (owner: string) => `tomtoeic:listening:last:${owner}`;
-const storageKey = (owner: string, lesson: string) => `tomtoeic:listening:${owner}:${lesson}`;
+export const listeningStorageKey = (owner: string, lesson: string) => `tomtoeic:listening:${owner}:${lesson}`;
 export function readListeningCheckpoint(key: string): ListeningCheckpoint | null {
   try { const value = JSON.parse(localStorage.getItem(key) || 'null'); return value && typeof value.lessonId === 'string' && typeof value.title === 'string' && typeof value.contentVersion === 'string' && typeof value.segmentId === 'string' && ['listen', 'dictation', 'shadow'].includes(value.mode) && typeof value.completed === 'boolean' ? value : null; } catch { return null; }
 }
@@ -26,7 +26,7 @@ export function useListeningProgress(lesson: ListeningDetail, owner: string, acc
     alive.current = true;
     const abort = new AbortController(); controller.current = abort;
     revision.current = null; pending.current = null; setReady(false);
-    const local = readListeningCheckpoint(storageKey(owner, lesson.id));
+    const local = readListeningCheckpoint(listeningStorageKey(owner, lesson.id));
     const accept = (value: ListeningCheckpoint) => { current.current = value; setCheckpoint(value); };
     if (local) accept(local);
     if (!account) { setReady(true); setStatus('local'); }
@@ -59,7 +59,7 @@ export function useListeningProgress(lesson: ListeningDetail, owner: string, acc
   function save(patch: Partial<Pick<ListeningCheckpoint, 'segmentId' | 'mode' | 'completed'>>) {
     const value = { ...current.current, ...patch, contentVersion: lesson.contentVersion, updatedAt: new Date().toISOString() };
     current.current = value; setCheckpoint(value);
-    try { localStorage.setItem(storageKey(owner, lesson.id), JSON.stringify(value)); localStorage.setItem(listeningLastKey(owner), JSON.stringify(value)); setStorageError(false); } catch { setStorageError(true); }
+    try { localStorage.setItem(listeningStorageKey(owner, lesson.id), JSON.stringify(value)); localStorage.setItem(listeningLastKey(owner), JSON.stringify(value)); setStorageError(false); } catch { setStorageError(true); }
     pending.current = value;
     if (account && revision.current !== null) void flush();
   }

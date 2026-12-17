@@ -15,7 +15,7 @@ export const grammarPatternPath = (book: string, lesson: string, pattern: string
 export const grammarProgressId = (book: string, lessonId: string) => `${book}:${lessonId}`;
 
 export async function grammarRequest<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(`${apiUrl}/api/grammar${path}`, { cache: 'no-store', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000) });
+  const response = await auth.learning(`/api/grammar${path}`, { cache: 'no-store', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000) });
   if (!response.ok) {
     const problem = await response.json().catch(() => null);
     throw new ApiError(response.status, problem?.detail || `Không tải được ngữ pháp (${response.status}).`);

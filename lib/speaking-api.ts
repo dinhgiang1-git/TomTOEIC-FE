@@ -85,7 +85,7 @@ async function speakingRequest<T>(
     headers: options.body ? { 'Content-Type': 'application/json' } : undefined,
     body: options.body ? JSON.stringify(options.body) : undefined,
   };
-  const response = options.private ? await auth.fetch(path, init) : await fetch(`${apiUrl}${path}`, init);
+  const response = options.private ? await auth.fetch(path, init) : await auth.learning(path, init);
   if (!response.ok) {
     const problem = await response.json().catch(() => null);
     const detail = typeof problem?.detail === 'string' ? problem.detail : `Không thể xử lý yêu cầu luyện nói (${response.status}).`;
@@ -114,7 +114,7 @@ export function loadSpeakingPromptDetail(slug: string, signal?: AbortSignal): Pr
 
 export function submitSpeakingAttempt(
   slug: string,
-  input: { transcript: string; durationSeconds: number },
+  input: { transcript: string; durationSeconds: number; useAi?: boolean; requestId?: string },
   signal?: AbortSignal,
 ): Promise<SpeakingAttempt> {
   return speakingRequest<SpeakingAttempt>(`/api/speaking/prompts/${encodeURIComponent(slug)}/attempts`, {

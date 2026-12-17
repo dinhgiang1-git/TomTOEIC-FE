@@ -37,7 +37,7 @@ export type WritingJob = {
 };
 export type WritingAttempt = { id: string; status: 'DRAFT' | 'EXPIRED' | 'SUBMITTED'; revision: number; startedAt: string; expiresAt: string; serverNow: string; prompt: WritingPrompt; text: string; job: WritingJob | null };
 export type WritingMutation = { expectedRevision: number; requestId: string; text: string };
-export type WritingSubmission = WritingMutation & { locale: 'vi' | 'en' };
+export type WritingSubmission = WritingMutation & { useAi?: boolean; locale: 'vi' | 'en' };
 export type WritingPromptDraft = { slug: string; title: string; taskType: WritingTaskType; instructions: string; imageUrl?: string; minWords: number; maxWords: number; timeLimitSeconds: number; rubric: WritingCriterion[]; sampleAnswer?: string; published: boolean; sourceUrl?: string; rightsNote?: string; expectedVersion?: number };
 export type AdminWritingPrompt = WritingPromptDraft & { id: string; version: number; contentVersion: string; createdAt: string; updatedAt: string };
 export const loadWritingCatalog = (signal: AbortSignal) => assessmentRequest<{ items: WritingPromptSummary[]; gradingAvailable: boolean; aiAvailable?: boolean }>('/api/writing', signal);

@@ -1,9 +1,10 @@
+import { BookProgressBar } from './ui/book-progress-bar';
 import Link from 'next/link';
 import { ChevronRight, Crown } from 'lucide-react';
 import styles from './roadmap-resource.module.css';
 
 type Kind = 'vocabulary' | 'grammar' | 'listening';
-type Progress = { value: number; total: number; label: string };
+type Progress = { percent: number; value: number; total: number; label: string };
 
 function ResourceIcon({ kind }: { kind: Kind }) {
   return <svg className={styles.icon} viewBox="0 0 64 64" fill="none" stroke="#1c2940"
@@ -44,13 +45,11 @@ function ResourceIcon({ kind }: { kind: Kind }) {
 }
 
 function ActivityBar({ progress }: { progress: Progress }) {
-  const { value, total, label } = progress;
-  return <>
+  const { value, total, label, percent } = progress;
+  return <span className={styles.progress}>
     <span>{value}/{total} {label}</span>
-    <span className={styles.track} aria-hidden="true">
-      <span style={{ width: (100 * value / total) + '%', minWidth: value > 0 ? '.4rem' : 0 }} />
-    </span>
-  </>;
+    <BookProgressBar progress={{ percent, completed: percent === 100 }} />
+  </span>;
 }
 
 type ResourceProps = {

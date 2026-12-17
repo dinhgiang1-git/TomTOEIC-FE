@@ -44,6 +44,7 @@ function makeStudy({translation=false,grade,check,active=true,direction='en-vi'}
   if(name.endsWith('vocabulary-api'))return {ApiError};
   if(name.endsWith('grammar-studio-api'))return {};
   if(name.endsWith('grammar-sentence-builder'))return {GrammarSentenceBuilder(){return null;}};
+  if(name.endsWith('grammar-round-plan'))return load('../lib/grammar-round-plan.ts');
   if(name.endsWith('grammar-mixed-round'))return {GrammarMixedRound(){return null;}};
   if(name.endsWith('grammar-mcq-api'))return {checkGrammarMcq:async(q,option,signal)=>{calls.push({id:q.id,option,signal});return check?check(q,option,signal):{correct:option===1,correctIndex:1,explanations:['I am','She is','They are','Base be']};}};
   if(name.endsWith('grammar-api'))return {gradeGrammarTranslation:async(...args)=>{calls.push(args);return grade?grade(...args):{verdict:'correct'};}};
@@ -96,6 +97,7 @@ test('mastery action is explicit, refuses failed storage and never toggles an al
 test('lesson mastery banner confetti is tied to an explicit mark event, not restored 100-percent progress',()=>{
  const {renderToStaticMarkup}=require('react-dom/server');
  const api=load('../components/study/lesson-mastery-banner.tsx',name=>{
+  if(name.endsWith('premium-prompt'))return {usePremiumPrompt:()=>()=>{}};
   if(name==='next/link')return {default:({children,scroll,...props})=>React.createElement('a',props,children)};
   if(name==='./use-answer-feedback')return {useAnswerFeedback:()=>({playComplete(){}})};
   if(name==='./completion-confetti')return load('../components/study/completion-confetti.tsx');return require(name);
@@ -113,6 +115,7 @@ test('real grammar lesson persists explicit mastery idempotently and never confi
  const api=load('../components/grammar-lesson.tsx',name=>{
   if(name==='react')return h.react;
   if(name==='next/navigation')return {useRouter:()=>({push(){}}),useSearchParams:()=>search};
+  if(name==='./premium-prompt')return {usePremiumPrompt:()=>()=>{}};
   if(name==='./preferences-provider')return {usePreferences:()=>({preferences:{language:'vi'}})};
   if(name==='../lib/grammar-progress')return progressEngine;
   if(name==='./grammar-pattern-study')return {GrammarPatternStudy};if(name==='./ui/stable-content')return {StableContent};

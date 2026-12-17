@@ -1,209 +1,27 @@
 'use client';
 
-import { DashboardIcon } from './ui/page-icons';
-import { Activity, ArrowLeft, RefreshCw, ShieldCheck, UserPlus, Users, UserX } from 'lucide-react';
+import { ArrowLeft, Bell, Inbox, LayoutDashboard, RefreshCw, ShieldCheck, TrendingUp, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { RoleBadge, roleLabel } from './role-badge';
-import { auth, type AuthUser, type AdminOverview } from '../lib/auth';
+import { loadAdminMonitoring, type AdminMonitoringSnapshot } from '../lib/admin-api';
+import type { AuthUser } from '../lib/auth';
+import { loadAdminBillingAnalytics, type AdminGrowthAnalytics } from '../lib/billing-api';
 import { cx } from '../lib/ui-variants';
+import { AccountsTab } from './admin/accounts-tab';
+import { OverviewTab } from './admin/overview-tab';
+import { AdminBillingAnalytics } from './admin-billing-analytics';
+import { AdminSupport, useSupportSummary } from './admin-support';
 import { useAuthModal } from './auth-modal';
 import { usePreferences } from './preferences-provider';
 import { useProgress } from './progress-provider';
-import { AdminSupport, useSupportSummary } from './admin-support';
-import { AdminExams } from './admin-exams';
-import { AdminGrammarMcq } from './admin-grammar-mcq';
-import { AdminWriting } from './admin-writing';
-import { AdminQuestions } from './admin-questions';
-import { SegmentedControl, segmentButtonClass } from './ui/segmented-control';
+import { roleLabel } from './role-badge';
 import { Button } from './ui/button';
-import { PanelSkeleton, ListSkeleton, StatsSkeleton } from './ui/loading-skeleton';
+import { ListSkeleton, PanelSkeleton, StatsSkeleton } from './ui/loading-skeleton';
 import { PageContainer } from './ui/page-container';
+import { DashboardIcon } from './ui/page-icons';
+import { SegmentedControl, segmentButtonClass } from './ui/segmented-control';
 
-const metricToneClasses = {
-  blue: 'bg-[#d8e6ff] text-[#1d3148] dark:bg-sky-900/50 dark:text-sky-200',
-  green: 'bg-[#d4eee4] text-[#144332] dark:bg-emerald-900/50 dark:text-emerald-200',
-  gold: 'bg-[#f6e4b8] text-[#4d3808] dark:bg-amber-900/50 dark:text-amber-200',
-  rose: 'bg-[#f4dce4] text-[#542235] dark:bg-rose-900/50 dark:text-rose-200',
-} as const;
-
-function Overview({ displayName, role }: { displayName: string; role: AuthUser['role'] }) {
-  const [page, setPage] = useState(0);
-  const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState('');
-  async function changeRole(account: AdminOverview['recent'][number], next: AuthUser['role']) {
-    if (saving || next === account.role) return;
-    const label = roleLabel(next, en);
-    if (!window.confirm(en ? `Change ${account.email} to ${label}?` : `Đổi vai trò của ${account.email} thành ${label}?`)) return;
-    setSaving(true);
-    setNotice('');
-    try {
-      const response = await auth.fetch('/api/admin/accounts/' + encodeURIComponent(account.id) + '/role', {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({previous: account.role, role: next}),
-      });
-      if (!response.ok) throw new Error();
-      setNotice(en ? 'Role updated.' : 'Đã cập nhật vai trò.');
-      reload();
-    } catch {
-      setNotice(en ? 'Could not update role. Refresh and retry.' : 'Chưa đổi được vai trò. Hãy làm mới và thử lại.');
-    } finally { setSaving(false); }
-  }
-  const { ui, preferences } = usePreferences();
-  const en = preferences.language === 'en';
-  const locale = preferences.language === 'en' ? 'en' : 'vi-VN';
-  const number = new Intl.NumberFormat(locale);
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
-  const [data, setData] = useState<AdminOverview | 'loading' | 'denied' | 'error'>('loading');
-  const [revision, setRevision] = useState(0);
-
-  useEffect(() => {
-    const request = new AbortController();
-    auth
-      .adminOverview(request.signal, page)
-      .then(result => {
-        if (!request.signal.aborted) setData(result ?? 'denied');
-      })
-      .catch(() => {
-        if (!request.signal.aborted) setData('error');
-      });
-    return () => request.abort();
-  }, [revision, page]);
-
-  function reload() {
-    setData('loading');
-    setRevision(value => value + 1);
-  }
-
-  if (data === 'denied') {
-    return (
-      <p className="rounded-[0.9rem] border border-edge bg-surface p-5" role="alert">
-        {ui('adminDenied')}
-      </p>
-    );
-  }
-
-  return (
-    <>
-      <header className="flex flex-wrap items-end justify-between gap-4 rounded-[0.9rem] border border-edge bg-[linear-gradient(120deg,hsl(var(--accent)/0.66),var(--app-surface)_75%)] p-[clamp(1rem,3vw,1.8rem)]">
-        <div>
-          <p className="m-0 flex items-center gap-[0.35rem] font-bold text-link">
-            <ShieldCheck size={16} aria-hidden="true" />
-            {roleLabel(role, en)}
-          </p>
-          <h1 className="flex items-center gap-2.5 my-[0.3rem] font-ui text-[clamp(1.8rem,4vw,2.85rem)] font-bold leading-[1.15]"><DashboardIcon /><span className="min-w-0 [overflow-wrap:anywhere]">Dashboard</span></h1>
-          <p className="mt-1 mb-0 text-ink-muted">{ui('adminGreeting', { name: displayName })}</p>
-        </div>
-        <Button variant="secondary" onClick={reload} disabled={data === 'loading'}>
-          <RefreshCw size={17} aria-hidden="true" />
-          {ui('refresh')}
-        </Button>
-      </header>
-      {data === 'loading' ? (
-        <div className="grid gap-4"><StatsSkeleton label={ui('loadingData')} /><ListSkeleton kind="rows" count={5} /></div>
-      ) : data === 'error' ? (
-        <p className="rounded-[0.9rem] border border-edge bg-surface p-5" role="alert">
-          {ui('adminLoadError')}
-        </p>
-      ) : (
-        <>
-          <section
-            aria-label={ui('accountStats')}
-            className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-[0.85rem]"
-          >
-            {(
-              [
-                { label: ui('totalAccounts'), value: data.accounts.total, icon: Users, tone: 'blue' },
-                { label: ui('recentSignups'), value: data.accounts.newThisWeek, icon: UserPlus, tone: 'green' },
-                { label: ui('activeSessions'), value: data.signedIn, icon: Activity, tone: 'gold' },
-                { label: ui('deactivated'), value: data.accounts.deactivated, icon: UserX, tone: 'rose' },
-              ] as const
-            ).map(({ label, value, icon: Icon, tone }) => (
-              <div
-                className="grid justify-items-start gap-[0.2rem] rounded-[0.9rem] border border-line bg-surface p-[0.9rem]"
-                key={label}
-              >
-                <Icon
-                  size={21}
-                  aria-hidden="true"
-                  className={cx('box-content rounded-[0.55rem] p-[0.45rem]', metricToneClasses[tone])}
-                />
-                <strong className="text-[1.8rem] leading-[1.3]">{number.format(value)}</strong>
-                <span className="text-ink-muted">{label}</span>
-              </div>
-            ))}
-          </section>
-          <section className="rounded-[0.9rem] border border-edge bg-surface" aria-labelledby="admin-accounts-title">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-[0.45rem] px-4 py-[0.9rem]">
-              <h2 id="admin-accounts-title" className="m-0 text-[1.32rem] font-bold">
-                {en ? 'Accounts' : 'Danh sách tài khoản'}
-              </h2>
-              <p className="m-0 text-ui text-ink-muted">
-                {ui('googleAccounts', { count: number.format(data.accounts.google) })}
-              </p>
-            </div>
-            {data.accounts.total > 8 && <div className="flex flex-wrap items-center justify-between gap-2 px-4 pb-3">
-              <Button size="sm" disabled={page === 0 || saving} onClick={() => { setNotice(""); setPage(page - 1); }}>{en ? "Previous" : "Trang trước"}</Button>
-              <span>{page + 1} / {Math.ceil(data.accounts.total / 8)}</span>
-              <Button size="sm" disabled={(page + 1) * 8 >= data.accounts.total || saving} onClick={() => { setNotice(""); setPage(page + 1); }}>{en ? "Next" : "Trang sau"}</Button>
-            </div>}
-            {notice && <p role="status" className="px-4">{notice}</p>}
-            {data.recent.length === 0 ? (
-              <p className="m-0 px-4 pb-4 text-ink-muted">{ui('noAccounts')}</p>
-            ) : (
-              <div className="overflow-x-auto rounded-b-[0.9rem]" tabIndex={0} aria-labelledby="admin-accounts-title">
-                <table className="w-full min-w-[34rem] border-collapse text-left">
-                  <thead className="bg-surface-muted">
-                    <tr>
-                      <th scope="col" className="border-t border-line px-4 py-[0.55rem]">
-                        {ui('user')}
-                      </th>
-                      <th scope="col" className="border-t border-line px-4 py-[0.55rem]">
-                        {ui('role')}
-                      </th>
-                      <th scope="col" className="border-t border-line px-4 py-[0.55rem]">
-                        {ui('status')}
-                      </th>
-                      <th scope="col" className="border-t border-line px-4 py-[0.55rem]">
-                        {ui('createdDate')}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.recent.map(account => (
-                      <tr key={account.id}>
-                        <th scope="row" className="w-[46%] border-t border-line px-4 py-[0.55rem] [overflow-wrap:anywhere]">
-                          <strong>{account.displayName}</strong>
-                          <span className="block text-ui font-normal text-ink-muted">{account.email}</span>
-                        </th>
-                        <td className="border-t border-line px-4 py-[0.55rem]">
-                          {role === 'OWNER' && account.status === 'ACTIVE' && !['ADMIN','OWNER'].includes(account.role) ? (
-                            <select className="rounded-lg border border-line bg-surface p-2"
-                              aria-label={ui('role') + ' · ' + account.email} value={account.role} disabled={saving}
-                              onChange={e => void changeRole(account, e.target.value as AuthUser['role'])}>
-                              {(['USER','EDITOR','SUPPORT'] as const).map(value =>
-                                <option key={value} value={value}>{roleLabel(value, en)}</option>)}
-                            </select>
-                          ) : account.role === 'USER' ? ui('learner') : <RoleBadge role={account.role} en={en}/>}
-                        </td>
-                        <td className="border-t border-line px-4 py-[0.55rem]">
-                          {account.status === 'ACTIVE' ? ui('active') : ui('deactivated')}
-                        </td>
-                        <td className="border-t border-line px-4 py-[0.55rem]">
-                          <time dateTime={account.createdAt}>{date.format(new Date(account.createdAt))}</time>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-        </>
-      )}
-    </>
-  );
-}
+type MonitorTab = 'overview' | 'accounts' | 'revenue' | 'support';
 
 export function AdminDashboard() {
   const { t, ui } = usePreferences();
@@ -211,12 +29,12 @@ export function AdminDashboard() {
   const showLogin = useAuthModal();
 
   return (
-    <PageContainer className="grid gap-[1.2rem] py-[clamp(0.4rem,2vw,1.5rem)]">
+    <PageContainer className="grid gap-4 py-[clamp(0.4rem,2vw,1.25rem)]">
       <Link
         className="inline-flex items-center gap-[0.4rem] justify-self-start text-ui text-link underline underline-offset-[0.2em]"
         href="/"
       >
-        <ArrowLeft size={17} aria-hidden="true" />
+        <ArrowLeft size={16} aria-hidden="true" />
         {ui('backToStudy')}
       </Link>
       {!ready ? (
@@ -224,9 +42,12 @@ export function AdminDashboard() {
       ) : user && user.role !== 'USER' ? (
         <AdminWorkspace key={user.id + user.role} role={user.role} displayName={user.displayName} />
       ) : (
-        <section className="rounded-[0.9rem] border border-edge bg-surface p-5">
-          <h1 className="flex items-center gap-2.5 my-[0.3rem] font-ui text-[clamp(1.8rem,4vw,2.85rem)] font-bold leading-[1.15]"><DashboardIcon /><span className="min-w-0 [overflow-wrap:anywhere]">{ui('adminDashboard')}</span></h1>
-          <p className="mt-1 mb-0 text-ink-muted">{user ? ui('adminDenied') : ui('adminLogin')}</p>
+        <section className="rounded-[0.95rem] border border-edge bg-surface p-5">
+          <h1 className="my-[0.3rem] flex items-center gap-2.5 font-ui text-[clamp(1.8rem,4vw,2.6rem)] font-bold leading-[1.15]">
+            <DashboardIcon />
+            <span className="min-w-0 [overflow-wrap:anywhere]">{ui('adminDashboard')}</span>
+          </h1>
+          <p className="mb-0 mt-1 text-ink-muted">{user ? ui('adminDenied') : ui('adminLogin')}</p>
           {!user && (
             <Button variant="primary" className="mt-[0.8rem]" onClick={showLogin}>
               {t.login}
@@ -239,65 +60,254 @@ export function AdminDashboard() {
 }
 
 function AdminWorkspace({ displayName, role }: { displayName: string; role: AuthUser['role'] }) {
-  const { preferences } = usePreferences();
+  const { preferences, ui } = usePreferences();
   const en = preferences.language === 'en';
-  const all = ['overview', 'questions', 'exams', 'writing', 'grammar', 'support'] as const;
-  const tabs = all.filter(tab => {
-    if (role === 'SUPPORT') return tab === 'support';
-    if (role === 'EDITOR') return tab !== 'support' && tab !== 'overview';
-    return role === 'ADMIN' || role === 'OWNER';
-  });
-  const [tab, setTab] = useState<typeof all[number]>(tabs[0]);
-  const inbox = tabs.includes('support');
-  const { summary, failed } = useSupportSummary(inbox);
+  const copy = (vi: string, english: string) => (en ? english : vi);
+
+  const isSupportOnly = role === 'SUPPORT';
+  const isEditorOnly = role === 'EDITOR';
+  const canMonitor = role === 'ADMIN' || role === 'OWNER';
+
+  const tabs: MonitorTab[] = canMonitor ? ['overview', 'accounts', 'revenue', 'support'] : ['support'];
+  const [tab, setTab] = useState<MonitorTab>(tabs[0]);
+  const [days, setDays] = useState<7 | 30 | 90>(30);
+  const [revision, setRevision] = useState(0);
+
+  const [monitoring, setMonitoring] = useState<AdminMonitoringSnapshot | 'loading' | 'denied' | 'error'>('loading');
+  const [billing, setBilling] = useState<AdminGrowthAnalytics | 'loading' | 'error'>('loading');
+
+  const inboxEnabled = canMonitor || isSupportOnly;
+  const { summary, failed: supportFailed } = useSupportSummary(inboxEnabled);
+
   useEffect(() => {
-    if (inbox && new URLSearchParams(window.location.search).get('tab') === 'support') setTab('support');
-  }, [inbox]);
-  if (role === 'SUPPORT') return <AdminSupport summary={summary}/>;
+    if (inboxEnabled && new URLSearchParams(window.location.search).get('tab') === 'support') {
+      setTab('support');
+    }
+  }, [inboxEnabled]);
+
+  useEffect(() => {
+    if (!canMonitor) return;
+    const controller = new AbortController();
+    setMonitoring('loading');
+    setBilling('loading');
+
+    loadAdminMonitoring(days, controller.signal)
+      .then(result => {
+        if (!controller.signal.aborted) setMonitoring(result);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setMonitoring('error');
+      });
+
+    loadAdminBillingAnalytics(days, controller.signal)
+      .then(result => {
+        if (!controller.signal.aborted) setBilling(result);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setBilling('error');
+      });
+
+    return () => controller.abort();
+  }, [canMonitor, days, revision]);
+
+  if (isSupportOnly) {
+    return <AdminSupport summary={summary} />;
+  }
+
+  if (isEditorOnly) {
+    return (
+      <section className="rounded-[0.95rem] border border-edge bg-surface p-5">
+        <h1 className="m-0 text-page font-bold">{copy('Quản lý nội dung qua AI / CLI', 'Content managed via AI & CLI')}</h1>
+        <p className="mb-0 mt-2 text-ink-muted">
+          {copy(
+            'Dashboard hiện chỉ tập trung theo dõi vận hành. Bài tập và học liệu đa dạng được đồng bộ trực tiếp bằng công cụ AI & script nhập liệu.',
+            'This dashboard is now focused on operational monitoring. Multi-format exercises are synced directly via AI & import scripts.',
+          )}
+        </p>
+      </section>
+    );
+  }
+
+  const unreadCount = summary?.unreadCount ?? 0;
+  const refreshedLabel =
+    monitoring !== 'loading' && monitoring !== 'error' && monitoring !== 'denied'
+      ? new Intl.DateTimeFormat(en ? 'en-GB' : 'vi-VN', {
+          hour: '2-digit',
+          minute: '2-digit',
+          timeZone: 'Asia/Ho_Chi_Minh',
+        }).format(new Date(monitoring.generatedAt))
+      : null;
+
+  const isBusy = monitoring === 'loading' || billing === 'loading';
+
+  const tabMeta: Record<MonitorTab, { label: string; icon: typeof LayoutDashboard; badge?: number }> = {
+    overview: { label: copy('Tổng quan', 'Overview'), icon: LayoutDashboard },
+    accounts: { label: copy('Người dùng', 'Users'), icon: Users },
+    revenue: { label: copy('Doanh thu & AI', 'Revenue & AI'), icon: TrendingUp },
+    support: { label: copy('Hộp thư', 'Inbox'), icon: Inbox, badge: unreadCount > 0 ? unreadCount : undefined },
+  };
+
   return (
-    <>
-      {inbox && <button type="button" onClick={() => setTab('support')} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-4 py-3 text-left" aria-live="polite">
-        <span className="font-semibold">{en ? 'Support inbox' : 'Hộp thư hỗ trợ'}</span>
-        <span className="text-ui text-link">{failed ? (en ? 'Connection interrupted · retrying…' : 'Mất kết nối · đang thử lại…') : summary ? (summary.unreadCount ? (en ? `${summary.unreadCount} unread messages →` : `${summary.unreadCount} tin nhắn chưa đọc →`) : (en ? 'All caught up · Open inbox →' : 'Đã đọc hết · Mở hộp thư →')) : (en ? 'Checking messages…' : 'Đang kiểm tra tin nhắn…')}</span>
-      </button>}
-      <SegmentedControl size="sm" layout="auto"
+    <div className="grid gap-4">
+      {/* Compact Executive Command Header */}
+      <header className="flex flex-wrap items-center justify-between gap-3 rounded-[0.95rem] border border-edge bg-[linear-gradient(125deg,hsl(var(--accent)/0.45),var(--app-surface)_72%)] px-4 py-3.5 sm:px-5">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full border border-link/30 bg-surface/80 px-2.5 py-0.5 text-xs font-bold text-link">
+              <ShieldCheck size={13} aria-hidden="true" />
+              {roleLabel(role, en)}
+            </span>
+            {refreshedLabel && (
+              <span className="text-caption text-ink-muted">
+                {copy(`Cập nhật lúc ${refreshedLabel}`, `Updated ${refreshedLabel}`)}
+              </span>
+            )}
+          </div>
+          <h1 className="mb-0 mt-1 flex items-center gap-2 font-ui text-[clamp(1.4rem,3vw,2rem)] font-bold leading-tight">
+            <DashboardIcon />
+            <span>{copy('Bảng theo dõi TomTOEIC', 'TomTOEIC Monitor')}</span>
+          </h1>
+          <p className="mb-0 mt-0.5 text-caption text-ink-muted">
+            {copy(
+              `Xin chào, ${displayName}. Theo dõi người dùng, hoạt động học, doanh thu & kho nội dung.`,
+              `Welcome, ${displayName}. Track learners, engagement, revenue & live content health.`,
+            )}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Compact Support Inbox Status Pill */}
+          <button
+            type="button"
+            onClick={() => setTab('support')}
+            aria-live="polite"
+            className={cx(
+              'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-caption font-semibold transition-colors cursor-pointer',
+              unreadCount > 0
+                ? 'border-action bg-action/15 text-link hover:bg-action/25'
+                : 'border-line bg-surface/90 text-ink-muted hover:border-edge hover:text-ink',
+            )}
+          >
+            <Bell size={14} aria-hidden="true" />
+            {supportFailed
+              ? copy('Hộp thư: mất kết nối', 'Inbox: reconnecting')
+              : unreadCount > 0
+                ? copy(`${unreadCount} tin chưa đọc`, `${unreadCount} unread`)
+                : copy('Hộp thư: đã đọc hết', 'Inbox: all read')}
+          </button>
+
+          {/* Time Window Switcher */}
+          {(tab === 'overview' || tab === 'revenue') && (
+            <div
+              className="inline-flex items-center rounded-lg border border-line bg-surface p-0.5"
+              role="group"
+              aria-label={copy('Khoảng thời gian thống kê', 'Analytics window')}
+            >
+              {([7, 30, 90] as const).map(w => (
+                <button
+                  key={w}
+                  type="button"
+                  onClick={() => setDays(w)}
+                  aria-pressed={days === w}
+                  className={cx(
+                    'rounded-md border-0 px-2.5 py-1 text-xs font-bold transition-colors cursor-pointer',
+                    days === w ? 'bg-action text-action-ink' : 'bg-transparent text-ink-muted hover:text-ink',
+                  )}
+                >
+                  {w}
+                  {copy('N', 'd')}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={isBusy}
+            onClick={() => setRevision(r => r + 1)}
+          >
+            <RefreshCw size={15} className={cx(isBusy && 'animate-spin')} aria-hidden="true" />
+            {ui('refresh')}
+          </Button>
+        </div>
+      </header>
+
+      {/* Clean 4-Tab Monitoring Navigation */}
+      <SegmentedControl
+        size="sm"
+        layout="auto"
         count={tabs.length}
         activeIndex={tabs.indexOf(tab)}
         role="group"
-        aria-label={en ? 'Administration section' : 'Mục quản trị'}
+        aria-label={copy('Mục theo dõi', 'Monitoring sections')}
         className="w-full sm:w-auto sm:justify-self-start"
       >
-        {tabs.map(value => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={tab === value}
-            onClick={() => setTab(value)}
-            className={cx(segmentButtonClass, tab === value && 'text-action-ink')}
-          >
-            {value === 'support' ? (en ? 'Messages' : 'Tin nhắn') : value === 'overview'
-              ? en ? 'Accounts' : 'Tài khoản'
-              : value === 'questions'
-                ? en ? 'Diagnostic' : 'Câu đầu vào'
-                : value === 'exams'
-                  ? en ? 'Tests' : 'Đề thi'
-                  : value === 'writing' ? en ? 'Writing' : 'Bài viết' : en ? 'Grammar' : 'Ngữ pháp'}
-          </button>
-        ))}
+        {tabs.map(value => {
+          const meta = tabMeta[value];
+          const Icon = meta.icon;
+          const active = tab === value;
+          return (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setTab(value)}
+              className={cx(segmentButtonClass, 'inline-flex items-center gap-1.5', active && 'text-action-ink')}
+            >
+              <Icon size={15} aria-hidden="true" />
+              <span>{meta.label}</span>
+              {meta.badge !== undefined && (
+                <span
+                  className={cx(
+                    'rounded-full px-1.5 py-0 text-[11px] font-bold leading-5 tabular-nums',
+                    active ? 'bg-action-ink/20 text-action-ink' : 'bg-action text-action-ink',
+                  )}
+                >
+                  {meta.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </SegmentedControl>
-      {tab === 'support' ? (
-        <AdminSupport summary={summary} />
-      ) : tab === 'overview' ? (
-        <Overview role={role} displayName={displayName} />
-      ) : tab === 'questions' ? (
-        <AdminQuestions />
-      ) : tab === 'exams' ? (
-        <AdminExams />
-      ) : tab === 'grammar' ? (
-        <AdminGrammarMcq />
+
+      {/* Active Tab Content */}
+      {tab === 'overview' ? (
+        monitoring === 'denied' ? (
+          <p className="rounded-[0.95rem] border border-edge bg-surface p-5" role="alert">
+            {ui('adminDenied')}
+          </p>
+        ) : monitoring === 'loading' ? (
+          <div className="grid gap-4">
+            <StatsSkeleton label={ui('loadingData')} />
+            <ListSkeleton kind="rows" count={5} />
+          </div>
+        ) : monitoring === 'error' ? (
+          <p className="rounded-[0.95rem] border border-edge bg-surface p-5 text-danger" role="alert">
+            {ui('adminLoadError')}
+          </p>
+        ) : (
+          <OverviewTab
+            monitoring={monitoring}
+            billing={billing !== 'loading' && billing !== 'error' ? billing : null}
+            en={en}
+            onNavigate={next => setTab(next)}
+          />
+        )
+      ) : tab === 'accounts' ? (
+        <AccountsTab viewerRole={role} en={en} externalRevision={revision} />
+      ) : tab === 'revenue' ? (
+        <AdminBillingAnalytics
+          days={days}
+          externalData={billing}
+          dailySeries={monitoring !== 'loading' && monitoring !== 'error' && monitoring !== 'denied' ? monitoring.dailySeries : []}
+          recentOrders={monitoring !== 'loading' && monitoring !== 'error' && monitoring !== 'denied' ? monitoring.recentOrders : []}
+          revision={revision}
+        />
       ) : (
-        <AdminWriting />
+        <AdminSupport summary={summary} />
       )}
-    </>
+    </div>
   );
 }

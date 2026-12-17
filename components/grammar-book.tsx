@@ -1,7 +1,9 @@
 'use client';
+import { usePremiumPrompt } from './premium-prompt';
+import { PremiumMark } from './premium-mark';
 
+import {useContentAccess} from './use-content-access';
 import { GrammarIcon } from './ui/page-icons';
-import {BookReview} from './grammar-book-review';
 import {useProgress} from './progress-provider';
 import {loadBossStatus,type BossStatus} from '../lib/grammar-studio-api';
 function fetchStatus(key:string,signal:AbortSignal){return loadBossStatus(JSON.parse(key)[0],signal)}
@@ -28,10 +30,12 @@ import { ProgressBar } from './ui/progress-bar';
 export function GrammarBook({ level }: { level: { slug: string; label: string } }) {
   const { preferences } = usePreferences();
   const search = useSearchParams();
+  const promptPremium = usePremiumPrompt();
   const en = preferences.language === 'en';
   const label = (vi: string, english: string) => en ? english : vi;
   const bookSlug = search.get('book') || (level.slug === 'c1-c2' ? 'c1' : level.slug);
   const {user,ready}=useProgress();
+  const access = useContentAccess(user?.id);
   const owner=user?.id??'guest';
   const [epoch,refresh]=useState(0);
   const status=useGrammarResource<BossStatus>(ready&&user?JSON.stringify([bookSlug,owner,epoch]):null,fetchStatus,false);
@@ -104,7 +108,7 @@ export function GrammarBook({ level }: { level: { slug: string; label: string } 
     || (!!selected && !patterns.data && !patterns.error)
     || (!!requestedPattern && !requestedContent.data && !requestedContent.error);
   const lessonTitle = (item: GrammarLessonDto) => (en ? item.titleEn || item.titleVi : item.titleVi || item.titleEn) || item.slug;
-  const preview = (item: GrammarLessonDto) => ({ slug: item.slug, position: item.position, title: lessonTitle(item), category: item.topicVi ?? '', summary: '', patternCount: item.patternCount });
+  const preview = (item: GrammarLessonDto) => ({ locked: access.locked(item.id), slug: item.slug, position: item.position, title: lessonTitle(item), category: item.topicVi ?? '', summary: '', patternCount: item.patternCount });
   const href = (lesson?: string, pattern?: number) => `/ngu-phap/${level.slug}/?book=${encodeURIComponent(bookSlug)}${lesson ? `&lesson=${encodeURIComponent(lesson)}` : ''}${pattern ? `&pattern=${pattern}` : ''}`;
   return <PageContainer as="section" data-page="catalog" className="@container py-[clamp(0.8rem,3vw,2.25rem)]">
     <StableContent key={`${bookSlug}:${studying ? 'study' : queryLesson ? 'lesson' : 'catalog'}`} pending={pending} label={label('Đang chuyển bài…', 'Loading lesson…')}>
@@ -148,23 +152,23 @@ export function GrammarBook({ level }: { level: { slug: string; label: string } 
       />
     ) : !lessons.data.length ? <EmptyState title={label('Sách chưa có bài học', 'No lessons yet')} /> : <>
       <Card padding="lg" className="mb-5 grid gap-3"><div className="flex items-center justify-between gap-2"><h2 className="text-base font-bold">{label('Tiến độ cuốn sách', 'Book progress')}</h2><span className="text-sm text-ink-muted">{label('Đã nắm', 'Mastered')} {learned}/{bookProgress.totalPatterns} {label('mẫu', 'patterns')} · {bookPercentLabel}</span></div><ProgressBar value={bookProgress.percent} max={100} aria-label={label('Tiến độ cuốn sách', 'Book progress')} /><p className="m-0 text-xs text-ink-muted">{label('Tiến độ lưu trên trình duyệt này.', 'Progress is saved in this browser.')}</p></Card>
-      <BookReview key={bookSlug+owner+ready} signed={Boolean(user)} book={bookSlug} status={status.data} en={en} lessons={lessons.data} lessonHref={href} onChecked={checked}>
-      {status.error&&<button className="mb-3 text-link underline" onClick={status.retry}>{label('Tải lại trạng thái tổng ôn','Retry review status')}</button>}
+      {status.error&&<button className="mb-3 text-link underline" onClick={status.retry}>{label('Tải lại tiến độ bài học','Retry lesson progress')}</button>}
       <ol className="m-0 grid list-none gap-4 p-0 @[42rem]:grid-cols-2">{lessons.data.map(item => {
         const isLastViewed = lastLessonId === item.id;
         const lessonProgress=computeLessonProgress(progress.lessons[grammarProgressId(bookSlug,item.id)],item.patternCount);
         const learnedCount=lessonProgress.masteredCount,percent=lessonProgress.percent;
         const complete = item.patternCount > 0 && learnedCount === item.patternCount;
         return <li key={item.id} ref={isLastViewed ? highlightedCardRef : undefined} className="notebook-card-hit scroll-mt-24 scroll-mb-8">
-          <Link href={href(item.slug, item.patternCount > 0 ? 1 : undefined)}
-            onClick={() => rememberLastTopic(lastViewedScope, item.id)}
+          <Link href={access.locked(item.id) ? '/nang-cap/?from=grammar' : href(item.slug, item.patternCount > 0 ? 1 : undefined)}
+            aria-haspopup={access.locked(item.id) ? 'dialog' : undefined}
+            onClick={access.locked(item.id) ? event => promptPremium('grammar', lessonTitle(item), event, { contentId: item.id }) : () => rememberLastTopic(lastViewedScope, item.id)}
             data-last-viewed={isLastViewed ? 'true' : undefined}
             className={cx('notebook-card sketch-surface group grid h-full grid-cols-[2.5rem_minmax(0,1fr)] items-start gap-4 rounded-control border-2 p-4 text-ink no-underline sm:p-5',
               isLastViewed
                 ? 'border-action bg-[color-mix(in_srgb,var(--app-accent)_26%,var(--app-surface))] shadow-[3px_3px_0_var(--app-action)] ring-2 ring-action/25 dark:border-action dark:ring-action/35'
                 : 'border-edge bg-surface shadow-card dark:border-edge/85')}>
             <span className={cx('grid size-10 place-items-center rounded-control text-lg font-bold', isLastViewed ? 'bg-action text-action-ink' : 'bg-ink text-surface')}>{item.position}</span>
-            <div className="flex h-full min-w-0 flex-col gap-2"><h2 className={cx('m-0 text-[1.05rem] font-bold leading-snug notebook-card-heading', isLastViewed && 'text-link')}><span className="notebook-card-mark">{lessonTitle(item)}</span></h2>{item.topicVi && <p className="m-0 text-sm text-ink-muted">{item.topicVi}</p>}<p className="m-0 flex items-center gap-1.5 text-xs text-ink-muted"><BookOpen size={14} />{item.patternCount} {label('mẫu ngữ pháp', 'grammar patterns')}</p>{stamp(item.id)&&<span className="text-xs font-semibold text-success">{stamp(item.id)}</span>}
+            <div className="flex h-full min-w-0 flex-col gap-2"><h2 className={cx('m-0 text-[1.05rem] font-bold leading-snug notebook-card-heading', isLastViewed && 'text-link')}><span className="notebook-card-mark">{lessonTitle(item)}</span></h2>{item.topicVi && <p className="m-0 text-sm text-ink-muted">{item.topicVi}</p>}<p className="m-0 flex flex-wrap items-center gap-1.5 text-xs text-ink-muted"><BookOpen size={14} />{item.patternCount} {label('mẫu ngữ pháp', 'grammar patterns')}{access.locked(item.id) && <PremiumMark />}</p>{stamp(item.id)&&<span className="text-xs font-semibold text-success">{stamp(item.id)}</span>}
               <div className="mt-auto grid gap-2 pt-2">
                 <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
                   <span className={cx('inline-flex items-center gap-1', complete ? 'font-semibold text-success' : 'text-ink-muted')}>
@@ -178,7 +182,7 @@ export function GrammarBook({ level }: { level: { slug: string; label: string } 
             </div>
           </Link>
         </li>;
-      })}</ol></BookReview>
+      })}</ol>
     </>}
     </StableContent>
   </PageContainer>;

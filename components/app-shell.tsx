@@ -1,5 +1,6 @@
 'use client';
 
+import { PremiumPromptProvider } from './premium-prompt';
 import { ChevronDown, LogIn, X } from 'lucide-react';
 import {
   TomExamIcon,
@@ -290,7 +291,7 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
               {ui('localProgressError')}
             </p>
           )}
-          {children}
+          <PremiumPromptProvider en={preferences.language === 'en'}>{children}</PremiumPromptProvider>
           {(pathname === '/' || pathname.startsWith('/tai-khoan') || pathname.startsWith('/so-tay-tu-vung') || pathname.startsWith('/ngu-phap') || pathname.startsWith('/luyen-nghe') || pathname.startsWith('/lo-trinh') || pathname.startsWith('/kiem-tra-dau-vao') || pathname.startsWith('/thi-thu') || pathname.startsWith('/luyen-viet') || pathname.startsWith('/luyen-noi') || pathname.startsWith('/tomwork') || pathname.startsWith('/bang-xep-hang') || pathname.startsWith('/nang-cap') || pathname === '/tu-vung' || pathname.startsWith('/tu-vung/')) && footer}
         </main>
       </div>

@@ -116,11 +116,28 @@ export function GrammarPatternStudy({ active=true,onBoss,bossLabel, lessonSlug, 
   const newPractice=hasNewPracticeAvailable(record);
   const studyDone=record?.ruleRead===true&&examplesViewed.size>=content.examples.length;
   const hasNextPattern=activeIndex<patterns.length-1;
+  const savedPractice = learned && !newPractice ? record?.lastResult ?? 'mastered' : undefined;
+  const recoverLegacyRound = useCallback(() => {
+    if (readyToTrack && studyDone && !learned && record?.practiceFinished === undefined &&
+        !record?.masterySuppressed && record?.practiceBestRatio === .8) {
+      saveProgress({practiceFinished:true, completedModes:['mix']});
+    }
+  }, [readyToTrack, studyDone, learned, record, saveProgress]);
+  const resumedPattern = useRef<string | null>(null);
+  useEffect(() => {
+    if (!readyToTrack || !record || resumedPattern.current === patternKey) return;
+    resumedPattern.current = patternKey;
+    if (step === 0 && !noPractice && (savedPractice || (studyDone && content.examples.length > 0))) setStep(2);
+  }, [readyToTrack, record, patternKey, step, savedPractice, noPractice, studyDone, content.examples.length]);
+  function continuePattern() {
+    if (hasNextPattern) selectPattern(activeIndex + 1);
+    else onBack();
+  }
   function completeAndContinue(){
     if(!readyToTrack)return false;
     const saved=learned?true:onMarkLearned?onMarkLearned():onToggleLearned();
     if(saved===false)return false;
-    if(hasNextPattern)selectPattern(activeIndex+1);
+    continuePattern();
     return true;
   }
   const noPracticeContent=<Card padding="lg" className="grid gap-4">
@@ -169,9 +186,9 @@ export function GrammarPatternStudy({ active=true,onBoss,bossLabel, lessonSlug, 
     stopPronunciation();
     onSelect(index);
   }
-  const currentPatternPercent = computePatternProgress(record);
-  const headline = content.title && content.title !== pattern.formula ? content.title : pattern.formula;
-  const subhead = content.goal || pattern.shortMeaning || '';
+  const fullTitle = content.title || pattern.formula;
+  const compact = fullTitle.length > 54 || step === 2;
+  const headline = compact ? lessonTitle : fullTitle;
   function patternList() {
     return (
       <ol className="grammar-outline-scroll m-0 grid max-h-[min(36rem,68dvh)] list-none gap-1.5 overflow-x-hidden overflow-y-auto p-1 pb-2 pe-2">
@@ -219,11 +236,11 @@ export function GrammarPatternStudy({ active=true,onBoss,bossLabel, lessonSlug, 
                     className={cx('line-clamp-2 leading-snug', isCurrent ? 'font-bold text-ink' : 'font-semibold text-ink/85')}
                     title={item.formula}
                   >
-                    {item.formula}
+                    {item.formula.length > 54 && item.shortMeaning ? item.shortMeaning : item.formula}
                   </span>
                   {item.shortMeaning && (
                     <small className={cx('mt-0.5 line-clamp-2 block text-xs leading-snug', isCurrent ? 'text-accent-ink/80' : 'text-ink-muted')}>
-                      {item.shortMeaning}
+                      {item.formula.length > 54 ? item.formula : item.shortMeaning}
                     </small>
                   )}
                 </span>
@@ -235,7 +252,7 @@ export function GrammarPatternStudy({ active=true,onBoss,bossLabel, lessonSlug, 
     );
   }
   return <div data-grammar-study className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 [overflow-anchor:none]">
-    <div style={{ minHeight: headerSize.minHeight }}><header ref={headerSize.ref} className="grid min-w-0 gap-2">
+    <div style={{ minHeight: loadingRemote ? headerSize.minHeight : undefined }}><header ref={headerSize.ref} className="grid min-w-0 gap-2">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
         <nav aria-label={label('Điều hướng phân cấp', 'Breadcrumb')} className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm text-ink-muted">
           <Link href="/" className="text-link underline underline-offset-4">
@@ -255,32 +272,11 @@ export function GrammarPatternStudy({ active=true,onBoss,bossLabel, lessonSlug, 
           )}
           <ChevronRight size={14} className="shrink-0 opacity-70" aria-hidden="true" />
           <button type="button" onClick={onBack} className="min-w-0 max-w-full cursor-pointer border-0 bg-transparent p-0 text-start font-inherit text-sm text-link underline underline-offset-4">
-            {lessonTitle}
+            {compact ? label('Các mẫu câu', 'Patterns') : lessonTitle}
           </button>
         </nav>
       </div>
-      <div className="flex flex-wrap items-center gap-2 pt-0.5">
-        <span className="inline-flex items-center rounded-full border border-edge/20 bg-surface px-2.5 py-0.5 text-xs font-bold tabular-nums text-ink">
-          {label(`Mẫu ${activeIndex + 1}/${patterns.length}`, `Pattern ${activeIndex + 1}/${patterns.length}`)}
-        </span>
-        {learned ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-success/35 bg-success/12 px-2.5 py-0.5 text-xs font-semibold text-success">
-            <Check size={12} strokeWidth={2.75} aria-hidden="true" />
-            {label('Đã nắm mẫu', 'Mastered')}
-          </span>
-        ) : currentPatternPercent > 0 ? (
-          <span className="inline-flex items-center rounded-full border border-link/30 bg-accent/55 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-link">
-            {label(`Đang học · ${currentPatternPercent}%`, `In progress · ${currentPatternPercent}%`)}
-          </span>
-        ) : null}
-      </div>
       <h1 ref={heading} tabIndex={-1} className="flex items-center gap-2.5 m-0 min-h-[2.25rem] text-page font-bold leading-snug tracking-[-0.015em] outline-none [overflow-wrap:anywhere]"><GrammarIcon /><span className="min-w-0 [overflow-wrap:anywhere]">{headline}</span></h1>
-      {subhead ? (
-        <p className="m-0 flex items-baseline gap-2 max-w-[65ch] text-learning text-ink-muted">
-          <span aria-hidden="true" className="font-bold text-link/80">→</span>
-          <span>{subhead}</span>
-        </p>
-      ) : null}
     </header></div>
     {learnedCount===patterns.length&&patterns.length>0&&<LessonMasteryBanner key={lessonSlug} learned={learnedCount} total={patterns.length} celebration={masteryEpoch} nextHref={nextLessonHref} en={en}/>}
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-5 @[56rem]:grid-cols-[15rem_minmax(0,1fr)] @[64rem]:grid-cols-[16.5rem_minmax(0,1fr)]">
@@ -327,24 +323,23 @@ export function GrammarPatternStudy({ active=true,onBoss,bossLabel, lessonSlug, 
           }} className={cx(segmentButtonClass, step === index ? 'text-action-ink' : 'text-ink/85 hover:bg-accent/55 hover:text-accent-ink')}><span className="hidden tabular-nums sm:inline">{index + 1}.</span>{title}
             {index===0&&record?.ruleRead&&<Check size={13} aria-label={label('Đã đọc','Read')}/>}
             {index===1&&(examplesDone?<Check size={13} aria-label={label('Đã xem đủ ví dụ','All examples viewed')}/>:<span className="text-caption tabular-nums">{examplesViewed.size}/{content.examples.length}</span>)}
-            {index===2&&(record?.practicePassed?<Check size={13} aria-label={label('Đạt luyện tập','Practice passed')}/>:newPractice?<span className="rounded-full bg-accent px-1.5 py-0.5 text-caption text-link" title={label('Đã có bài tập mới — thử sức nhé!','New practice is available — give it a try!')}>{label('Mới','New')}</span>:noPractice?<span className="text-caption font-normal text-ink-muted">{label('(Sắp có)','(Coming soon)')}</span>:null)}
+            {index===2&&(savedPractice?<Check size={13} aria-label={label('Đã hoàn thành luyện tập','Practice completed')}/>:newPractice?<span className="rounded-full bg-accent px-1.5 py-0.5 text-caption text-link" title={label('Đã có bài tập mới — thử sức nhé!','New practice is available — give it a try!')}>{label('Mới','New')}</span>:noPractice?<span className="text-caption font-normal text-ink-muted">{label('(Sắp có)','(Coming soon)')}</span>:null)}
           </button>)}
         </SegmentedControl>
         {remoteError && <div className="min-h-80"><ApiFeedback error={remote.error} retry={remote.retry} /></div>}
         {initialLoading && <PanelSkeleton label={label('Đang tải nội dung mẫu…', 'Loading pattern content…')} className="min-h-80" />}
-        {/* All panels share one grid row so switching tabs cannot move the footer.
-            Inactive panels still size the row, but are inaccessible and unfocusable. */}
-        <div style={{ minHeight: panelSize.minHeight }} aria-busy={loadingRemote || undefined}>
+        {/* Keep drafts mounted. Only the current panel contributes to layout. */}
+        <div style={{ minHeight: loadingRemote ? panelSize.minHeight : undefined }} aria-busy={loadingRemote || undefined}>
         {loadingRemote && lastContent && <span className="sr-only" role="status">{label('Đang tải mẫu mới…', 'Loading next pattern…')}</span>}
         <div ref={panelSize.ref} className={cx("grid min-w-0 grid-cols-[minmax(0,1fr)] items-start", loadingRemote && "pointer-events-none")} hidden={remoteError || initialLoading} inert={loadingRemote} aria-hidden={loadingRemote || undefined}>
-        <section role="tabpanel" id={`${id}-panel-0`} aria-labelledby={`${id}-tab-0`} className={cx("col-start-1 row-start-1 min-w-0", step !== 0 && "invisible pointer-events-none")} aria-hidden={step !== 0} inert={step !== 0}>
+        <section role="tabpanel" id={`${id}-panel-0`} aria-labelledby={`${id}-tab-0`} className={cx("col-start-1 row-start-1 min-w-0", step !== 0 && "hidden pointer-events-none")} aria-hidden={step !== 0} inert={step !== 0}>
           <div className="grid gap-4">
             <GrammarFormulaBlueprint key={`blueprint:${patternKey}`} formula={pattern.formula} content={content} blueprint={blueprint} en={en} onQuickCheck={()=>readyToTrack&&saveProgress({ruleRead:true,quickCheckDone:true})}/>
             {content.mistake && <Card padding="md" elevation="flat" className="grid gap-3 border-danger/40"><h3 className="m-0 text-sm font-bold">{label('Chỗ dễ nhầm', 'A common mistake')}</h3><div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-base" lang="en"><del className="text-danger">{content.mistake.wrong}</del><span className="font-semibold text-success">✓ {content.mistake.right}</span></div><p className="m-0 text-learning leading-relaxed text-ink-muted">{content.mistake.reason}</p></Card>}
             {(content.usage || content.tip) && <GrammarStudyNote onOpen={()=>readyToTrack&&saveProgress({ruleRead:true})} key={patternKey} usage={content.usage} tip={content.tip} en={en} />}
           </div>
         </section>
-        <section role="tabpanel" id={`${id}-panel-1`} aria-labelledby={`${id}-tab-1`} className={cx("col-start-1 row-start-1 min-w-0", step !== 1 && "invisible pointer-events-none")} aria-hidden={step !== 1} inert={step !== 1}>
+        <section role="tabpanel" id={`${id}-panel-1`} aria-labelledby={`${id}-tab-1`} className={cx("col-start-1 row-start-1 min-w-0", step !== 1 && "hidden pointer-events-none")} aria-hidden={step !== 1} inert={step !== 1}>
           <div className="grid gap-4">
             <Card padding="lg" elevation="signature" className="grid content-start gap-5">
               <div>
@@ -372,10 +367,6 @@ export function GrammarPatternStudy({ active=true,onBoss,bossLabel, lessonSlug, 
                 <h2 className="m-0 text-section font-bold">
                   {label('Đọc và nghe ví dụ', 'Read and listen to examples')}
                 </h2>
-                <p className="mb-0 mt-2 inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-control border border-edge/12 bg-surface-muted/75 px-3 py-1.5 text-xs text-ink-muted">
-                  <span>{label('Cấu trúc đang soi:', 'Focusing on:')}</span>
-                  <strong lang="en" className="font-semibold text-ink">{pattern.formula}</strong>
-                </p>
               </div>
               {example ? (
                 <div className="overflow-hidden rounded-control border border-edge/20 bg-paper/90">
@@ -434,14 +425,14 @@ export function GrammarPatternStudy({ active=true,onBoss,bossLabel, lessonSlug, 
               )}
               {content.examples.length > 0 && examplesDone && (!noPractice || activeIndex < patterns.length - 1) && (
                 <div className="flex flex-wrap items-center justify-end gap-2">
-                  {!noPractice ? (
+                  {!noPractice && !savedPractice ? (
                     <Button size="xs" variant="primary" onClick={() => chooseStep(2)}>
                       {label('Sang luyện tập', 'Start practice')}
                       <ChevronRight size={15} aria-hidden="true" />
                     </Button>
                   ) : (
-                    <Button size="xs" variant="primary" onClick={() => selectPattern(activeIndex + 1)}>
-                      {label('Mẫu tiếp theo', 'Next pattern')}
+                    <Button size="xs" variant="primary" onClick={continuePattern}>
+                      {hasNextPattern ? label('Mẫu tiếp theo', 'Next pattern') : label('Về danh sách mẫu', 'Back to patterns')}
                       <ChevronRight size={15} aria-hidden="true" />
                     </Button>
                   )}
@@ -451,7 +442,7 @@ export function GrammarPatternStudy({ active=true,onBoss,bossLabel, lessonSlug, 
 
           </div>
         </section>
-        <section role="tabpanel" id={`${id}-panel-2`} aria-labelledby={`${id}-tab-2`} className={cx("col-start-1 row-start-1 min-w-0", step !== 2 && "invisible pointer-events-none")} aria-hidden={step !== 2} inert={step !== 2}>{!initialLoading ? <GrammarPracticeModes contentReady={readyToTrack} emptyState={noPracticeContent} active={step===2&&readyToTrack} onPracticeAvailability={practiceAvailability} onPracticeProgress={practiceProgress} completedModes={record?.completedModes} onModeCompleted={mode=>readyToTrack&&saveProgress({completedModes:[mode]})} patternId={pattern.apiId} key={remote.data ? patternKey : 'pending-pattern'} content={content} learned={learned} hasNextPattern={activeIndex<patterns.length-1} onLearned={()=>learned?true:onMarkLearned?onMarkLearned():onToggleLearned()} onMastered={()=>{const saved=learned?true:onMarkLearned?onMarkLearned():onToggleLearned();if(saved===false)return false;if(activeIndex<patterns.length-1)selectPattern(activeIndex+1);return true;}} /> : <div className="min-h-[17.5rem]"><ApiFeedback error={remote.error} retry={remote.retry} /></div>}</section>
+        <section role="tabpanel" id={`${id}-panel-2`} aria-labelledby={`${id}-tab-2`} className={cx("col-start-1 row-start-1 min-w-0", step !== 2 && "hidden pointer-events-none")} aria-hidden={step !== 2} inert={step !== 2}>{!initialLoading ? <GrammarPracticeModes recoverLegacyRound={recoverLegacyRound} savedPractice={savedPractice} onContinue={continuePattern} contentReady={readyToTrack} emptyState={noPracticeContent} active={step===2&&readyToTrack} onPracticeAvailability={practiceAvailability} onPracticeProgress={practiceProgress} completedModes={record?.completedModes} onModeCompleted={mode=>readyToTrack&&saveProgress({completedModes:[mode]})} patternId={pattern.apiId} key={remote.data ? patternKey : 'pending-pattern'} content={content} learned={learned} hasNextPattern={activeIndex<patterns.length-1} onLearned={()=>learned?true:onMarkLearned?onMarkLearned():onToggleLearned()} /> : <div className="min-h-[17.5rem]"><ApiFeedback error={remote.error} retry={remote.retry} /></div>}</section>
         </div>
         </div>
       </section>

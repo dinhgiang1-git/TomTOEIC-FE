@@ -1,5 +1,9 @@
 'use client';
+import { usePremiumPrompt } from './premium-prompt';
+import { PremiumMark } from './premium-mark';
 
+import {TurnHint} from './turn-hint';
+import {useContentAccess} from './use-content-access';
 import { SpeakingIcon } from './ui/page-icons';
 import { StableContent } from './ui/stable-content';
 import {
@@ -123,8 +127,10 @@ export function SpeakingCoach() {
   const searchParams = useSearchParams();
   const activeSlug = searchParams.get('prompt')?.trim() || '';
   const { user, ready } = useProgress();
+  const access = useContentAccess(user?.id);
   const { preferences } = usePreferences();
   const showLogin = useAuthModal();
+  const promptPremium = usePremiumPrompt();
   const en = preferences.language === 'en';
   const t = (vi: string, english: string) => (en ? english : vi);
 
@@ -155,6 +161,8 @@ export function SpeakingCoach() {
   const [speechSupported, setSpeechSupported] = useState(true);
 
   // Grading & history state
+  const pendingGrade = useRef<{input:string; id:string} | null>(null);
+  const [useAi, setUseAi] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [activeAttempt, setActiveAttempt] = useState<SpeakingAttempt | null>(null);
@@ -555,10 +563,15 @@ export function SpeakingCoach() {
     setSubmitting(true);
     setSubmitError('');
     try {
+      const input = JSON.stringify([user?.id,activePrompt.slug,combinedTranscript,inferredDuration,useAi]);
+      if (pendingGrade.current?.input !== input) pendingGrade.current = {input,id:crypto.randomUUID()};
       const graded = await submitSpeakingAttempt(activePrompt.slug, {
+        requestId: pendingGrade.current.id,
+        useAi,
         transcript: combinedTranscript,
         durationSeconds: Math.min(300, Math.max(1, inferredDuration)),
       });
+      pendingGrade.current = null;
       setActiveAttempt(graded);
       setVersion(v => v + 1);
       window.requestAnimationFrame(() => {
@@ -599,7 +612,7 @@ export function SpeakingCoach() {
   // ---------------------------------------------------------------------------
   if (activeSlug) {
     const currentIndex = prompts.findIndex(item => item.slug === activeSlug);
-    const nextPrompt = currentIndex >= 0 && prompts.length > 1 ? prompts[(currentIndex + 1) % prompts.length] : null;
+    const nextPrompt = currentIndex >= 0 ? [...prompts.slice(currentIndex+1), ...prompts.slice(0,currentIndex)].find(p=>!access.locked(p.id)) : null;
 
     const timerDisplay =
       phase === 'prep'
@@ -1008,7 +1021,11 @@ export function SpeakingCoach() {
                       )}
                     </div>
 
-                    {/* Docked Submit Footer */}
+                    {user && aiAvailable && <TurnHint en={en} revision={activeAttempt?.id}/>}
+                    {user && aiAvailable && <label className="flex items-center gap-2 text-caption">
+              <input type="checkbox" checked={useAi} onChange={e => setUseAi(e.target.checked)}/>
+              {t('Chấm AI khi có thể · 1 lượt. Bỏ chọn để chấm cơ bản miễn phí.', 'Use AI if available · 1 turn. Uncheck for free basic grading.')}
+            </label>}
                     <div className="grid gap-2 border-t border-line bg-surface-muted/35 px-4 py-3">
                       {!ready ? (
                         <span className="text-center text-xs text-ink-muted">
@@ -1298,8 +1315,8 @@ export function SpeakingCoach() {
                   >
                     <button
                       type="button"
-                      aria-label={t('Luyện nói', 'Practice') + ' ' + item.title}
-                      onClick={() => openPrompt(item.slug)}
+                      aria-label={(access.locked(item.id) ? 'Premium' : t('Luyện nói', 'Practice')) + ' ' + item.title}
+                      onClick={() => access.locked(item.id) ? promptPremium('speaking', item.title, undefined, { contentId: item.id, onUnlocked: () => openPrompt(item.slug) }) : openPrompt(item.slug)}
                       className="absolute inset-0 z-10 cursor-pointer rounded-card border-0 bg-transparent p-0 focus-visible:outline-none"
                     />
                     <div className="flex flex-1 flex-col gap-3.5 p-4 sm:p-5">
@@ -1307,9 +1324,9 @@ export function SpeakingCoach() {
                         <span className="practice-catalog-badge inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold">
                           {speakingTaskLabel(item.taskType, en)}
                         </span>
-                        <span className="rounded-md border border-edge/16 bg-surface-muted/75 px-2 py-0.5 font-mono text-[11px] font-bold text-ink-muted">
+                        <div className="ms-auto flex items-center gap-2">{access.locked(item.id) && <PremiumMark />}<span className="rounded-md border border-edge/16 bg-surface-muted/75 px-2 py-0.5 font-mono text-[11px] font-bold text-ink-muted">
                           {partCode}
-                        </span>
+                        </span></div>
                       </div>
 
                       <div className="grid gap-1">

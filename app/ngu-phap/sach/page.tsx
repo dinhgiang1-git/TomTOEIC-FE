@@ -8,7 +8,7 @@ import { UiPageTitle, UiText } from '../../../components/ui-text';
 export const metadata: Metadata = {};
 
 export default function GrammarCatalogPage() {
-  return <PageContainer data-page="catalog" className="py-[clamp(0.8rem,3vw,2.25rem)]">
+  return <PageContainer data-page="catalog" className="grow py-[clamp(0.8rem,3vw,2.25rem)]">
     <UiPageTitle id="grammarNotebook" />
     <CatalogHeader
       title={<UiText id="grammarNotebook" />}

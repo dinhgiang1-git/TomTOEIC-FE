@@ -1,11 +1,12 @@
 'use client';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { countPlayableTranslations, type PracticeProgress, type GrammarPracticeMode } from '../lib/grammar-progress';
+import { countPlayableTranslations, type PracticeProgress, type PracticeResult, type GrammarPracticeMode } from '../lib/grammar-progress';
 import { loadGrammarMcq, checkGrammarMcq, type GrammarMcq, type GrammarMcqResult } from '../lib/grammar-mcq-api';
 import { shuffledWithSeed } from '../lib/distractor-engine';
 import { ApiError } from '../lib/vocabulary-api';
 import { loadGrammarCloze,loadGrammarErrors,type GrammarCloze,type GrammarErrorSpot } from '../lib/grammar-studio-api';
 import { GrammarMixedRound,type GrammarRoundItem } from './grammar-mixed-round';
+import { buildPracticeRound } from '../lib/grammar-round-plan';
 import type { GrammarLearningContent } from '../lib/grammar-learning';
 import { usePreferences } from './preferences-provider';
 import { Button } from './ui/button';
@@ -22,10 +23,49 @@ import { emptyGrammarLedger, recordGrammarAttempt, grammarTrapSummary, grammarMa
 import { grammarTrapLabel } from '../lib/study-feedback-copy';
 import { studyFeedbackCopy } from '../lib/study-feedback-copy';
 import { ignoreStudyShortcut,isStudyTextInput,isStudyControl } from '../lib/study-keyboard';
-import { PencilLine, Lightbulb } from 'lucide-react';
+import { PencilLine, Lightbulb, Maximize2, Minimize2 } from 'lucide-react';
 import { useAnswerFeedback } from './study/use-answer-feedback';
 
-export function GrammarPracticeModes({ patternId, active=true, contentReady=true, emptyState, onPracticeAvailability, onPracticeProgress,onModeCompleted,completedModes, ...props }: {
+function PracticeFrame({ children, en, active }: { children: ReactNode; en: boolean; active: boolean }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [focused, setFocused] = useState(false);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || !focused) return;
+    if (!active) { setFocused(false); return; }
+    const oldOverflow = document.body.style.overflow;
+    node.close();
+    node.showModal();
+    node.scrollTop = 0;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = oldOverflow;
+      node.close();
+      if (node.isConnected && !node.closest('[inert]')) node.show();
+    };
+  }, [focused, active]);
+  return (
+    <dialog open={active} ref={ref} aria-label={en ? 'Grammar practice' : 'Luyện ngữ pháp'}
+      onCancel={event => { event.preventDefault(); setFocused(false); }}
+      className={focused
+        ? 'fixed inset-0 m-auto max-h-[96dvh] w-[min(96vw,54rem)] max-w-none overflow-y-auto overscroll-contain rounded-2xl border border-edge/20 bg-surface p-3 text-ink shadow-xl backdrop:bg-black/70 backdrop:backdrop-blur-sm sm:p-5'
+        : 'static m-0 w-full max-w-none border-0 bg-transparent p-0 text-ink'}>
+      <div className="mx-auto grid w-full min-w-0 max-w-[56rem] gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-1">
+          <span className="text-caption font-semibold text-ink-muted">{en ? 'Guided practice' : 'Luyện tập theo mẫu'}</span>
+          <Button size="xs" variant="ghost" onClick={() => setFocused(!focused)}>
+            {focused ? <Minimize2 size={15}/> : <Maximize2 size={15}/>}
+            {focused ? (en ? 'Exit focus' : 'Thoát tập trung') : (en ? 'Focus mode' : 'Tập trung')}
+          </Button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+export function GrammarPracticeModes({ savedPractice, recoverLegacyRound, onContinue, patternId, active=true, contentReady=true, emptyState, onPracticeAvailability, onPracticeProgress,onModeCompleted,completedModes, ...props }: {
+  savedPractice?: 'mastered' | PracticeResult; recoverLegacyRound?: () => void; onContinue?: () => void;
   patternId?: string; active?: boolean; contentReady?: boolean; emptyState?: ReactNode;
   onPracticeAvailability?: (available: boolean | undefined) => void;
   onPracticeProgress?: (value: PracticeProgress) => void; onModeCompleted?:(mode:GrammarPracticeMode)=>void;completedModes?:GrammarPracticeMode[]; content: GrammarLearningContent;
@@ -50,14 +90,21 @@ export function GrammarPracticeModes({ patternId, active=true, contentReady=true
   const tiles:GrammarRoundItem[]=reverse.map((q,i)=>({id:'tiles:'+(q.exerciseId??i),kind:'tiles',question:q}));
   const production:GrammarRoundItem[]=reverse.map((q,i)=>({id:'vi_en:'+(q.exerciseId??i),kind:'vi_en',question:q}));
   const comprehension:GrammarRoundItem[]=(props.content.exercisesByDirection?.['en-vi']??props.content.exercises).map((q,i)=>({id:'en_vi:'+(q.exerciseId??i),kind:'en_vi',question:q}));
-  const mix=[...allMcq.slice(0,2),...tiles.slice(0,2),...[...allErrors,...allCloze].slice(0,2),...(production.length?production:comprehension).slice(0,2)];
+  const plan=(round:number)=>buildPracticeRound({mcq:allMcq,cloze:allCloze,error_spot:allErrors,tiles,vi_en:production,en_vi:comprehension},round);
+  const mix=plan(0);
+  useEffect(()=>{
+    // For 1–4 questions, a partial round cannot reach the old 80% effort cap.
+    if (contentReady && status==='loaded' && mix.length>0 && mix.length<=4) recoverLegacyRound?.();
+  },[contentReady,status,mix.length,recoverLegacyRound]);
   const retryButton=<Button size="sm" onClick={()=>setRetry(x=>x+1)}>{en?'Reload practice':'Tải lại bài luyện tập'}</Button>;
   const title=en?'Smart Mix':'Lộ trình tự động';
-  const report=(value:PracticeProgress)=>{onPracticeProgress?.(value);if(value.total>0&&value.answered===value.total&&value.graded===value.total&&value.correct/value.total>=.8)onModeCompleted?.('mix');};
-  if(!mix.length){if(status==='loaded'&&contentReady)return <>{emptyState??<Card padding="lg"><p className="m-0">{en?'Practice is being added.':'Bài luyện tập đang được bổ sung.'}</p></Card>}</>;return <Card padding="lg"><p role={status==='error'?'alert':'status'}>{status==='error'?(en?'Could not load practice. Retry.':'Chưa tải được bài luyện tập. Thử lại nhé.'):(en?'Loading practice…':'Đang tải bài luyện tập…')}</p>{status==='error'&&retryButton}</Card>;}
+  const report=(value:PracticeProgress)=>{onPracticeProgress?.(value);if(value.total>0&&value.answered===value.total)onModeCompleted?.('mix');};
+  if(!mix.length && !savedPractice){if(status==='loaded'&&contentReady)return <>{emptyState??<Card padding="lg"><p className="m-0">{en?'Practice is being added.':'Bài luyện tập đang được bổ sung.'}</p></Card>}</>;return <Card padding="lg"><p role={status==='error'?'alert':'status'}>{status==='error'?(en?'Could not load practice. Retry.':'Chưa tải được bài luyện tập. Thử lại nhé.'):(en?'Loading practice…':'Đang tải bài luyện tập…')}</p>{status==='error'&&retryButton}</Card>;}
   return <div className="grid gap-3">
     {status==='error'&&<div className="flex flex-wrap items-center gap-2 text-caption text-ink-muted"><span>{en?'Some activities could not load. Your automatic path uses the available questions.':'Một số dạng bài chưa tải được. Lộ trình tự động sử dụng các câu hiện có.'}</span>{retryButton}</div>}
-    <GrammarMixedRound key={`${patternId}:mix`} items={mix} active={active} onPracticeProgress={report} title={title}/>
+    <PracticeFrame en={en} active={active}>
+    <GrammarMixedRound key={`${patternId}:mix`} items={mix} plan={plan} savedPractice={savedPractice} lastPattern={!props.hasNextPattern} onNextPattern={onContinue} active={active} onPracticeProgress={report} title={title}/>
+    </PracticeFrame>
   </div>;
 }
 export function ReviewedGrammarRound({ questions, active=true, onReload, onPracticeProgress, ...mastery }: { active?:boolean; questions: GrammarMcq[]; onReload: () => void; onPracticeProgress?:(value:PracticeProgress)=>void } & PatternMasteryProps) {

@@ -1,9 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { loadBillingMe, subscribeBillingChanged, type Entitlement } from '../lib/billing-api';
+import { loadBillingMe, subscribeBillingChanged, type Entitlement, type Usage } from '../lib/billing-api';
 
-type Snapshot = { owner: string; version: number; entitlement: Entitlement | null };
+type Snapshot = { usage?: Usage; owner: string; version: number; entitlement: Entitlement | null };
 
 export function useEntitlementState(userId?: string | null) {
   const [snapshot, setSnapshot] = useState<Snapshot>();
@@ -17,11 +17,11 @@ export function useEntitlementState(userId?: string | null) {
       return;
     }
     const controller = new AbortController();
-    function save(entitlement: Entitlement | null) {
-      if (!controller.signal.aborted && userId) setSnapshot({ owner: userId, version, entitlement });
+    function save(entitlement: Entitlement | null, usage?: Usage) {
+      if (!controller.signal.aborted && userId) setSnapshot({ owner: userId, version, entitlement, usage });
     }
     loadBillingMe(controller.signal)
-      .then(data => save(data.entitlement ?? null))
+      .then(data => save(data.entitlement ?? null, data.usage))
       .catch(() => save(null));
     return () => controller.abort();
   }, [userId, version]);
@@ -37,7 +37,7 @@ export function useEntitlementState(userId?: string | null) {
     return () => window.clearTimeout(timer);
   }, [entitlement, retry]);
 
-  return { entitlement, loading: Boolean(userId && !current), error: Boolean(current && !entitlement), retry };
+  return { entitlement, usage: current?.usage, loading: Boolean(userId && !current), error: Boolean(current && !entitlement), retry };
 }
 
 export function useEntitlement(userId?: string | null): Entitlement | null {

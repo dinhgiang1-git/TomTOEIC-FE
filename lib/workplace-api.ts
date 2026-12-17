@@ -153,7 +153,7 @@ export function startWorkplaceSession(scenarioSlug: string, signal?: AbortSignal
 
 export function respondWorkplaceSession(
   sessionId: string,
-  input: { message: string; finish?: boolean },
+  input: { message: string; finish?: boolean; requestId?: string },
   signal?: AbortSignal,
 ): Promise<RespondSessionResponse> {
   return workplaceRequest<RespondSessionResponse>(

@@ -137,6 +137,8 @@ button.trigger[data-role][data-tier=INTENSIVE] {
 @media (prefers-reduced-motion:no-preference) {
   @supports (offset-path:inset(1px round 11px)) and (mask-composite:exclude) {
     .rimLight {
+      /* The mask hides the glow visually. Clip its moving box out of sidebar scroll bounds too. */
+      overflow:clip;
       position:absolute;
       inset:-2px;
       border-radius:inherit;

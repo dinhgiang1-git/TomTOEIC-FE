@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Layers, Lightbulb, RotateCcw } from 'lucide-react';
+import { CheckCircle2, Layers, Lightbulb, RotateCcw } from 'lucide-react';
 import { splitReadablePoints, type GrammarRole } from '../lib/grammar-studio';
 import type { GrammarBlueprint } from '../lib/grammar-studio-api';
 import type { GrammarLearningContent } from '../lib/grammar-learning';
@@ -153,54 +153,29 @@ export function GrammarFormulaBlueprint({
         )}
       </Card>
 
-      <div className={`grid gap-4 ${blueprint?.mistakes.length ? '@[42rem]:grid-cols-2' : ''}`}>
-        <Card padding="md" elevation="flat" className="grid content-start gap-3">
-          <h3 className="m-0 flex items-center gap-2 text-sm font-bold text-ink">
-            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent text-link">
-              <Lightbulb size={14} aria-hidden="true" />
-            </span>
-            {en ? 'When to use it' : 'Dùng khi nào?'}
-          </h3>
-          {rulePoints.length > 1 ? (
-            <ul className="m-0 grid list-none gap-2.5 p-0 text-ui leading-relaxed text-ink/90">
-              {rulePoints.map((rule, i) => (
-                <li key={i} className="flex items-start gap-2.5">
-                  <span
-                    aria-hidden="true"
-                    className="mt-[0.55rem] size-1.5 shrink-0 rounded-full bg-link/75"
-                  />
-                  <span>{rule}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="m-0 text-ui leading-relaxed text-ink/90">{rulePoints[0]}</p>
-          )}
-        </Card>
-
-        {blueprint?.mistakes.length ? (
-          <Card padding="md" elevation="flat" className="grid content-start gap-3 border-danger/35 bg-[color-mix(in_srgb,var(--app-danger)_4%,var(--app-surface))]">
-            <h3 className="m-0 flex items-center gap-2 text-sm font-bold text-ink">
-              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-danger/15 text-danger">
-                <AlertTriangle size={14} aria-hidden="true" />
-              </span>
-              {en ? 'Watch this trap' : 'Bẫy hay dính'}
-            </h3>
-            <div className="grid gap-3">
-              {blueprint.mistakes.map((m, i) => (
-                <div key={i} className="grid gap-1.5 rounded-control border border-edge/10 bg-surface/90 p-3">
-                  <p lang="en" className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-ui">
-                    <del className="rounded bg-danger/10 px-1.5 py-0.5 text-danger">{m.wrong}</del>
-                    <span aria-hidden="true" className="text-ink-muted">→</span>
-                    <strong className="rounded bg-success/12 px-1.5 py-0.5 text-success">✓ {m.right}</strong>
-                  </p>
-                  <p className="m-0 text-caption leading-relaxed text-ink-muted">{m.reasonVi}</p>
-                </div>
-              ))}
-            </div>
-          </Card>
-        ) : null}
-      </div>
+      <Card padding="md" elevation="flat" className="grid content-start gap-3">
+        <h3 className="m-0 flex items-center gap-2 text-sm font-bold text-ink">
+          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent text-link">
+            <Lightbulb size={14} aria-hidden="true" />
+          </span>
+          {en ? 'When to use it' : 'Dùng khi nào?'}
+        </h3>
+        {rulePoints.length > 1 ? (
+          <ul className="m-0 grid list-none gap-2.5 p-0 text-ui leading-relaxed text-ink/90">
+            {rulePoints.map((rule, i) => (
+              <li key={i} className="flex items-start gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className="mt-[0.55rem] size-1.5 shrink-0 rounded-full bg-link/75"
+                />
+                <span>{rule}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="m-0 text-ui leading-relaxed text-ink/90">{rulePoints[0]}</p>
+        )}
+      </Card>
 
       {quick && (
         <Card padding="md" elevation="flat" className="grid gap-3 border-link/40 bg-[color-mix(in_srgb,var(--app-accent)_22%,var(--app-surface))]">

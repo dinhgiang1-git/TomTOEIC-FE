@@ -1,5 +1,8 @@
 'use client';
+import { usePremiumPrompt } from './premium-prompt';
+import { PremiumMark } from './premium-mark';
 
+import {useContentAccess} from './use-content-access';
 import { WritingIcon } from './ui/page-icons';
 import topics from '../lib/writing-topics.json';
 import { StableContent } from './ui/stable-content';
@@ -61,6 +64,7 @@ function topicFor(slug: string) {
 
 export function WritingCatalog() {
   const { user, ready } = useProgress();
+  const access = useContentAccess(user?.id);
   const { preferences } = usePreferences();
   const login = useAuthModal();
   const en = preferences.language === 'en';
@@ -94,13 +98,14 @@ export function WritingCatalog() {
           </Button>
         </Card>
       ) : (
-        <PrivateWriting key={user.id} en={en} />
+        <PrivateWriting key={user.id} en={en} access={access} />
       )}
     </PageContainer>
   );
 }
 
-function PrivateWriting({ en }: { en: boolean }) {
+function PrivateWriting({ en, access }: { en: boolean; access: ReturnType<typeof useContentAccess> }) {
+  const promptPremium = usePremiumPrompt();
   const t = (vi: string, english: string) => (en ? english : vi);
   const router = useRouter();
   const [items, setItems] = useState<WritingPromptSummary[] | null>(null);
@@ -276,6 +281,7 @@ function PrivateWriting({ en }: { en: boolean }) {
               const { tone, partCode } = taskMeta[item.taskType];
               const topic = topicFor(item.slug);
               const status = promptStatus.get(item.slug);
+              const locked = access.locked(item.id) && !status?.hasDraft;
               return (
                 <article key={item.id} className="notebook-card-hit">
                   <Card
@@ -288,8 +294,8 @@ function PrivateWriting({ en }: { en: boolean }) {
                       type="button"
                       disabled={loading || Boolean(opening)}
                       aria-busy={opening === item.slug}
-                      aria-label={(status?.hasDraft ? t('Tiếp tục viết', 'Continue writing') : t('Bắt đầu', 'Start')) + ' ' + item.title}
-                      onClick={() => void open(item)}
+                      aria-label={locked ? 'Premium · ' + item.title : (status?.hasDraft ? t('Tiếp tục viết', 'Continue writing') : t('Bắt đầu', 'Start')) + ' ' + item.title}
+                      onClick={() => locked ? promptPremium('writing', item.title, undefined, { contentId: item.id, onUnlocked: () => void open(item) }) : void open(item)}
                       className="absolute inset-0 z-10 cursor-pointer rounded-card border-0 bg-transparent p-0 focus-visible:outline-none disabled:cursor-wait"
                     />
                     <div className="flex flex-1 flex-col gap-3.5 p-4 sm:p-5">
@@ -297,9 +303,9 @@ function PrivateWriting({ en }: { en: boolean }) {
                         <span className="practice-catalog-badge inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold">
                           {writingTypeLabel(item.taskType, en)}
                         </span>
-                        <span className="rounded-md border border-edge/16 bg-surface-muted/75 px-2 py-0.5 font-mono text-[11px] font-bold text-ink-muted">
+                        <div className="ms-auto flex items-center gap-2">{locked && <PremiumMark />}<span className="rounded-md border border-edge/16 bg-surface-muted/75 px-2 py-0.5 font-mono text-[11px] font-bold text-ink-muted">
                           {partCode}
-                        </span>
+                        </span></div>
                       </div>
 
                       <h3 className="m-0 text-[1.0625rem] font-bold leading-snug text-ink">

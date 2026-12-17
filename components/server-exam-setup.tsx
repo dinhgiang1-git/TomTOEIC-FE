@@ -1,4 +1,5 @@
 'use client';
+import { usePremiumPrompt } from './premium-prompt';
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
@@ -15,6 +16,7 @@ const names = ['Photographs', 'Question–Response', 'Conversations', 'Talks',
 
 export function ServerExamSetup({ slug, en }: { slug: string; en: boolean }) {
   const router = useRouter();
+  const promptPremium = usePremiumPrompt();
   const [exam, setExam] = useState<ExamSetup>();
   const [parts, setParts] = useState<number[]>([]);
   const [minutes, setMinutes] = useState(120);
@@ -116,7 +118,7 @@ export function ServerExamSetup({ slug, en }: { slug: string; en: boolean }) {
             className="rounded-control border border-edge/35 px-3 py-2 text-ui font-semibold text-link">
             {t('Tiếp tục','Resume')} · {exam.currentAttempt.answeredCount}/{exam.currentAttempt.questionCount}
           </Link>}
-          {exam.locked ? <Link href="/nang-cap/" className="font-semibold text-link">{t('Mở khóa đề','Unlock test')}</Link> :
+          {exam.locked ? <Link aria-haspopup="dialog" onClick={event => promptPremium('exam', exam.title, event, { contentId: slug, onUnlocked: () => setRevision(r => r + 1) })} href="/nang-cap/?from=exam" className="font-semibold text-link">{t('Mở khóa đề','Unlock test')}</Link> :
             <Button variant="primary" busy={busy} disabled={busy || !count} onClick={() => void start()}>
               {busy ? t('Đang mở…','Opening…') : exam.currentAttempt ? t('Làm bài mới','New attempt') : t('Bắt đầu','Start')}
               <ArrowRight size={16}/>

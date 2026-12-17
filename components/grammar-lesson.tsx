@@ -1,4 +1,5 @@
 'use client';
+import { usePremiumPrompt } from './premium-prompt';
 
 import { BookOpen, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -45,10 +46,11 @@ export function GrammarLessonView({
   lesson: GrammarLessonPreview;
   lessonNumber: number;
   patterns: GrammarPattern[];
-  prevLesson?: GrammarLessonPreview & { position?: number };
-  nextLesson?: GrammarLessonPreview & { position?: number };
+  prevLesson?: GrammarLessonPreview & { position?: number; locked?: boolean };
+  nextLesson?: GrammarLessonPreview & { position?: number; locked?: boolean };
 }) {
   const { preferences } = usePreferences();
+  const promptPremium = usePremiumPrompt();
   const en = preferences.language === 'en';
   const label = (vi: string, english: string) => (en ? english : vi);
 
@@ -121,34 +123,38 @@ export function GrammarLessonView({
             <ButtonLink
               variant="secondary"
               size="sm"
-              href={`/ngu-phap/${levelSlug}/?book=${encodeURIComponent(bookSlug ?? levelSlug)}&lesson=${encodeURIComponent(prevLesson.slug)}${activeIndex !== null ? "&pattern=1" : ""}`}
+              aria-haspopup={prevLesson.locked ? 'dialog' : undefined}
+              onClick={prevLesson.locked ? event => promptPremium('grammar', prevLesson.title, event) : undefined}
+              href={prevLesson.locked ? "/nang-cap/?from=grammar" : `/ngu-phap/${levelSlug}/?book=${encodeURIComponent(bookSlug ?? levelSlug)}&lesson=${encodeURIComponent(prevLesson.slug)}${activeIndex !== null ? "&pattern=1" : ""}`}
               scroll={false}
               className="max-w-full"
             >
               <ChevronLeft size={16} aria-hidden="true" />
-              <span className="text-start whitespace-normal break-words">{label('Bài', 'Lesson')} {prevLesson.position ?? lessonNumber - 1} · {prevLesson.title}</span>
+              <span className="text-start whitespace-normal break-words">{prevLesson.locked && "Premium · "}{label('Bài', 'Lesson')} {prevLesson.position ?? lessonNumber - 1} · {prevLesson.title}</span>
             </ButtonLink>
           )}
           {nextLesson && (
             <ButtonLink
               variant="secondary"
               size="sm"
-              href={`/ngu-phap/${levelSlug}/?book=${encodeURIComponent(bookSlug ?? levelSlug)}&lesson=${encodeURIComponent(nextLesson.slug)}${activeIndex !== null ? "&pattern=1" : ""}`}
+              aria-haspopup={nextLesson.locked ? 'dialog' : undefined}
+              onClick={nextLesson.locked ? event => promptPremium('grammar', nextLesson.title, event) : undefined}
+              href={nextLesson.locked ? "/nang-cap/?from=grammar" : `/ngu-phap/${levelSlug}/?book=${encodeURIComponent(bookSlug ?? levelSlug)}&lesson=${encodeURIComponent(nextLesson.slug)}${activeIndex !== null ? "&pattern=1" : ""}`}
               scroll={false}
               className="ms-auto max-w-full"
             >
-              <span className="text-start whitespace-normal break-words">{label('Bài', 'Lesson')} {nextLesson.position ?? lessonNumber + 1} · {nextLesson.title}</span>
+              <span className="text-start whitespace-normal break-words">{nextLesson.locked && "Premium · "}{label('Bài', 'Lesson')} {nextLesson.position ?? lessonNumber + 1} · {nextLesson.title}</span>
               <ChevronRight size={16} aria-hidden="true" />
             </ButtonLink>
           )}
         </nav>
       );
   const [studyEpoch,resetStudy]=useState(0);
-  const reviewQuiz=bossOpen&&lessonId&&<GrammarBossQuiz key={lessonId} lessonId={lessonId} signed={signed} onChecked={onChecked} storageId={storageId} patterns={patterns} onClose={()=>setBossOpen(false)} onReview={i=>{if(i<0)return;setBossOpen(false);resetStudy(x=>x+1);setActiveIndex(i)}} onNext={nextLesson?()=>router.push('/ngu-phap/'+levelSlug+'/?book='+encodeURIComponent(bookSlug??levelSlug)+'&lesson='+encodeURIComponent(nextLesson.slug)+'&pattern=1'):undefined}/>;
+  const reviewQuiz=bossOpen&&lessonId&&<GrammarBossQuiz key={lessonId} lessonId={lessonId} signed={signed} onChecked={onChecked} storageId={storageId} patterns={patterns} onClose={()=>setBossOpen(false)} onReview={i=>{if(i<0)return;setBossOpen(false);resetStudy(x=>x+1);setActiveIndex(i)}} onNext={nextLesson?()=>nextLesson.locked?promptPremium('grammar',nextLesson.title):router.push('/ngu-phap/'+levelSlug+'/?book='+encodeURIComponent(bookSlug??levelSlug)+'&lesson='+encodeURIComponent(nextLesson.slug)+'&pattern=1'):undefined}/>;
   const progressNotice=progressError&&<p role="alert" className="text-ui text-danger">{label('Chưa lưu được tiến độ trên trình duyệt. Bạn thử đánh dấu lại nhé.','Could not save progress in this browser. Please try marking it again.')}</p>;
   if (activeIndex !== null) return <>
   {progressNotice}
-  <StableContent><div hidden={bossOpen} inert={bossOpen}><GrammarPatternStudy key={studyEpoch} bossLabel={bossLabel} active={!bossOpen} onBoss={lessonId?()=>setBossOpen(true):undefined}
+  <StableContent reserve="pending"><div hidden={bossOpen} inert={bossOpen}><GrammarPatternStudy key={studyEpoch} bossLabel={bossLabel} active={!bossOpen} onBoss={lessonId?()=>setBossOpen(true):undefined}
     lessonSlug={lesson.slug} lessonTitle={lesson.title} lessonNumber={lessonNumber}
     bookTitle={bookTitle ?? label(`Ngữ pháp ${levelSlug.toUpperCase()}`, `${levelSlug.toUpperCase()} grammar`)}
     bookHref={bookHref ?? `/ngu-phap/${levelSlug}/`}
@@ -156,7 +162,7 @@ export function GrammarLessonView({
     onSelect={setActiveIndex} onBack={() => setActiveIndex(null)}
     onToggleLearned={() => toggleLearned(activeIndex)} onMarkLearned={()=>saveLearned(activeIndex,true)}
     lastLearnedIndex={lastLearnedIndex} masteryEpoch={masteryEpoch}
-    nextLessonHref={nextLesson?`/ngu-phap/${levelSlug}/?book=${encodeURIComponent(bookSlug??levelSlug)}&lesson=${encodeURIComponent(nextLesson.slug)}&pattern=1`:undefined}
+    nextLessonHref={nextLesson?.locked?"/nang-cap/?from=grammar":nextLesson?`/ngu-phap/${levelSlug}/?book=${encodeURIComponent(bookSlug??levelSlug)}&lesson=${encodeURIComponent(nextLesson.slug)}&pattern=1`:undefined}
   /></div>{reviewQuiz}
   </StableContent>
   {!bossOpen&&lessonNavigation}
@@ -217,7 +223,7 @@ export function GrammarLessonView({
                     )}
                   </span>
                   <strong className="block text-[1.04rem] font-bold leading-snug text-ink [overflow-wrap:anywhere]">
-                    <span className="notebook-card-mark">{pattern.formula}</span>
+                    {pattern.formula}
                   </strong>
                 </div>
                 <p className="m-0 line-clamp-4 text-ui leading-relaxed text-ink-muted">

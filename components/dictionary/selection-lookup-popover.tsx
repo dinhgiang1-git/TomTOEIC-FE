@@ -22,7 +22,7 @@ import {
 import type { SelectionLookup } from '../../lib/preferences';
 import { usePreferences } from '../preferences-provider';
 import { useProgress } from '../progress-provider';
-import { SpeakButton, stopPronunciation } from '../speak-button';
+import { SpeakButton } from '../speak-button';
 import { Button } from '../ui/button';
 import { DictionaryEntryCard } from './dictionary-entry-card';
 import { DictionaryKeyword } from './dictionary-keyword';
@@ -77,7 +77,8 @@ export function SelectionLookupPopover({
 
   const dismiss = useCallback(() => {
     abortPending();
-    stopPronunciation();
+    // SpeakButton stops its own audio on unmount. A delayed selection event
+    // must not interrupt playback started elsewhere on the page.
     setSelection(null);
     setPanel(null);
     setLookupData(null);

@@ -1,15 +1,18 @@
 'use client';
 
+import { AccountIcon } from './ui/page-icons';
+import { Dialog } from './ui/dialog';
+import s from './account.module.css';
 import Image from 'next/image';
 import Link from 'next/link';
-import { LockKeyhole, UserRound } from 'lucide-react';
+import { LockKeyhole, ArrowUpRight, CalendarDays, Sparkles, RefreshCw } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { auth } from '../lib/auth';
 import { formatBillingDate } from '../lib/billing-api';
 import { authErrorKey, type InterfaceKey } from '../lib/interface-copy';
 import { cx } from '../lib/ui-variants';
 import { useAuthModal } from './auth-modal';
-import { useEntitlement } from './use-entitlement';
+import { useEntitlementState } from './use-entitlement';
 import { usePreferences } from './preferences-provider';
 import { useProgress } from './progress-provider';
 import { LearningSummaryPanel } from './learning-summary';
@@ -22,7 +25,8 @@ import { EmptyState } from './ui/empty-state';
 export function Account() {
   const { t, ui, preferences } = usePreferences();
   const { user, ready } = useProgress();
-  const entitlement = useEntitlement(user?.id);
+  const [security, setSecurity] = useState(false);
+  const {entitlement, usage, error, retry} = useEntitlementState(user?.id);
   const en = preferences.language === 'en';
   const showLogin = useAuthModal();
   const [sending, setSending] = useState(false);
@@ -62,6 +66,8 @@ export function Account() {
   if (!ready) return <div className="grid gap-5"><PanelSkeleton label={t.loading} /><StatsSkeleton label={t.loading} /></div>;
   if (!user) {
     return (
+      <>
+      <h1 className="mb-5 flex items-center gap-2 text-page"><AccountIcon />{t.account}</h1>
       <EmptyState
         title={ui('accountGreeting')}
         description={ui('accountIntro')}
@@ -71,6 +77,7 @@ export function Account() {
           </Button>
         }
       />
+      </>
     );
   }
 
@@ -79,67 +86,68 @@ export function Account() {
       ? user.avatarUrl
       : '/brand/tom-toeic-avatar-stylized.webp';
 
-  const cardClass =
-    'account-sketch min-w-0 rounded-control border-2 border-[var(--account-edge)] bg-[var(--account-paper)] p-[clamp(1.25rem,2.5vw,2rem)] shadow-[2px_2px_0_var(--account-edge)] max-[600px]:p-[1.1rem]';
-  const inputClass =
-    'account-sketch account-sketch-focus min-h-12 w-full min-w-0 rounded-[5px] border-2 border-[var(--account-edge)] bg-transparent px-[0.9rem] py-[0.65rem] font-inherit text-[var(--account-ink)] placeholder:text-[var(--account-muted)] placeholder:opacity-100';
+  const expiry = entitlement?.paidThrough ?? entitlement?.activeUntil;
+  const credits = usage && usage.policyVersion >= 3 ? usage.credits : undefined;
+  const inputClass = 'min-h-12 w-full min-w-0 rounded-control border border-edge bg-surface-muted px-3 text-ink';
 
   return (
-    <div className="grid gap-[1.15rem]">
-      <section className={cardClass} aria-labelledby="account-identity-title">
-        <h2
-          id="account-identity-title"
-          className="m-0 mb-2 flex items-center gap-[0.65rem] font-ui text-base font-bold leading-[1.5] text-[var(--account-muted)]"
-        >
-          <UserRound size={19} aria-hidden="true" className="flex-none" />
-          {t.account}
-        </h2>
-        <div className="mt-4 flex min-w-0 items-center gap-4">
-          <Image
-            className="h-16 w-16 flex-none rounded-full border-2 border-[var(--account-edge)] bg-[#dce9f2] object-cover max-[600px]:h-[54px] max-[600px]:w-[54px]"
-            src={avatar}
-            alt=""
-            width={72}
-            height={72}
-            unoptimized
-            referrerPolicy="no-referrer"
-            onError={() => setFailedAvatar(avatar)}
-          />
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="m-0 text-[1.3rem] [overflow-wrap:anywhere]">{user.displayName}</h3>
-              {user.role !== "USER" ? <RoleBadge role={user.role} en={en}/> : entitlement && (
-                <MembershipBadge tier={entitlement.tier} en={en}/>
-              )}
-            </div>
-            <p className="mt-[0.2rem] mb-0 text-[var(--account-muted)] [overflow-wrap:anywhere]">{user.email}</p>
-            {entitlement && (
-              <p className="mt-1.5 mb-0 text-caption text-[var(--account-muted)]">
-                {user.role !== "USER" && <><MembershipBadge tier={entitlement.tier} en={en}/> · </>}
-                {entitlement.activeUntil
-                  ? (en ? 'Active until ' : 'Hiệu lực đến ') + formatBillingDate(entitlement.activeUntil, en)
-                  : (en ? `${entitlement.aiDailyLimit} AI turns/day` : `${entitlement.aiDailyLimit} lượt AI/ngày`)}
-                {' · '}
-                <Link href="/nang-cap/" className="font-semibold text-link underline underline-offset-4">
-                  {entitlement.tier === 'FREE' ? (en ? 'Upgrade' : 'Nâng cấp gói') : (en ? 'Manage plan' : 'Quản lý gói')}
-                </Link>
-              </p>
-            )}
+    <div className={s.account}>
+      <header className={s.top}>
+        <h1><AccountIcon />{t.account}</h1>
+        <Button size="sm" aria-haspopup="dialog" onClick={() => {
+          setPasswordMessage(null);
+          setSecurity(true);
+        }}><LockKeyhole size={16} aria-hidden />{ui('setPassword')}</Button>
+      </header>
+      <section className={s.hero} aria-labelledby="account-identity-title">
+        <div className={s.identity}>
+          <div className={s.avatar}>
+            <Image src={avatar} alt="" width={112} height={112} unoptimized
+              referrerPolicy="no-referrer" onError={() => setFailedAvatar(avatar)} />
           </div>
+          <div className="min-w-0">
+            <h2 id="account-identity-title">{user.displayName}</h2>
+            <p>{user.email}</p>
+            {user.role !== 'USER' && <RoleBadge role={user.role} en={en} />}
+          </div>
+        </div>
+        <svg className={s.flight} viewBox="0 0 300 160" fill="none" aria-hidden="true">
+          <path d="M2 133C85 157 158 73 110 69C63 65 110 171 210 68" stroke="#ffedbd" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="6 8" />
+          <g stroke="#21203d" strokeWidth="3" strokeLinejoin="round">
+            <path d="m162 42 114-25-54 87-14-35Z" fill="#ffdc78"/>
+            <path d="m203 59 73-42-54 87-14-35Z" fill="#f29b59"/>
+            <path d="m203 59 73-42-29 76Z" fill="#fff4cc"/>
+            <path d="m162 42 114-25-83 45Z" fill="#ffe9a2"/>
+            <path d="m193 62 10-3 19 45Z" fill="#ffc953"/>
+          </g>
+          <path fill="#ffdb76" d="M66 15q2 17 16 18-14 2-16 18-3-16-16-18 13-1 16-18M274 105q2 13 13 14-11 1-13 14-2-13-13-14 11-1 13-14"/>
+          <path stroke="#d9eaff" strokeWidth="3" strokeLinecap="round" d="M152 96v12m-6-6h12M20 66v9m-4-4h8"/>
+        </svg>
+        <div className={s.plan}>
+          {entitlement ? <>
+            <div className={s.planRow}>
+              <MembershipBadge tier={entitlement.tier} en={en}/>
+              <Link href="/nang-cap/">
+                {entitlement.tier === 'FREE' ? (en ? 'Upgrade' : 'Nâng cấp gói') : (en ? 'Manage plan' : 'Quản lý gói')}
+                <ArrowUpRight size={16} aria-hidden/>
+              </Link>
+            </div>
+            {expiry && <p><CalendarDays size={16} aria-hidden/>{en ? 'Active until ' : 'Hiệu lực đến '}{formatBillingDate(expiry, en)}</p>}
+            {!expiry && <p><CalendarDays size={16} aria-hidden/>{credits ? credits.dailyLimit + (en ? ' AI credits/day' : ' điểm AI/ngày') : entitlement.aiDailyLimit + (en ? ' AI turns/day' : ' lượt AI/ngày')}</p>}
+            {credits ? <p><Sparkles size={16} aria-hidden/>{credits.remaining.toLocaleString(en ? 'en-US' : 'vi-VN')}{en ? ' AI credits left' : ' điểm AI còn lại'}</p>
+              : usage && usage.studyAvailable !== false && <p><Sparkles size={16} aria-hidden/>{usage.study.remaining}{en ? ' coaching turns' : ' lượt học'}
+                {usage.dictionaryAvailable !== false && <> · {usage.translation.remaining}{en ? ' translations left' : ' lượt dịch còn lại'}</>}</p>}
+          </> : error ? <button onClick={retry}><RefreshCw size={16} aria-hidden/>{en ? 'Reload plan' : 'Tải lại thông tin gói'}</button> : <p role="status">{t.loading}</p>}
         </div>
       </section>
 
-      <LearningSummaryPanel key={user.id} userId={user.id} className={cardClass} />
+      <LearningSummaryPanel key={user.id} userId={user.id} />
 
-      <section className={cardClass} aria-labelledby="account-password-title">
-        <h2
-          id="account-password-title"
-          className="m-0 mb-2 flex items-center gap-[0.65rem] font-ui text-base font-bold leading-[1.5] text-[var(--account-muted)]"
-        >
-          <LockKeyhole size={19} aria-hidden="true" className="flex-none" />
-          {ui('setPassword')}
+      <Dialog open={security} onClose={() => setSecurity(false)} closeLabel={en ? 'Close' : 'Đóng'} ariaLabelledBy="account-password-title">
+        <h2 id="account-password-title" className="m-0 mb-2 flex items-center gap-2 text-section">
+          <LockKeyhole size={20} aria-hidden/>{ui('setPassword')}
         </h2>
-        <p className="mt-0 mb-4 text-[var(--account-muted)]">{ui('passwordIntro')}</p>
+        <p className="mt-0 mb-4 text-ink-muted">{ui('passwordIntro')}</p>
         <form onSubmit={setPassword}>
           <fieldset
             disabled={sending}
@@ -187,7 +195,7 @@ export function Account() {
             />
             <Button
               type="submit"
-              className="account-sketch account-sketch-focus justify-self-start border-[var(--account-edge)] bg-[light-dark(#06354b,#c2dcea)] font-inherit text-[light-dark(#fff9e8,#18303d)] disabled:opacity-65"
+              variant="primary" className="justify-self-start"
             >
               {sending ? ui('saving') : ui('setPassword')}
             </Button>
@@ -204,7 +212,7 @@ export function Account() {
             </p>
           )}
         </form>
-      </section>
+      </Dialog>
     </div>
   );
 }

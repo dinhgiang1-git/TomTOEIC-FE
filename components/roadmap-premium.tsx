@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { useId, useState } from 'react';
-import { ArrowRight, Check, ChevronDown, Crown, LoaderCircle, RefreshCw } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, ChevronDown, Crown, KeyRound, LoaderCircle, RefreshCw } from 'lucide-react';
 import type { SessionAccess } from '../lib/roadmap-curriculum';
 import { buttonBaseClass, buttonSizes, buttonVariants, cx } from '../lib/ui-variants';
 import { Button } from './ui/button';
@@ -31,7 +31,7 @@ type Props = {
 export function PremiumSessionButton({ access, level, count, en, expanded, panelId, toggle, retry }: Props) {
   const t = (vi: string, english: string) => en ? english : vi;
   const [prompt, setPrompt] = useState(false);
-  const id = useId();
+
   const unlocked = access === 'premium';
   const failed = access === 'error';
   const checking = access === 'checking';
@@ -60,26 +60,95 @@ export function PremiumSessionButton({ access, level, count, en, expanded, panel
       </>}
       <ChevronDown size={15} className={expanded ? 'rotate-180' : ''} aria-hidden />
     </button>
-    <Dialog open={prompt} onClose={close} size="xs" closeLabel={t('Đóng', 'Close')}
+    <PremiumDialog open={prompt} close={close} en={en} href="/nang-cap/" retry={failed ? retry : undefined}
+      description={t('Nâng cấp lên Premium để mở khóa ' + sessions + ' của chặng ' + level + '.',
+        'Upgrade to Premium to unlock ' + sessions + ' at ' + level + '.')}/>
+  </>;
+}
+
+export type PremiumDialogProps = {
+  open: boolean;
+  close: () => void;
+  en: boolean;
+  href: string;
+  description: string;
+  retry?: () => void;
+  remainingPasses?: number;
+  unlocking?: boolean;
+  unlockError?: string;
+  onUnlockWithPass?: () => void;
+  onSignInForPass?: () => void;
+  freeAlternativeHref?: string;
+};
+
+export function PremiumDialog({
+  open,
+  close,
+  en,
+  href,
+  description,
+  retry,
+  remainingPasses,
+  unlocking,
+  unlockError,
+  onUnlockWithPass,
+  onSignInForPass,
+  freeAlternativeHref,
+}: PremiumDialogProps) {
+  const id = useId();
+  const t = (vi: string, english: string) => en ? english : vi;
+  return (
+    <Dialog open={open} onClose={close} size="xs" closeLabel={t('Đóng', 'Close')}
       ariaLabelledBy={id + '-title'} ariaDescribedBy={id + '-description'} className="p-6 text-center">
       <div className={styles.emblem}><GoldCrown /></div>
       <h2 id={id + '-title'} className="mb-2 mt-4 text-section font-bold">
-        {failed ? t('Chưa kiểm tra được gói học', 'Could not check your plan') : t('Cần có Premium', 'Premium required')}
+        {retry ? t('Chưa kiểm tra được gói học', 'Could not check your plan') : t('Mở khóa nội dung Premium', 'Unlock Premium content')}
       </h2>
       <p id={id + '-description'} className="m-0 text-ui text-ink-muted">
-        {failed ? t('Vui lòng thử lại để kiểm tra quyền truy cập của bạn.', 'Please retry to check your access.')
-          : t('Nâng cấp lên Premium để mở khóa ' + sessions + ' của chặng ' + level + '.',
-              'Upgrade to Premium to unlock ' + sessions + ' at ' + level + '.')}
+        {retry ? t('Vui lòng thử lại để kiểm tra quyền truy cập của bạn.', 'Please retry to check your access.')
+          : description}
       </p>
-      <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-        <Button variant="ghost" onClick={close}>{t('Để sau', 'Not now')}</Button>
-        {failed ? <Button variant="primary" onClick={() => { close(); retry(); }}>
-          <RefreshCw size={16} aria-hidden />{t('Thử lại', 'Retry')}
-        </Button> : <Link href="/nang-cap/" onClick={close}
-          className={cx(buttonBaseClass, buttonSizes.md, buttonVariants.primary)}>
-          {t('Nâng cấp', 'Upgrade')}<ArrowRight size={16} aria-hidden />
-        </Link>}
+      {unlockError && (
+        <p role="alert" className="mb-0 mt-2 text-caption text-danger">{unlockError}</p>
+      )}
+      <div className="mt-5 grid gap-2.5">
+        {retry ? (
+          <Button variant="primary" className="w-full" onClick={() => { close(); retry(); }}>
+            <RefreshCw size={16} aria-hidden />{t('Thử lại', 'Retry')}
+          </Button>
+        ) : (
+          <Link href={href} onClick={close}
+            className={cx(buttonBaseClass, buttonSizes.md, buttonVariants.primary, 'w-full justify-center')}>
+            {t('Nâng cấp ngay · từ 19.000₫', 'Upgrade now · from 19,000₫')}<ArrowRight size={16} aria-hidden />
+          </Link>
+        )}
+
+        {!retry && onUnlockWithPass && (remainingPasses ?? 0) > 0 && (
+          <Button variant="secondary" className="w-full" disabled={unlocking} busy={unlocking} onClick={onUnlockWithPass}>
+            <KeyRound size={16} aria-hidden />
+            {unlocking
+              ? t('Đang mở khóa 24h…', 'Unlocking for 24h…')
+              : t(`Mở khóa 24h bằng Chìa khóa ngày (còn ${remainingPasses})`, `Unlock 24h with Daily Pass (${remainingPasses} left)`)}
+          </Button>
+        )}
+
+        {!retry && !onUnlockWithPass && onSignInForPass && (
+          <Button variant="secondary" className="w-full" onClick={() => { close(); onSignInForPass(); }}>
+            <KeyRound size={16} aria-hidden />
+            {t('Đăng nhập để nhận 1 Chìa khóa mở bài/ngày', 'Sign in for 1 free Daily Unlock Pass/day')}
+          </Button>
+        )}
+
+        {!retry && freeAlternativeHref && (
+          <Link href={freeAlternativeHref} onClick={close}
+            className={cx(buttonBaseClass, buttonSizes.sm, buttonVariants.ghost, 'w-full justify-center')}>
+            <BookOpen size={15} aria-hidden />
+            {t('Học bài miễn phí tương đương', 'Try a free equivalent lesson')}
+          </Link>
+        )}
+
+        <Button variant="ghost" size="sm" className="w-full" onClick={close}>{t('Để sau', 'Not now')}</Button>
       </div>
     </Dialog>
-  </>;
+  );
 }

@@ -1,4 +1,6 @@
 'use client';
+import { usePremiumPrompt } from './premium-prompt';
+import { PremiumMark } from './premium-mark';
 
 import { BookOpen } from 'lucide-react';
 import Image from 'next/image';
@@ -8,12 +10,13 @@ import { readLastTopic, rememberLastTopic } from '../lib/last-viewed-card';
 import { BookTopicProgress } from './book-topic-progress';
 import { usePreferences } from './preferences-provider';
 
-type Card = { route: string; slug: string; cover: string; title: string; englishTitle: string; wordCount: number; href?: string; percent?: number; remote?: boolean };
+type Card = { route: string; slug: string; cover: string; title: string; englishTitle: string; wordCount: number; href?: string; percent?: number; locked?: boolean; remote?: boolean };
 
 export { rememberLastTopic, readLastTopic } from '../lib/last-viewed-card';
 
 export function BookTopicGrid({ items, bookHref }: { items: Card[]; bookHref: string }) {
   const { ui, preferences } = usePreferences();
+  const promptPremium = usePremiumPrompt();
   const en = preferences.language === 'en';
   const [lastTopic, setLastTopic] = useState<string | null>(null);
   const highlightedCardRef = useRef<HTMLLIElement | null>(null);
@@ -41,7 +44,7 @@ export function BookTopicGrid({ items, bookHref }: { items: Card[]; bookHref: st
       className="mx-auto my-0 grid w-full max-w-[64rem] list-none grid-cols-1 gap-[clamp(0.9rem,2vw,1.35rem)] p-0 @[29rem]:grid-cols-2 @[51rem]:grid-cols-3"
       role="list"
     >
-      {items.map(({ route, slug, cover, title, englishTitle, wordCount, href, percent, remote }, index) => {
+      {items.map(({ route, slug, cover, title, englishTitle, wordCount, href, percent, remote, locked }, index) => {
         const isLastViewed = lastTopic === route;
         return (
           <li
@@ -90,17 +93,19 @@ export function BookTopicGrid({ items, bookHref }: { items: Card[]; bookHref: st
                 <h2 className="m-0 text-[1.05rem] font-bold leading-[1.24]">
                   <Link
                     href={href ?? `${bookHref}${route}/`}
-                    onClick={() => rememberLastTopic(bookHref, route)}
+                    aria-haspopup={locked ? 'dialog' : undefined}
+                    onClick={locked ? event => promptPremium('vocabulary', en ? englishTitle : title, event, { contentId: `${bookHref.replace(/^\/tu-vung\//, '').replace(/\/$/, '')}/${route}` }) : () => rememberLastTopic(bookHref, route)}
                     className={`no-underline after:absolute after:inset-0 after:rounded-[0.85rem] after:content-[''] notebook-card-heading focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:outline-focus focus-visible:after:outline-offset-[3px] ${
                       isLastViewed ? 'text-link' : ''
                     }`}
                   >
-                    <span className="notebook-card-mark">{en ? englishTitle : title}</span>
+                    {en ? englishTitle : title}{locked && <span className="sr-only"> · Premium</span>}
                   </Link>
                 </h2>
                 <p className="mt-[0.28rem] mb-[0.7rem] flex items-center gap-[0.35rem] text-ui text-ink-muted">
                   <BookOpen size={15} aria-hidden="true" />
                   {ui(wordCount === 1 ? 'wordCountOne' : 'wordCount', { count: wordCount })}
+                  {locked && <span aria-hidden="true" className="ms-auto inline-flex"><PremiumMark /></span>}
                 </p>
                 <BookTopicProgress slug={slug} wordCount={wordCount} percent={percent} remote={remote} />
               </div>

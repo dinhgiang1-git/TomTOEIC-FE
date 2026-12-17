@@ -3,7 +3,10 @@ export const grammarProgressKeyV2 = 'tomtoeic/grammar-progress/v2';
 export const grammarProgressEvent = 'tomtoeic:grammar-progress';
 export type GrammarPracticeMode='mix'|'mcq'|'tiles'|'error_spot'|'cloze'|'vi_en'|'en_vi';
 const grammarModes:GrammarPracticeMode[]=['mix','mcq','tiles','error_spot','cloze','vi_en','en_vi'];
+export type PracticeResult = { total: number; graded: number; correct: number };
 export type PatternProgressRecord = {
+  practiceFinished?: boolean;
+  lastResult?: PracticeResult;
   completedModes?:GrammarPracticeMode[];quickCheckDone?:boolean;
   ruleRead: boolean; viewedExamples: number[]; totalExamples: number;
   practiceBestRatio: number; hasPractice: boolean; mastered: boolean;
@@ -16,7 +19,7 @@ export type PatternProgressRecord = {
 export type LessonProgressMap = Record<number, PatternProgressRecord>;
 export type GrammarBossRecord={version:string;correct:number;total:number;passed:true;updatedAt:number};
 export type GrammarProgressV2 = { version: 2; lessons: Record<string, LessonProgressMap>;boss?:Record<string,GrammarBossRecord> };
-export type PracticeProgress = { answered: number; correct: number; total: number; graded: number };
+export type PracticeProgress = { answered: number; correct: number; total: number; graded: number; firstScore?: PracticeResult };
 export type PatternProgressPatch = Partial<Omit<PatternProgressRecord, 'cachedPercent' | 'updatedAt'>>;
 export const emptyGrammarProgress = (): GrammarProgressV2 => ({ version: 2, lessons: {} });
 const integer = (n: unknown) => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
@@ -75,10 +78,26 @@ export function computeShelfGrammarBookProgress(progress:GrammarProgressV2,bookS
   return computeBookProgress(progress,bookSlug,lessons);
 }
 
+function validResult(value: unknown): value is PracticeResult {
+  if (!object(value)) return false;
+  const { total, graded, correct } = value;
+  return typeof total === 'number' && integer(total) && total > 0 &&
+    typeof graded === 'number' && integer(graded) && graded <= total &&
+    typeof correct === 'number' && integer(correct) && correct <= graded;
+}
+
+function readResult(value: unknown): PracticeResult | undefined {
+  if (!validResult(value)) return;
+  const { total, graded, correct } = value;
+  return {total, graded, correct};
+}
+
 function normalize(input: unknown): PatternProgressRecord {
   const r = object(input) ? input : {};
   const total = integer(r.totalExamples) ? r.totalExamples as number : 0;
   const record: PatternProgressRecord = {
+    ...(typeof r.practiceFinished === 'boolean' ? {practiceFinished:r.practiceFinished} : {}),
+    ...(r.lastResult ? {lastResult:readResult(r.lastResult)} : {}),
     ...(Array.isArray(r.completedModes)?{completedModes:[...new Set(r.completedModes.filter((m):m is GrammarPracticeMode=>grammarModes.includes(m as GrammarPracticeMode)))].sort()}:{}),
     ...(r.quickCheckDone===true?{quickCheckDone:true}:{}),
     ruleRead: r.ruleRead === true,
@@ -132,7 +151,9 @@ export function practiceProgressPatch(value: PracticeProgress): PatternProgressP
   const { answered, correct, total, graded } = value;
   if (![answered,correct,total,graded].every(integer) || !total || answered > total || correct > graded || graded > answered) return;
   const passed = answered === total && graded === total && correct / total >= .8;
-  return { practiceBestRatio: passed ? 1 : Math.min(.8, answered / total), practicePassed: passed, hasPractice:true, practiceKnown:true };
+  return { practiceFinished: answered === total,
+    ...(answered === total && validResult(value.firstScore) && value.firstScore.total === total ? {lastResult:value.firstScore} : {}),
+    practiceBestRatio: passed ? 1 : Math.min(.8, answered / total), practicePassed: passed, hasPractice:true, practiceKnown:true };
 }
 export function updatePatternProgress(storageId: string, index: number, patch: PatternProgressPatch): { ok: boolean; progress: GrammarProgressV2; record?: PatternProgressRecord } {
   const progress = readGrammarProgressV2();
@@ -147,6 +168,7 @@ export function updatePatternProgress(storageId: string, index: number, patch: P
   const next = normalize({ ...old, ...patch, totalExamples:total,
     viewedExamples:[...viewed,...(patch.viewedExamples ?? [])],
     practiceBestRatio:Math.max(old.practiceBestRatio, ratio(patch.practiceBestRatio)),
+    ...(old.practiceFinished ? {practiceFinished:true} : {}),
     practicePassed:old.practicePassed || patch.practicePassed === true,
     ...((old.completedModes||patch.completedModes)?{completedModes:[...(old.completedModes??[]),...(patch.completedModes??[])]}:{}),
     quickCheckDone:old.quickCheckDone||patch.quickCheckDone===true,
@@ -156,12 +178,12 @@ export function updatePatternProgress(storageId: string, index: number, patch: P
     if (patch.mastered) next.masterySource = 'manual'; else delete next.masterySource;
   }
   else {
-    const newEvidence = (!old.ruleRead && next.ruleRead) || (patch.viewedExamples?.some(i => !viewed.includes(i)) ?? false) || (patch.practicePassed === true);
+    const newEvidence = (!old.ruleRead && next.ruleRead) || (patch.viewedExamples?.some(i => !viewed.includes(i)) ?? false) || patch.practiceFinished === true || (patch.practicePassed === true);
     if (newEvidence) next.masterySuppressed = false;
     if (!next.masterySuppressed) {
-      if (next.practicePassed) {
+      if (next.practiceFinished || next.practicePassed) {
         next.mastered = true;
-        if (patch.practicePassed === true || !old.mastered) next.masterySource = 'practice';
+        if (patch.practiceFinished || patch.practicePassed === true || !old.mastered) next.masterySource = 'practice';
       } else if (!next.mastered && next.practiceKnown && !next.hasPractice && next.ruleRead && next.viewedExamples.length === next.totalExamples) {
         next.mastered = true; next.masterySource = 'study_only';
       }

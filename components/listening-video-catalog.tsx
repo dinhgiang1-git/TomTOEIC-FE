@@ -1,5 +1,8 @@
 'use client';
+import { usePremiumPrompt } from './premium-prompt';
+import { PremiumMark } from './premium-mark';
 
+import {useContentAccess} from './use-content-access';
 import Link from 'next/link';
 import { ChevronRight, Headphones, Play, Search, Video } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
@@ -23,6 +26,9 @@ import { ListSkeleton } from './ui/loading-skeleton';
 import { StableContent } from './ui/stable-content';
 
 const TOPIC_ORDER = [
+  'elia-english-podcast',
+  'thirty-minute-everyday',
+  'twenty-five-minute-everyday',
   'workplace-office',
   'everyday-conversations',
   'bbc-6-minute-english',
@@ -31,13 +37,25 @@ const TOPIC_ORDER = [
 ] as const;
 
 const TOPIC_SUBTITLES: Record<string, [string, string]> = {
+  'elia-english-podcast': [
+    'Podcast hội thoại 2 người chậm rãi, rõ âm về thói quen, tư duy và phỏng vấn (A2–B1)',
+    'Clear, natural two-host podcast conversations on daily habits, mindset & interviews (A2–B1)',
+  ],
+  'thirty-minute-everyday': [
+    'Hội thoại đời sống & công việc dài 23–30 phút giàu cụm từ giao tiếp tự nhiên (A2–B1)',
+    'Practical 23–30 minute real-life & workplace English podcast conversations (A2–B1)',
+  ],
+  'twenty-five-minute-everyday': [
+    'Podcast nâng cao giàu phrasal verbs, collocations và nối âm chuẩn bản xứ (B2–C1)',
+    'Advanced real-life conversations packed with phrasal verbs, collocations & connected speech (B2–C1)',
+  ],
   'workplace-office': [
-    'Họp nhóm, email, phỏng vấn và giao tiếp văn phòng sát thực tế TOEIC (A2–B2)',
-    'Office meetings, work emails, interviews & workplace English for TOEIC (A2–B2)',
+    'Họp nhóm, email và giao tiếp văn phòng sát thực tế TOEIC (A2–B2)',
+    'Office meetings, work emails & workplace English for TOEIC (A2–B2)',
   ],
   'everyday-conversations': [
-    'Hội thoại đời thường chậm rãi, rõ âm cho người mới bắt đầu (A1–A2)',
-    'Clear, practical everyday English conversations for beginners (A1–A2)',
+    'Hội thoại đời thường ngắn, chậm rãi cho người mới bắt đầu (A1)',
+    'Short, clear everyday English conversations for beginners (A1)',
   ],
   'bbc-6-minute-english': [
     'Hội thoại ngắn 6 phút chuẩn Anh–Anh, giàu từ vựng & ngữ điệu tự nhiên (B1–B2)',
@@ -50,20 +68,25 @@ const TOPIC_SUBTITLES: Record<string, [string, string]> = {
 };
 
 function VideoCard({
+  locked,
   video,
   progress,
   t,
 }: {
+  locked: boolean;
   video: ListeningVideo;
   progress?: { positionMs: number; completed: boolean };
   t: (vi: string, en: string) => string;
 }) {
+  const promptPremium = usePremiumPrompt();
   const creator = video.author || video.channel.title;
   return (
     <div className="notebook-card-hit">
       <Link
         data-return-card={video.id}
-        href={videoHref(video.id)}
+        aria-haspopup={locked ? 'dialog' : undefined}
+        onClick={locked ? event => promptPremium('video', video.title, event, { contentId: video.id }) : undefined}
+        href={locked ? '/nang-cap/?from=video' : videoHref(video.id)}
         className="return-highlight-card notebook-card group flex h-full min-w-0 flex-col overflow-hidden rounded-card border-2 border-edge/80 bg-surface text-ink no-underline shadow-[1.5px_1.5px_0_var(--nh-shadow-color)] focus-visible:outline-2 focus-visible:outline-link focus-visible:outline-offset-4"
       >
         <div className="relative isolate grid aspect-video place-items-center overflow-hidden border-b border-line bg-surface-muted">
@@ -93,7 +116,7 @@ function VideoCard({
           <h3 className="m-0 line-clamp-2 text-[0.9375rem] font-bold leading-snug text-ink">
             <span className="notebook-card-mark">{video.title}</span>
           </h3>
-          <p className="m-0 truncate text-xs text-ink-muted">{creator}</p>
+          <div className="flex items-center justify-between gap-2"><p className="m-0 truncate text-xs text-ink-muted">{creator}</p>{locked && <PremiumMark />}</div>
           <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-2 text-[11.5px] text-ink-muted">
             <span className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 font-medium">
               {video.cueCount > 0 && video.capabilities.timedTranscript ? <Headphones size={11} aria-hidden="true" /> : <Play size={10} aria-hidden="true" />}
@@ -116,6 +139,7 @@ function VideoCard({
 export function ListeningVideoCatalog() {
   const { preferences } = usePreferences();
   const { user, ready } = useProgress();
+  const access = useContentAccess(user?.id);
   const en = preferences.language === 'en';
   const t = (vi: string, english: string) => (en ? english : vi);
 
@@ -185,8 +209,8 @@ export function ListeningVideoCatalog() {
           </h2>
           <p className="mb-0 mt-1 text-ui text-ink-muted">
             {t(
-              'Chọn chủ đề bạn thích để luyện nghe – nói theo (Shadowing) từ A1 đến B2.',
-              'Pick a topic you enjoy and practise Shadowing from A1 to B2.',
+              'Chọn chủ đề bạn thích để luyện nghe – nói theo (Shadowing) từ A1 đến C1.',
+              'Pick a topic you enjoy and practise Shadowing from A1 to C1.',
             )}
           </p>
         </div>
@@ -262,7 +286,7 @@ export function ListeningVideoCatalog() {
             align="right"
             options={[
               { value: '', label: t('Mọi trình độ', 'All levels') },
-              ...['A1', 'A2', 'B1', 'B2'].map(v => ({ value: v, label: v })),
+              ...['A1', 'A2', 'B1', 'B2', 'C1'].map(v => ({ value: v, label: v })),
             ]}
           />
         </div>
@@ -347,7 +371,7 @@ export function ListeningVideoCatalog() {
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {preview.map(video => (
-                      <VideoCard
+                      <VideoCard locked={access.locked(video.id)}
                         key={video.id}
                         video={video}
                         progress={resume[video.id]}
@@ -380,7 +404,7 @@ export function ListeningVideoCatalog() {
             )}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {filteredItems.map(video => (
-                <VideoCard
+                <VideoCard locked={access.locked(video.id)}
                   key={video.id}
                   video={video}
                   progress={resume[video.id]}

@@ -66,23 +66,28 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.activity > span:first-child { flex-shrink: 0; max-width: calc(100% - 3.5rem); }
-.track, .wave {
+.activity > span:first-child:not(.progress) { flex-shrink: 0; max-width: calc(100% - 3.5rem); }
+.wave {
   flex: 0 1 53%;
   min-width: 2.75rem;
   margin-inline-start: auto;
 }
-.track {
-  display: flex;
-  height: .5rem;
-  overflow: hidden;
-  border-radius: 1rem;
-  background-color: color-mix(in srgb, var(--accent-ink) 21%, var(--app-surface));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-ink) 24%, transparent);
+.progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36% 2.35rem;
+  align-items: center;
+  gap: .6rem;
+  width: 100%;
+  max-width: 100%;
 }
-.track span {
-  border-radius: inherit;
-  background: var(--accent-ink);
+.card:nth-child(2) { --glint-offset: 7s; }
+.progress strong { text-align: end; font-weight: 700; }
+@container (width < 18rem) {
+  .progress {
+    grid-template-columns: minmax(0, 1fr) 2.8rem;
+    gap: .3rem .6rem;
+  }
+  .progress > :first-child { grid-column: 1 / -1; }
 }
 .wave {
   color: var(--accent-ink);
@@ -130,8 +135,8 @@
     gap: .4rem;
     text-align: center;
   }
-  .activity > span:first-child { max-width: 100%; }
-  .track, .wave { flex: none; width: 100%; }
+  .activity > span:first-child:not(.progress) { max-width: 100%; }
+  .wave { flex: none; width: 100%; }
   .wave { height: .5rem; }
 }
 @media (prefers-reduced-motion: reduce) {

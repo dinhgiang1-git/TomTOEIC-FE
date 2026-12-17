@@ -56,7 +56,20 @@ export function VocabularyShelf({ heading: Heading = 'h3' }: { heading?: 'h2' | 
           progress: displays[index],
           level: { slug: levelSlug, label: levelLabel },
           title: <UiText id="vocabularyBook" values={{ name: `${name} ${levelLabel}` }} />,
-          summary: displays[index]?.started&&!displays[index]?.loading?<><strong className={displays[index]?.completed?'text-success':''}>{ui(displays[index]?.completed?'bookCompleteSummary':'bookKnownSummary',{known:displays[index]?.knownCount??0,total:book.wordCount})}</strong><span className="book-summary-extra">{' · '}{(displays[index]?.completedTopicCount??0)>0?`${displays[index]?.completedTopicCount}/`:''}<UiText id="topicCount" values={{count:book.topicCount}}/></span></>:<><UiText id={book.topicCount === 1 ? 'topicCountOne' : 'topicCount'} values={{ count: book.topicCount }} />{' · '}<UiText id={book.wordCount === 1 ? 'wordCountOne' : 'wordCount'} values={{ count: book.wordCount }} /></>,
+          summary: displays[index]?.started && !displays[index]?.loading ? <>
+            <strong className={displays[index]?.completed ? 'text-success' : ''}>
+              {ui(displays[index]?.completed ? 'bookCompleteSummary' : 'bookKnownSummary', {
+                known: displays[index]?.knownCount ?? 0, total: book.wordCount,
+              })}
+            </strong>
+            <span className="book-summary-extra">
+              {(displays[index]?.completedTopicCount ?? 0) > 0 && `${displays[index]?.completedTopicCount}/`}
+              <UiText id={book.topicCount === 1 ? 'topicCountOne' : 'topicCount'} values={{ count: book.topicCount }} />
+            </span>
+          </> : <>
+            <UiText id={book.topicCount === 1 ? 'topicCountOne' : 'topicCount'} values={{ count: book.topicCount }} />{' · '}
+            <UiText id={book.wordCount === 1 ? 'wordCountOne' : 'wordCount'} values={{ count: book.wordCount }} />
+          </>,
         };
       })} />
     </section>;

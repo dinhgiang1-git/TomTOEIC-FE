@@ -1,5 +1,6 @@
 'use client';
 
+import {useContentAccess} from './use-content-access';
 import { CardsIcon } from './ui/page-icons';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
@@ -27,6 +28,7 @@ export function VocabularyBook({ route, unitSlug }: { route: string; unitSlug?: 
   const book = useApiResource<ApiBook>(`/books/${encodeURIComponent(slug)}`);
   const units = useApiResource<ApiUnit[]>(`/books/${encodeURIComponent(slug)}/units`);
   const { user } = useProgress();
+  const access = useContentAccess(user?.id);
   const progress = useApiResource<UnitProgress[]>(user ? `/me/books/${encodeURIComponent(slug)}/progress` : null, true, user?.id);
   const previousUnit = useRef(unit);
   useEffect(() => {
@@ -83,7 +85,7 @@ export function VocabularyBook({ route, unitSlug }: { route: string; unitSlug?: 
     {!units.data.length ? <EmptyState title={en ? 'No topics yet' : 'Chưa có chủ đề'} description={en ? 'Content is being prepared for this book.' : 'Nội dung sách đang được chuẩn bị.'} /> :
       <BookTopicGrid bookHref={`/tu-vung/${bookRoute(book.data.slug)}/`} items={units.data.map(item => ({
         route: item.slug, slug: item.id, cover: item.coverUrl || '/brand/tom-toeic-avatar-stylized.webp', title: item.title, englishTitle: item.title,
-        wordCount: item.wordCount, href: unitHref(slug, item.slug),
+        locked: access.locked(item.id), wordCount: item.wordCount, href: access.locked(item.id) ? '/nang-cap/?from=vocabulary' : unitHref(slug, item.slug),
         percent: user ? (progress.data ? (item.wordCount ? Math.round(100 * (progress.data.find(p => p.unitId === item.id)?.knownCount ?? 0) / item.wordCount) : 0) : undefined) : undefined,
         remote: Boolean(user),
       }))} />}

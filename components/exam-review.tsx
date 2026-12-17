@@ -199,7 +199,7 @@ function PrivateReview({ id, en }: { id: string; en: boolean }) {
 
                         {/* Exam AI Error Tutor */}
                         <div className="grid gap-2.5 pt-1">
-                          {!aiExp && (
+                          {(!aiExp || aiExp.mode !== 'ai') && (
                             <div>
                               <Button
                                 size="sm"
@@ -209,6 +209,7 @@ function PrivateReview({ id, en }: { id: string; en: boolean }) {
                                 onClick={() => void handleExplain(question.id)}
                               >
                                 <Sparkles size={16} aria-hidden="true" />
+                                {t('Tối đa 1 lượt · ', 'Up to 1 turn · ')}
                                 {explaining
                                   ? t('AI đang phân tích bẫy câu hỏi…', 'Analyzing mistake with AI…')
                                   : answer?.isCorrect

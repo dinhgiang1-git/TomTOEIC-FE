@@ -1,13 +1,15 @@
  'use client';
 import { ListeningIcon } from '../ui/page-icons';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Eye, EyeOff, Headphones, Keyboard, PanelRight } from 'lucide-react';
 import type { ListeningDetail } from '../../lib/listening-api';
 import { listeningRequest, listeningLessonPath } from '../../lib/listening-api';
 import { videoPath, type ListeningVideoDetail } from '../../lib/listening-video-api';
 import { ApiError } from '../../lib/vocabulary-api';
-import { validManualRange, boundaryAction, cueAtTime, nextCueIndex, referenceCue, safeFlags, studioFlagsKey, validateTranscript, type CueMeta, type StudioCue, type StudioMode, type StudioReference, type StudioTranscript, type StudioWord } from '../../lib/listening-studio';
+import { usePreferences } from '../preferences-provider';
+import { sentenceAudioUrl, validManualRange, boundaryAction, cueAtTime, nextCueIndex, referenceCue, safeFlags, studioFlagsKey, validateTranscript, type CueMeta, type StudioCue, type StudioMode, type StudioReference, type StudioTranscript, type StudioWord } from '../../lib/listening-studio';
 import { YouTubePlayer, type YouTubeControl } from '../study/youtube-player';
 import { useAttemptDuration } from '../study/use-attempt-duration';
 import { useStudyCombo } from '../study/use-study-combo';
@@ -23,14 +25,15 @@ import { WordLookupPopover } from './word-lookup-popover';
 export type StudioResume = { index:number; mode:StudioMode; positionMs?:number };
 type Props={lesson?:ListeningDetail;video?:ListeningVideoDetail;owner:string;account:boolean;en:boolean;initial:StudioResume;save:(value:StudioResume & {completed?:boolean})=>void;reload:()=>void};
 export function StudioShell({lesson,video,owner,account,en,initial,save,reload}:Props) {
+ const fromRoadmap = useSearchParams().get('from') === 'roadmap';
  const media=video??lesson!;const kind=video?'videos':'lessons';const path=video?videoPath(media.id):listeningLessonPath(media.id);
  const cues:CueMeta[]=video?video.cues:lesson!.segments.map(c=>({id:c.id,position:c.position}));
  const [index,setIndex]=useState(Math.min(Math.max(0,initial.index),Math.max(0,cues.length-1))),[mode,setMode]=useState<StudioMode>(initial.mode);
  const [transcript,setTranscript]=useState<StudioTranscript|null>(null),[transcriptError,setTranscriptError]=useState(''),[retry,setRetry]=useState(0);
  const [answers,setAnswers]=useState<Record<string,string>>({}),[results,setResults]=useState<Record<string,StudioReference>>({});
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[stale,setStale]=useState(false),[finished,setFinished]=useState(false),[hint,setHint]=useState(''),[flags,setFlags]=useState<Set<string>>(new Set()),[flagError,setFlagError]=useState(false),[flagsBusy,setFlagsBusy]=useState(false);
- const [flaggedOnly,setFlaggedOnly]=useState(false),[ipa,setIpa]=useState(true),[translation,setTranslation]=useState(true),[autoPause,setAutoPause]=useState(initial.mode==='dictation'),[loop,setLoop]=useState(false),[echo,setEcho]=useState(false);
- const [rangeStart,setRangeStart]=useState<number|null>(null),[rangeEnd,setRangeEnd]=useState<number|null>(null),[rangeActive,setRangeActive]=useState(false),[time,setTime]=useState(0),[duration,setDuration]=useState(0),[playing,setPlaying]=useState(false),[speed,setSpeed]=useState(1),[volume,setVolume]=useState(100),[voice,setVoice]=useState(0),[rates,setRates]=useState(video?[1]:[.5,.75,1,1.25,1.5,2]),[ready,setReady]=useState(!video);
+ const [flaggedOnly,setFlaggedOnly]=useState(false),[ipa,setIpa]=useState(true),[translation,setTranslation]=useState(true),[autoPause,setAutoPause]=useState(initial.mode==='dictation'),[loop,setLoop]=useState(false),[repeatTurn,setRepeatTurn]=useState(false);
+ const [rangeStart,setRangeStart]=useState<number|null>(null),[rangeEnd,setRangeEnd]=useState<number|null>(null),[rangeActive,setRangeActive]=useState(false),[time,setTime]=useState(0),[duration,setDuration]=useState(0),[playing,setPlaying]=useState(false),[speed,setSpeed]=useState(1),[volume,setVolume]=useState(100),[rates,setRates]=useState(video?[1]:[.5,.75,1,1.25,1.5,2]),[ready,setReady]=useState(!video);
  const [collapsed,setCollapsed]=useState(false),[expanded,setExpanded]=useState(false),[showTranscript,setShowTranscript]=useState(false),[mobileTranscript,setMobileTranscript]=useState(false),[help,setHelp]=useState(false),[word,setWord]=useState<StudioWord|null>(null);
  const audio=useRef<HTMLAudioElement>(null),youtube=useRef<YouTubeControl>(null),host=useRef<HTMLDivElement>(null),previousTime=useRef(0),echoTimer=useRef<ReturnType<typeof setTimeout>|null>(null),abort=useRef<AbortController|null>(null),alive=useRef(true);
  const flagsController=useRef<AbortController|null>(null),flagLock=useRef(false),attempt=useRef(0),combo=useStudyCombo(),feedback=useAnswerFeedback();
@@ -38,13 +41,36 @@ export function StudioShell({lesson,video,owner,account,en,initial,save,reload}:
  const takeDuration=useAttemptDuration(`${owner}:${media.id}:${cue?.id}:${mode}`,mode==='dictation'&&!busy&&!result);
  const t=(vi:string,english:string)=>en?english:vi;
  const flagKey=studioFlagsKey(kind,media.id,media.contentVersion,owner);
- function cancelEcho(){if(echoTimer.current)clearTimeout(echoTimer.current);echoTimer.current=null;}
+ function cancelEcho(){
+  if(echoTimer.current === null) return;
+  clearTimeout(echoTimer.current);
+  echoTimer.current=null;
+  if(alive.current) setRepeatTurn(false);
+ }
+ function sentenceEnded(){
+  setPlaying(false);
+  if(loop){seek(0);play();return;}
+  if(autoPause)return;
+  if(mode!=='shadow'){navigate(1);return;}
+  if(document.hidden || (!flaggedOnly && index===cues.length-1))return;
+
+  // Allow time to react and repeat at a learner's pace, even at faster playback rates.
+  const delay = Math.max(4000, 1000 + 1.5 * duration / Math.min(speed, 1));
+  cancelEcho();
+  setRepeatTurn(true);
+  echoTimer.current=setTimeout(()=>{
+   echoTimer.current=null;
+   if(!alive.current)return;
+   setRepeatTurn(false);
+   if(!document.hidden)navigate(1);
+  },delay);
+ }
  function pause(){pendingPlay.current=false;cancelEcho();if(video)youtube.current?.pause();else audio.current?.pause();setPlaying(false);}
  function seek(value:number){cancelEcho();previousTime.current=value;setTime(value);if(video)youtube.current?.seek(value);else if(audio.current)audio.current.currentTime=value/1000;}
  function play(){cancelEcho();if(video&&mobileTranscript&&window.matchMedia('(max-width: 1023px)').matches)return;if(stale||(flaggedOnly&&(!cue||!flags.has(cue.id))))return;if(video)youtube.current?.play();else if(audio.current){audio.current.playbackRate=speed;void audio.current.play().catch(()=>setError(t('Chưa phát được audio. Thử lại nhé.','Audio could not play. Please retry.')));}}
  function replay(){seek(cue?.startMs??(validManualRange(rangeStart,rangeEnd)?rangeStart!:0));play();}
  function togglePlay(){if(playing)pause();else{if(cue?.endMs!==undefined&&time>=cue.endMs)seek(cue.startMs??0);else if(!video&&duration&&time>=duration)seek(0);play();}}
- function choose(next:number,autoplay=true){if(next<0||next>=cues.length||stale)return;pause();abort.current?.abort();abort.current=null;setBusy(false);setIndex(next);setFinished(false);setHint('');setWord(null);setError('');const start=cues[next].startMs??0;seek(start);save({index:next,mode,positionMs:start});if(video&&autoplay)play();else if(!video){if(next===index){pendingPlay.current=false;if(autoplay)play();}else{setVoice(0);pendingPlay.current=autoplay;}} }
+ function choose(next:number,autoplay=true){if(next<0||next>=cues.length||stale)return;pause();abort.current?.abort();abort.current=null;setBusy(false);setIndex(next);setFinished(false);setHint('');setWord(null);setError('');const start=cues[next].startMs??0;seek(start);save({index:next,mode,positionMs:start});if(video&&autoplay)play();else if(!video){if(next===index){pendingPlay.current=false;if(autoplay)play();}else{pendingPlay.current=autoplay;}} }
  const pendingPlay=useRef(false);
  function navigate(delta:number){let next=nextCueIndex(cues,index,delta,flaggedOnly?flags:undefined);if(next<0&&flaggedOnly){const eligible=cues.map((c,i)=>flags.has(c.id)?i:-1).filter(i=>i>=0);next=delta>0?eligible[0]??-1:eligible.at(-1)??-1;}choose(next);}
  function changeMode(next:StudioMode){if(next===mode)return;pause();abort.current?.abort();abort.current=null;setBusy(false);setWord(null);setTranscript(null);setTranscriptError('');setError('');setHint('');setMode(next);if(next==='dictation')setAutoPause(true);save({index,mode:next,positionMs:time});}
@@ -61,9 +87,12 @@ export function StudioShell({lesson,video,owner,account,en,initial,save,reload}:
  async function toggleFlag(id:string){if(flagsBusy||flagLock.current||stale)return;flagLock.current=true;setFlagsBusy(true);setFlagError(false);const next=new Set(flags);if(next.has(id))next.delete(id);else next.add(id);
   try{if(account){const v=await listeningRequest<{id:string;contentVersion:string;cueIds:string[]}>(`/me/${kind}/${media.id}/flags`,{private:true,method:flags.has(id)?'DELETE':'PUT',body:{contentVersion:media.contentVersion,cueId:id},signal:flagsController.current?.signal});if(v.id!==media.id||v.contentVersion!==media.contentVersion)throw Error('Stale flags');if(alive.current&&!flagsController.current?.signal.aborted)setFlags(new Set(safeFlags(v.cueIds,cues.map(c=>c.id))));}else{localStorage.setItem(flagKey,JSON.stringify([...next]));setFlags(next);}}
   catch(e){if(alive.current){setFlagError(true);if(e instanceof ApiError&&e.status===409)setStale(true);}}finally{flagLock.current=false;if(alive.current)setFlagsBusy(false);}}
- useEffect(()=>{if(video)return;const a=audio.current;setDuration(0);setTime(0);previousTime.current=0;setPlaying(false);if(a){a.playbackRate=speed;a.volume=volume/100;}return()=>a?.pause();},[index,voice]);
+ const { preferences } = usePreferences();
+ const src = sentenceAudioUrl(lesson?.segments[index], preferences.voice);
+ useEffect(()=>{cancelEcho();},[src,autoPause,loop,flaggedOnly,flags]);
+ useEffect(()=>{if(video)return;const a=audio.current;setDuration(0);setTime(0);previousTime.current=0;setPlaying(false);if(a){a.playbackRate=speed;a.volume=volume/100;}return()=>a?.pause();},[index,src]);
  function onTime(position:number,length:number){setTime(position);if(length>0)setDuration(length);if(!cue){if(rangeActive&&validManualRange(rangeStart,rangeEnd)&&previousTime.current<rangeEnd!&&position>=rangeEnd!){if(loop){seek(rangeStart!);play();}else pause();}else previousTime.current=position;return;}const edge=boundaryAction(position,previousTime.current,cue,loop,autoPause,flaggedOnly);previousTime.current=position;
-  if(edge==='advance'){navigate(1);}else if(edge==='loop'){seek(cue.startMs??0);play();}else if(edge==='pause'){pause();if(echo&&mode==='shadow'){echoTimer.current=setTimeout(()=>{if(!alive.current||document.hidden)return;navigate(1);},Math.max(500,(cue.endMs!-(cue.startMs??0))/speed));}}
+  if(edge==='advance'){navigate(1);}else if(edge==='loop'){seek(cue.startMs??0);play();}else if(edge==='pause'){pause();}
   else if(video&&!autoPause&&!loop){const active=cueAtTime(cues,position);if(active>=0&&active!==index){if(flaggedOnly&&!flags.has(cues[active].id))navigate(1);else setIndex(active);}}
  }
  const latest=useRef({onTime});latest.current={onTime};
@@ -80,7 +109,10 @@ export function StudioShell({lesson,video,owner,account,en,initial,save,reload}:
  useEffect(()=>{const key=(e:KeyboardEvent)=>{
   if(e.defaultPrevented||e.repeat||e.isComposing||help||word||document.querySelector('dialog[open]'))return;const target=e.target as HTMLElement;const input=target?.matches('input,textarea,select,[contenteditable="true"]');
   if(input){if((e.ctrlKey&&e.code==='Space')||(e.altKey&&e.key.toLowerCase()==='r')){e.preventDefault();replay();}else if(e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();navigate(e.key==='ArrowLeft'?-1:1);}return;}
-  if(target?.closest('button,a')||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  // Keep sentence navigation available after using player controls without hijacking Space or form keys.
+  const sentenceArrow = (e.key==='ArrowLeft'||e.key==='ArrowRight') && target?.closest('.studio-player-bar button, .studio-modes button');
+  if(target?.closest('button,a')&&!sentenceArrow)return;
   const k=e.key.toLowerCase();if([' ','r','arrowleft','arrowright','l','p','t','i','[',']','f','?'].includes(k))e.preventDefault();else return;
   if(k===' ')togglePlay();else if(k==='r')replay();else if(k==='arrowleft'||k==='arrowright')navigate(k==='arrowleft'?-1:1);else if(k==='l'){if(cue||validManualRange(rangeStart,rangeEnd)){setLoop(v=>!v);if(!cue)setRangeActive(true);}}else if(k==='p'&&cue)setAutoPause(v=>!v);else if(k==='t')setTranslation(v=>!v);else if(k==='i')setIpa(v=>!v);else if(k==='f'&&cue)void toggleFlag(cue.id);else if(k==='?')setHelp(true);else if(k==='['||k===']'){const at=rates.indexOf(speed);const value=rates[Math.max(0,Math.min(rates.length-1,at+(k==='['?-1:1)))];changeSpeed(value);}
  };window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);});
@@ -90,7 +122,7 @@ export function StudioShell({lesson,video,owner,account,en,initial,save,reload}:
  const opened=new Set(Object.keys(results));
  function finish(){pause();setFinished(true);save({index,mode,positionMs:time,completed:true});}
 
- const src=lesson?.segments[index]?.audio[voice]?.url;
+
  const stageCue=cue?content[cue.id]:undefined;const displayCue=stageCue&&!video&&duration>0?{...stageCue,startMs:0,endMs:duration}:stageCue;
  async function requestHint(){if(!cue||busy||abort.current||stale)return;const c=new AbortController();abort.current=c;setBusy(true);setError('');try{const v=await listeningRequest<{contentVersion:string;position:number;nextWord?:string}>(path+(video?'/cues/':'/segments/')+encodeURIComponent(cue.id)+'/hint',{method:'POST',body:{contentVersion:media.contentVersion,answer:answers[cue.id]??''},signal:c.signal});if(c.signal.aborted)return;if(v.contentVersion!==media.contentVersion||!Number.isInteger(v.position)||v.position<0||v.nextWord!==undefined&&typeof v.nextWord!=='string')throw Error('Invalid hint');setHint(v.nextWord?t('Từ tiếp theo: ','Next word: ')+v.nextWord:t('Đã khớp hết từ; kiểm tra phần gõ thừa.','All expected words match; check extra input.'));}catch(e){if(!c.signal.aborted){setError(t('Chưa tải được gợi ý. Hãy thử lại.','Hint unavailable. Please retry.'));if(e instanceof ApiError&&e.status===409)setStale(true);}}finally{if(!c.signal.aborted){abort.current=null;setBusy(false);}}}
 
@@ -110,14 +142,26 @@ export function StudioShell({lesson,video,owner,account,en,initial,save,reload}:
   <div className="studio-mobile-tabs"><Button pressed={!mobileTranscript} onClick={()=>setMobileTranscript(false)}>{t('Luyện tập','Practice')}</Button><Button pressed={mobileTranscript} onClick={()=>{pause();setMobileTranscript(true);}}>{t('Bản chép','Transcript')}</Button></div>
   <div className="studio-layout"><main className="studio-main">
    <header className="studio-header">
-    <Link href={'/luyen-nghe/?source='+(video?'video':'audio')} className="studio-back-link"><ArrowLeft size={14}/><span>{t('Quay lại','Back')}</span></Link>
+    <Link href={fromRoadmap ? '/lo-trinh/' : '/luyen-nghe/?source='+(video?'video':'audio')} className="studio-back-link"
+     onNavigate={event => {
+       if (!fromRoadmap) return;
+       // Use the original history entry to restore the open session and its scroll position.
+       const nav = (window as Window & { navigation?: { currentEntry?: { index: number }; entries(): { url?: string }[] } }).navigation;
+       const previous = nav?.entries()[(nav.currentEntry?.index ?? 0) - 1]?.url;
+       if (previous && new URL(previous).pathname === '/lo-trinh/') {
+         event.preventDefault();
+         window.history.back();
+       }
+     }}><ArrowLeft size={14}/><span>{t('Quay lại','Back')}</span></Link>
     <span className="studio-level">{media.level}</span>
     <h1 title={media.title}><ListeningIcon /> {media.title}</h1>
    </header>
-   {video?<div className={'studio-video '+(collapsed?'is-collapsed':'')}><YouTubePlayer ref={youtube} youtubeId={video.media.youtubeId} title={video.title} en={en} loop={false} onReady={available=>{setRates(available.length?available:[1]);youtube.current?.rate(speed);youtube.current?.volume(volume);seek(initial.positionMs??cue?.startMs??0);}} onAvailabilityChange={setReady} onTime={onTime} onStateChange={setPlaying} onPause={position=>{setPlaying(false);save({index,mode,positionMs:position});}}/></div>:<div className="studio-audio"><Headphones size={22}/><strong>{t('Audio từng câu','Sentence audio')} · {index+1}/{cues.length}</strong><audio ref={audio} src={src} preload="metadata" onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onError={()=>setError(t('Audio tạm thời chưa khả dụng.','Audio is temporarily unavailable.'))} onLoadedMetadata={e=>{const a=e.currentTarget;a.playbackRate=speed;a.volume=volume/100;setReady(!!src);setDuration(Number.isFinite(a.duration)?a.duration*1000:0);if(pendingPlay.current){pendingPlay.current=false;play();}}} onEnded={()=>{setPlaying(false);if(loop){seek(0);play();}else if(echo&&mode==='shadow'){echoTimer.current=setTimeout(()=>navigate(1),Math.max(500,duration/speed));}else if(!autoPause)navigate(1);}}/>{lesson!.segments[index]?.audio.length>1&&<select aria-label={t('Giọng audio','Audio voice')} value={voice} onChange={e=>{pause();setVoice(Number(e.target.value));}}>{lesson!.segments[index].audio.map((a,i)=><option value={i} key={a.id}>{a.gender==='FEMALE'?t('Nữ','Female'):a.gender==='MALE'?t('Nam','Male'):t('Giọng','Voice')+' '+(i+1)}</option>)}</select>}</div>}
+   {video?<div className={'studio-video '+(collapsed?'is-collapsed':'')}><YouTubePlayer ref={youtube} youtubeId={video.media.youtubeId} title={video.title} en={en} loop={false} onReady={available=>{setRates(available.length?available:[1]);youtube.current?.rate(speed);youtube.current?.volume(volume);seek(initial.positionMs??cue?.startMs??0);}} onAvailabilityChange={setReady} onTime={onTime} onStateChange={setPlaying} onPause={position=>{setPlaying(false);save({index,mode,positionMs:position});}}/></div>:<div className="studio-audio"><Headphones size={22}/><strong>{repeatTurn?t('Đến lượt bạn','Your turn'):t('Audio từng câu','Sentence audio')} · {index+1}/{cues.length}</strong><audio ref={audio} src={src} preload="metadata" onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onError={()=>setError(t('Audio tạm thời chưa khả dụng.','Audio is temporarily unavailable.'))} onLoadedMetadata={e=>{const a=e.currentTarget;a.playbackRate=speed;a.volume=volume/100;setReady(!!src);setDuration(Number.isFinite(a.duration)?a.duration*1000:0);if(pendingPlay.current){pendingPlay.current=false;play();}}} onEnded={sentenceEnded}/></div>}
    {video&&!cues.length&&<details className="studio-manual-range"><summary>{t('Lặp đoạn A–B','A–B practice range')}</summary><div><Button size="xs" onClick={()=>{const start=youtube.current?.time()??time;setRangeStart(start);if(rangeEnd!==null&&rangeEnd-start<1000)setRangeEnd(null);setRangeActive(false);}}>{t('Đặt A','Set A')} · {rangeStart===null?'—':Math.floor(rangeStart/1000)+'s'}</Button><Button size="xs" disabled={rangeStart===null} onClick={()=>{setRangeEnd(youtube.current?.time()??time);setRangeActive(false);}}>{t('Đặt B','Set B')} · {rangeEnd===null?'—':Math.floor(rangeEnd/1000)+'s'}</Button><Button size="xs" disabled={!ready||!validManualRange(rangeStart,rangeEnd)} onClick={()=>{setRangeActive(true);seek(rangeStart!);play();}}>{t('Nghe đoạn A–B','Play A–B')}</Button><Button size="xs" onClick={()=>{setRangeStart(null);setRangeEnd(null);setRangeActive(false);setLoop(false);}}>{t('Xóa đoạn','Clear range')}</Button></div>{rangeEnd!==null&&!validManualRange(rangeStart,rangeEnd)&&<p role="status">{t('B cần nằm sau A ít nhất 1 giây.','B must be at least one second after A.')}</p>}</details>}
    <StudioPlayerBar sentenceControls={!!cue} canLoop={!!cue||validManualRange(rangeStart,rangeEnd)} time={time} duration={duration} playing={playing} loop={loop} autoPause={autoPause} translation={translation} ipa={ipa} speed={speed} rates={rates} volume={volume} ready={ready&&!stale} previous={()=>navigate(-1)} next={()=>navigate(1)} replay={replay} togglePlay={togglePlay} setLoop={v=>{setLoop(v);if(!cue&&validManualRange(rangeStart,rangeEnd))setRangeActive(true);}} setAutoPause={setAutoPause} setTranslation={setTranslation} setIpa={setIpa} setSpeed={changeSpeed} setVolume={changeVolume} seek={seek} expand={()=>setExpanded(v=>!v)} en={en}/>
-   {mode==='dictation'&&cue?<div className="studio-stage-card"><div className="studio-combo"><ComboPill combo={combo} en={en}/></div><DictationCueStage answer={answers[cue.id]??''} setAnswer={v=>{setHint('');setAnswers(old=>({...old,[cue.id]:v}));}} result={result} hint={hint} requestHint={()=>void requestHint()} busy={busy||stale} error={error} submit={v=>void submit(v)} next={()=>!flaggedOnly&&index===cues.length-1?finish():navigate(1)} en={en}/></div>:<><ActiveCueStage key={cue?.id} cue={displayCue} ipa={ipa} translation={translation} time={time} onWord={w=>{pause();setWord(w);}} pause={pause} en={en}/>{error&&<p className="studio-inline-alert" role="alert">{error}</p>}{transcriptError&&<p className="studio-inline-alert" role="alert">{transcriptError} <Button size="xs" onClick={()=>setRetry(v=>v+1)}>{t('Thử lại','Retry')}</Button></p>}</>}
+   {mode==='dictation'&&cue?<div className="studio-stage-card"><div className="studio-combo"><ComboPill combo={combo} en={en}/></div><DictationCueStage answer={answers[cue.id]??''} setAnswer={v=>{setHint('');setAnswers(old=>({...old,[cue.id]:v}));}} result={result} hint={hint} requestHint={()=>void requestHint()} busy={busy||stale} error={error} submit={v=>void submit(v)} next={()=>!flaggedOnly&&index===cues.length-1?finish():navigate(1)} en={en}/></div>:<>{!transcript && !displayCue && !transcriptError && cues.length > 0 && (!video || video.capabilities.timedTranscript)
+      ? <p className="studio-active-empty" role="status">{t('Đang tải bản chép…','Loading transcript…')}</p>
+      : <ActiveCueStage key={cue?.id} cue={displayCue} ipa={ipa} translation={translation} time={time} onWord={w=>{pause();setWord(w);}} pause={pause} en={en}/>}{error&&<p className="studio-inline-alert" role="alert">{error}</p>}{transcriptError&&<p className="studio-inline-alert" role="alert">{transcriptError} <Button size="xs" onClick={()=>setRetry(v=>v+1)}>{t('Thử lại','Retry')}</Button></p>}</>}
   </main><div className="studio-sidebar"><TranscriptSidebar cues={cues} content={content} mode={mode} opened={opened} index={index} flags={flags} flaggedOnly={flaggedOnly} setFlaggedOnly={v=>{pause();setFlaggedOnly(v);if(v&&cue&&!flags.has(cue.id)){const first=cues.findIndex(c=>flags.has(c.id));choose(first,false);}}} toggleFlag={id=>void toggleFlag(id)} choose={choose} ipa={ipa} translation={translation} setIpa={setIpa} setTranslation={setTranslation} time={video?time:undefined} onWord={w=>{pause();setWord(w);}} en={en} expand={expanded} setExpand={setExpanded} visible={showTranscript||mobileTranscript}/>{flagError&&<p className="studio-inline-alert" role="alert">{t('Chưa tải hoặc lưu được cờ câu.','Sentence flags could not load or save.')} <Button size="xs" onClick={()=>setRetry(v=>v+1)}>{t('Thử lại','Retry')}</Button></p>}</div></div>
   {cues.length>0&&index===cues.length-1&&<div className="studio-finish">{finished?<p role="status">{t('Đã hoàn thành lượt luyện. Vị trí hoàn thành đã được ghi nhận.','Practice complete. Completion position recorded.')}</p>:<Button variant="primary" onClick={finish}>{t('Hoàn thành lượt luyện','Finish practice')}</Button>}<Button onClick={()=>choose(0,false)}>{t('Về đầu bài','Back to first sentence')}</Button></div>}
   {help&&<ShortcutsDialog en={en} onClose={()=>setHelp(false)}/>} {word&&<WordLookupPopover word={word} en={en} onClose={()=>setWord(null)}/>}

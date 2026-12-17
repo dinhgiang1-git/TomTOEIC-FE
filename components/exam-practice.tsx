@@ -1,10 +1,9 @@
 'use client';
 
-import { ExamIcon } from './ui/page-icons';
+import { FocusRoom, type RoomGroup } from './focus-room';
 import { StableContent } from './ui/stable-content';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ChevronLeft, ChevronRight, Clock3, RefreshCw } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createAnswerSession } from '../lib/answer-session';
 import { flattenExamAttempt, loadExamAttempt, saveExamAnswers, submitExam, type ExamResult, type FlatExamAttempt } from '../lib/exam-api';
@@ -12,18 +11,12 @@ import { useAuthModal } from './auth-modal';
 import { usePreferences } from './preferences-provider';
 import { useProgress } from './progress-provider';
 import { ExamResultSummary } from './exam-result';
-import { ExamQuestionPanel } from './study/exam-question-panel';
-import { ExamQuestionPalette } from './study/exam-question-palette';
-import { adjacentExamGroup, orderedGroupQuestions, sharedListeningAudio } from '../lib/exam-navigation';
-import { SharedExamAudio } from './study/shared-exam-audio';
-import { ExamMaterial } from './study/exam-material';
+import { orderedGroupQuestions, sharedListeningAudio } from '../lib/exam-navigation';
 import { useServerDeadline } from './study/use-server-deadline';
 import { Button } from './ui/button';
 import { ExamRoomSkeleton } from './ui/loading-skeleton';
 import { Card } from './ui/card';
-import { Dialog } from './ui/dialog';
 import { PageContainer } from './ui/page-container';
-import { ProgressBar } from './ui/progress-bar';
 
 type ExamSession = ReturnType<typeof createAnswerSession<FlatExamAttempt, ExamResult>>;
 export function ExamPractice() {
@@ -47,48 +40,74 @@ function AttemptLoader({ id, en }: { id: string; en: boolean }) {
 }
 function ExamRoom({ session, en, reload }: { session: ExamSession; en: boolean; reload: () => void }) {
   const t = (vi: string, english: string) => en ? english : vi;
-  const state = useSyncExternalStore(session.subscribe, session.getState, session.getState); const { attempt, result } = state;
-  const [index, setIndex] = useState(0); const [confirm, setConfirm] = useState(false); const [autoAudio, setAutoAudio] = useState(false);
-  const remaining = useServerDeadline(attempt.expiresAt, attempt.serverNow); const autoTried = useRef(attempt.status !== 'IN_PROGRESS');
-  const question = attempt.questions[index]; const group = attempt.groups.find(item => item.id === question.groupId)!;
-  const answered = state.answers.filter(item => item.selectedKey !== null).length;
-  useEffect(() => { if (remaining === 0 && !result && !state.submitting && !autoTried.current) { autoTried.current = true; setConfirm(false); void session.submit(true).catch(() => {}); } }, [remaining, result, state.submitting, session]);
+  const state = useSyncExternalStore(session.subscribe, session.getState, session.getState);
+  const { attempt, result } = state;
+  const [position, move] = useState<{index: number; readingNumber?: string}>({index: 0});
+  const remaining = useServerDeadline(attempt.expiresAt, attempt.serverNow);
+  const autoTried = useRef(attempt.status !== 'IN_PROGRESS');
+  const expired = remaining === 0 || attempt.status === 'EXPIRED';
+  const conflict = state.error === 'conflict';
+  const blocked = expired || state.submitting || state.pendingSubmit || conflict;
+  useEffect(() => {
+    if (expired && !result && !state.submitting && !autoTried.current) {
+      autoTried.current = true;
+      void session.submit(true).catch(() => {});
+    }
+  }, [expired, result, state.submitting, session]);
   if (result) return <ExamResultSummary result={result} en={en} />;
-  const expired = remaining === 0 || attempt.status === 'EXPIRED'; const blocked = expired || state.submitting || state.pendingSubmit || state.error === 'conflict';
-  function select(questionId: string, key: string | null, flagged: boolean, elapsed: number) {
-    const previous = state.answers.find(item => item.questionId === questionId);
-    if (!blocked) session.select({ questionId, selectedKey: key, flagged, durationMs: Math.min(3600000, (previous?.durationMs ?? 0) + elapsed) });
+
+  const groups: RoomGroup[] = attempt.groups.filter(g => g.questions.length).map(g => ({
+    part: g.part, instructions: g.instructions, clip: g.audioUrl,
+    passage: g.passage ?? '', images: g.imageUrl ? [g.imageUrl] : [],
+    questions: orderedGroupQuestions(g).map(q => ({
+      number: String(q.questionNumber),
+      text: q.prompt === 'Question ' + q.questionNumber + '.' ? '' : q.prompt,
+      choices: q.options.map(option => option.text),
+      keys: q.options.map(option => option.key),
+    })),
+  })).sort((a,b) => Number(a.questions[0].number) - Number(b.questions[0].number));
+  const byNumber = new Map(attempt.questions.map(q => [String(q.questionNumber), q.id]));
+  const saved = new Map(state.answers.map(answer => [answer.questionId, answer]));
+  const answers: Record<string, string> = {};
+  const flags: string[] = [];
+  for (const [number, id] of byNumber) {
+    const answer = saved.get(id);
+    if (answer?.selectedKey) answers[number] = answer.selectedKey;
+    if (answer?.flagged) flags.push(number);
   }
-  function navigate(position: number) {
-    setIndex(position);
-    requestAnimationFrame(() => document.getElementById(`exam-question-${attempt.questions[position]?.id}`)?.scrollIntoView({ block: 'nearest' }));
+  function select(number: string, selectedKey: string | null, flagged: boolean, elapsed: number) {
+    const questionId = byNumber.get(number);
+    if (!questionId || blocked) return;
+    const durationMs = Math.min(3600000, (saved.get(questionId)?.durationMs ?? 0) + elapsed);
+    session.select({questionId, selectedKey, flagged, durationMs});
   }
-  const previousGroup = adjacentExamGroup(attempt.questions, index, -1);
-  const nextGroup = adjacentExamGroup(attempt.questions, index, 1);
-  const sharedAudio = sharedListeningAudio(attempt.groups);
-  const materialGroup = sharedAudio ? { ...group, audioUrl: null } : group;
-  const material = materialGroup.passage || materialGroup.audioUrl || materialGroup.imageUrl || materialGroup.instructions;
-  return <div className="grid gap-4">
-    <header className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="flex items-center gap-2.5 m-0 text-page font-bold"><ExamIcon /><span className="min-w-0 [overflow-wrap:anywhere]">{attempt.testTitle}</span></h1><p className="mb-0 mt-2 text-ui text-ink-muted">{t('Đã chọn', 'Answered')} {answered}/{attempt.questions.length} · {t('Đánh dấu', 'Flagged')} {state.answers.filter(item => item.flagged).length}</p></div><div className="inline-flex items-center gap-2 rounded-control border border-line bg-surface px-4 py-3 text-learning font-semibold tabular-nums" role="timer" aria-label={t('Thời gian còn lại', 'Time remaining')}><Clock3 size={18} aria-hidden="true" />{Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}</div></header>
-    <ProgressBar value={answered} max={attempt.questions.length} aria-label={t('Câu đã chọn đáp án', 'Questions answered')} />
-    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_18rem]">
-    <aside className="min-w-0 xl:sticky xl:top-4 xl:col-start-2 xl:row-start-1"><ExamQuestionPalette questions={attempt.questions} answers={state.answers} index={index} en={en} onNavigate={navigate} /></aside>
-    <div className="grid min-w-0 gap-4 xl:col-start-1 xl:row-start-1">
-    {sharedAudio && <SharedExamAudio url={sharedAudio} en={en} disabled={blocked} />}
-    {!sharedAudio && attempt.groups.some(item => item.audioUrl) && <label className="flex min-h-11 items-center gap-3 text-ui"><input type="checkbox" checked={autoAudio} disabled={blocked} onChange={event => setAutoAudio(event.target.checked)} className="h-5 w-5" />{t('Mô phỏng nghe: tự phát audio khi chuyển nhóm', 'Listening simulation: play audio when changing groups')}</label>}
-    <StableContent reserve="pending">
-      <Card padding="lg" className="grid min-h-[32rem] content-start gap-5">
-        <h2 className="m-0 text-learning font-semibold">Part {group.part} · {t('Câu', 'Questions')} {orderedGroupQuestions(group).map(item => item.questionNumber).join(' · ')}</h2>
-        <div className={material ? 'grid min-w-0 items-start gap-5 lg:grid-cols-2' : 'min-w-0'}>
-          {material && <div className="min-w-0 lg:sticky lg:top-4"><ExamMaterial key={group.id} group={materialGroup} en={en} autoPlay={autoAudio} disabled={blocked} highlight={group.part >= 6} /></div>}
-          <div className="grid min-w-0 gap-6">{orderedGroupQuestions(group).map(item => <ExamQuestionPanel key={item.id} question={item} part={group.part} answer={state.answers.find(saved => saved.questionId === item.id)} blocked={blocked} en={en} active={item.id === question.id} onFocus={() => setIndex(attempt.questions.findIndex(row => row.id === item.id))} onAnswer={(key, flagged, elapsed) => select(item.id, key, flagged, elapsed)} />)}</div>
-        </div>
-      </Card>
-    </StableContent>
-    <div className="flex items-center justify-between gap-3"><Button size="sm" disabled={previousGroup === index} onClick={() => navigate(previousGroup)}><ChevronLeft size={16} aria-hidden="true" />{t('Nhóm trước', 'Previous group')}</Button><Button size="sm" disabled={nextGroup === index} onClick={() => navigate(nextGroup)}>{t('Nhóm tiếp', 'Next group')}<ChevronRight size={16} aria-hidden="true" /></Button></div>
-    </div></div>
-    <div className="grid h-44 content-start gap-3 overflow-y-auto rounded-control border border-line bg-surface p-4 text-ui" role="status" aria-live="polite"><div className="flex flex-wrap items-center justify-between gap-3"><span className="text-ink-muted">{state.submitting ? t('Đang nộp bài…', 'Submitting…') : expired ? t('Đã hết giờ; chỉ đáp án đã lưu trước hạn được chấm.', 'Time expired; only previously saved answers will be graded.') : state.error ? t('Chưa xác nhận được thay đổi.', 'Changes were not confirmed.') : state.saving || state.dirtyCount ? t('Đang lưu đáp án…', 'Saving answers…') : t('Các lựa chọn đã được lưu.', 'Choices saved.')}</span><Button variant="primary" disabled={state.submitting || state.error === 'conflict'} onClick={() => state.pendingSubmit || expired ? void session.submit(expired).catch(() => {}) : setConfirm(true)}>{state.pendingSubmit ? t('Gửi lại bài nộp', 'Retry submission') : expired ? t('Chấm bài đã lưu', 'Grade saved answers') : t('Nộp bài', 'Submit')}</Button></div>{state.error === 'conflict' ? <div className="flex flex-wrap gap-3"><span>{t('Lượt làm bài đã đổi hoặc thời hạn lưu đã kết thúc. Tải lại sẽ bỏ các thay đổi chưa được lưu.', 'This attempt changed or its save window ended. Reloading discards unsaved edits.')}</span><Button size="sm" onClick={reload}><RefreshCw size={16} aria-hidden="true" />{t('Tải lại lượt làm bài', 'Reload attempt')}</Button></div> : state.error === 'network' && !state.pendingSubmit && <Button size="sm" className="justify-self-start" disabled={state.saving || state.submitting} onClick={() => void session.save().catch(() => {})}>{t('Thử lưu lại', 'Retry saving')}</Button>}</div>
-    <p className="m-0 text-caption text-ink-muted">{t('Đây là phòng luyện thi với đồng hồ chung, không có giám sát hoặc khóa riêng từng kỹ năng như kỳ thi chính thức.', 'This practice room uses an overall clock, without official proctoring or separate section locks.')}</p>
-    <Dialog open={confirm} onClose={() => setConfirm(false)} closeLabel={t('Đóng', 'Close')} ariaLabelledBy="exam-submit-title"><div className="grid gap-4 p-6"><h2 id="exam-submit-title" className="m-0 pr-8 text-section font-bold">{t('Nộp bài luyện?', 'Submit practice test?')}</h2><p className="m-0 text-ui">{t(`Đã chọn ${answered}/${attempt.questions.length} câu; câu bỏ trống tính sai.`, `${answered}/${attempt.questions.length} questions answered; unanswered items count as incorrect.`)}</p><div className="flex flex-wrap gap-2"><Button variant="primary" onClick={() => { setConfirm(false); void session.submit(expired).catch(() => {}); }}>{t('Nộp và xem kết quả', 'Submit and view result')}</Button><Button onClick={() => setConfirm(false)}>{t('Làm tiếp', 'Keep working')}</Button></div></div></Dialog>
-  </div>;
+  async function exit() {
+    if (state.submitting) return;
+    if (state.dirtyCount && !blocked) {
+      try { await session.save(); } catch { return; }
+    }
+    window.location.assign('/thi-thu/');
+  }
+  const warning = conflict ? <div role="alert" className="p-2">
+    {t('Lượt thi đã thay đổi. Tải lại sẽ bỏ đáp án chưa lưu.', 'Attempt changed. Reloading discards unsaved edits.')}
+    <button onClick={reload}>{t('Tải lại lượt làm bài', 'Reload attempt')}</button>
+  </div> : state.error && !state.submitting ? <div role="alert" className="p-2">
+    {expired ? t('Hết giờ. Chỉ các đáp án đã lưu được chấm.', 'Time expired. Only saved answers count.')
+      : t('Chưa xác nhận được thay đổi.', 'Changes were not confirmed.')}
+    {!blocked && <button disabled={state.saving} onClick={() => void session.save().catch(() => {})}>
+      {t('Thử lưu lại', 'Retry saving')}
+    </button>}
+  </div> : null;
+  const retrySubmit = state.pendingSubmit ? t('Gửi lại bài nộp','Retry submission')
+    : expired ? t('Chấm bài đã lưu','Grade saved answers') : undefined;
+  const status = state.error ? undefined : state.submitting ? t('Đang nộp…','Submitting…')
+    : state.saving || state.dirtyCount ? t('Đang lưu…','Saving…') : t('Đã lưu','Saved');
+
+  return <FocusRoom en={en} title={attempt.testTitle} groups={groups} seconds={remaining}
+    audio={sharedListeningAudio(attempt.groups) ?? ''}
+    a={{...position, answers, flags, done:false, end:Date.parse(attempt.expiresAt), parts:[...new Set(groups.map(g => g.part))]}}
+    navigate={(index, readingNumber) => move({index, readingNumber})}
+    onAnswer={select} onSubmit={() => void session.submit(expired).catch(() => {})}
+    exit={exit} warning={warning} status={status} blocked={blocked}
+    submitting={state.submitting || conflict} retrySubmit={retrySubmit}/>;
 }

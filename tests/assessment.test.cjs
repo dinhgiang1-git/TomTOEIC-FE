@@ -14,6 +14,23 @@ function load(file, privateFetch = () => { throw new Error('unexpected private r
   }, { filename });
   return exports;
 }
+test('session percentages distinguish partial vocabulary and listening positions from completion', () => {
+  const { sessionPercent, listeningPosition } = load('roadmap-curriculum.ts');
+  assert.equal(sessionPercent(1, 42), 2);
+  assert.equal(sessionPercent(999, 1000), 99);
+  assert.equal(sessionPercent(42, 42), 100);
+  assert.equal(sessionPercent(43, 42), undefined);
+  const lesson = { id: 'a', contentVersion: 'v2', segmentCount: 3 };
+  const detail = { ...lesson, segments: ['first', 'second', 'last'].map(id => ({ id })) };
+  const saved = { lessonId: 'a', contentVersion: 'v2', segmentId: 'last', completed: false };
+  assert.equal(listeningPosition(lesson, null).percent, 0);
+  assert.equal(listeningPosition(lesson, saved, detail).percent, 67);
+  assert.equal(listeningPosition(lesson, saved, detail).sentence, 3);
+  assert.equal(listeningPosition(lesson, { ...saved, completed: true }).percent, 100);
+  assert.equal(listeningPosition(lesson, { ...saved, contentVersion: 'v1', completed: true }), undefined);
+  assert.equal(listeningPosition(lesson, { ...saved, segmentId: 'removed' }, detail), undefined);
+});
+
 function attempt(revision = 0) { return { id: 'ATTEMPT', status: 'IN_PROGRESS', revision, targetScore: 750, targetDays: 90, dailyMinutes: 30, startedAt: '2026-12-09T00:00:00Z', expiresAt: '2026-12-09T00:10:00Z', serverNow: '2026-12-09T00:00:00Z', questions: ['Q1', 'Q2'].map(id => ({ id, part: 5, skillTag: 'test_skill', difficulty: 0, prompt: 'Synthetic test only', options: [{ key: 'A', text: 'A' }, { key: 'B', text: 'B' }] })), answers: [] }; }
 const result = { attemptId: 'ATTEMPT', status: 'COMPLETED', revision: 2, officialScore: false };
 const tick = () => new Promise(setImmediate);

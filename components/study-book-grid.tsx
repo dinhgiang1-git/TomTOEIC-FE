@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { BookProgressDisplay } from '../lib/book-progress';
 import { cx, levelBookVars, type LevelCode } from '../lib/ui-variants';
 import { ReturnHighlight } from './return-highlight';
-import { BookProgressRing } from './ui/book-progress-ring';
+import { BookProgressBar } from './ui/book-progress-bar';
 
 export type { BookProgressDisplay } from '../lib/book-progress';
 
@@ -59,7 +59,7 @@ export function StudyBookGrid({ books, variant = 'toeic' }: { books: Book[]; var
                   <strong className="book-card-title">{title}</strong>
                   <small className="text-ink-muted">{summary}</small>
                 </span>
-                <BookProgressRing progress={progress} showPercent={variant !== 'grammar'} />
+                <BookProgressBar progress={progress} />
               </span>
             </Link>
           </li>

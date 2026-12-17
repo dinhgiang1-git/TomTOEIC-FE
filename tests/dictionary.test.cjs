@@ -53,15 +53,20 @@ test('selection pill opens inline EN->VI and VI->EN dropdowns, detects Vietnames
    };
    if(name.endsWith('preferences-provider'))return{usePreferences:()=>({preferences:{language:'vi',selectionLookup:mode}})};
    if(name.endsWith('progress-provider'))return{useProgress:()=>({user:null})};
-   if(name.endsWith('speak-button'))return{SpeakButton:stub('SpeakButton'),stopPronunciation(){}};
+   if(name.endsWith('speak-button'))return{SpeakButton:stub('SpeakButton'),stopPronunciation(){custom.onStop?.()}};
    if(name.endsWith('dictionary-entry-card'))return{DictionaryEntryCard:stub('DictionaryEntryCard')};
    if(name.endsWith('dictionary-keyword'))return{DictionaryKeyword:stub('DictionaryKeyword')};
    return{Button:stub('Button')};
-  },{Element,document:{querySelector:()=>null,getElementById:()=>({}),addEventListener:(k,fn)=>events.set(k,fn),removeEventListener:k=>events.delete(k)},window:{getSelection:()=>({}),innerWidth:360,innerHeight:700,matchMedia:()=>({matches:false}),addEventListener(){},removeEventListener(){}},setTimeout:fn=>{timers.push(fn);return timers.length;},clearTimeout(){},localStorage:{getItem:()=>null,setItem(){}}});
+  },{Element,document:{querySelector:()=>custom.dialog??null,getElementById:()=>({}),addEventListener:(k,fn)=>events.set(k,fn),removeEventListener:k=>events.delete(k)},window:{getSelection:()=>({}),innerWidth:360,innerHeight:700,matchMedia:()=>({matches:false}),addEventListener(){},removeEventListener(){}},setTimeout:fn=>{timers.push(fn);return timers.length;},clearTimeout(){},localStorage:{getItem:()=>null,setItem(){}}});
   const render=()=>tree=h.render(()=>api.SelectionLookupPopover(props));
   render();events.get('selectionchange')();timers.at(-1)();render();
   return{props,calls,apiCalls,events,render,tree:()=>tree,dispose:h.dispose};
  }
+ let stops=0;
+ const blocked=mount('pill','postpone',{dialog:{},onStop:()=>stops++});
+ assert.equal(stops,0,'Selection cleanup must not silence an unrelated example speaker');
+ assert.equal(blocked.calls.length,0);
+ blocked.dispose();
  const pill=mount('pill','postpone');
  assert.equal(pill.calls.length,0);
  assert.equal(pill.apiCalls.length,0);

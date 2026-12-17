@@ -1,3 +1,13 @@
+import type { ListeningSegment } from './listening-api';
+
+export function sentenceAudioUrl(segment: ListeningSegment | undefined, voice: string) {
+  const tracks = segment?.audio ?? [];
+  const track = tracks.find(item => item.gender?.toLowerCase() === voice)
+    ?? tracks.find(item => item.gender === 'UNKNOWN')
+    ?? tracks[0];
+  return track?.url;
+}
+
 export type StudioMode = 'shadow' | 'dictation';
 export type StudioWord = { text: string; lemma?: string; ipa?: string; startMs?: number; endMs?: number };
 export type StudioCue = { id: string; position: number; startMs?: number; endMs?: number; textEn: string; textVi?: string; words: StudioWord[] };

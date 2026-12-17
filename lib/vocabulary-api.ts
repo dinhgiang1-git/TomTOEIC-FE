@@ -25,7 +25,7 @@ export async function vocabularyRequest<T>(path: string, options: { private?: bo
     body: options.body ? JSON.stringify(options.body) : undefined,
   };
   const url = `/api/vocabulary${path}`;
-  const response = options.private ? await auth.fetch(url, init) : await fetch(`${apiUrl}${url}`, init);
+  const response = options.private ? await auth.fetch(url, init) : await auth.learning(url, init);
   if (!response.ok) {
     const problem = await response.json().catch(() => null);
     throw new ApiError(response.status, problem?.detail || `Không tải được dữ liệu (${response.status}).`);

@@ -56,8 +56,8 @@
 .audio button {padding:0;width:38px;min-height:38px;flex:none;border-radius:50%;border:none}
 .audio input {min-width:0;width:0;flex:1;cursor:pointer;accent-color:var(--app-action);height:28px}
 .audio input+span {color:var(--app-ink-muted)}
-.audio input:last-child {flex:0 1 84px}
-.content,.list {overflow:auto;overscroll-behavior:contain;flex:1;min-height:0;scrollbar-width:thin}
+.audio > input:last-of-type {flex:0 1 84px}
+.content,.list {overflow:auto;overscroll-behavior:contain;flex:1;min-height:0}
 .content {container-type:size;padding:20px var(--pad)}
 .stack {display:flex;flex-direction:column;gap:18px;max-width:810px;margin:auto;min-height:100%;justify-content:center}
 .stack:has(img) {max-width:800px}
@@ -68,7 +68,7 @@
 .content[data-review=true] .stack img {max-height:clamp(150px,calc(100cqh - 152px),510px)}
 .material svg,.zoom svg {position:absolute;right:10px;bottom:10px;color:white;background:#101420b8;padding:7px;border-radius:8px;width:32px;height:32px}
 .split {display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:24px}
-.split .material {position:sticky;top:0;max-height:100cqh;overflow:auto;padding-right:16px;scrollbar-width:thin}
+.split .material {position:sticky;top:0;max-height:100cqh;overflow:auto;padding-right:16px}
 .questions section+section {border-top:1px solid var(--line);margin-top:24px;padding-top:16px}
 .questions .row strong {font-size:20px}
 .questions p {margin:6px 0 12px;font-weight:500}
@@ -136,7 +136,7 @@
   .bar>div {padding:0 12px}
   .bar strong span:first-of-type {display:none}
   .bar strong span:last-child {display:inline}
-  .bar button span,.bar button:last-child svg,.audio input:last-child,.heading button span {display:none}
+  .bar button span,.bar button:last-child svg,.audio > input:last-of-type,.heading button span {display:none}
   .bar button {padding:0 10px;font-size:14px;gap:5px}
   .heading {gap:8px;font-size:13px;min-height:54px;padding-block:6px}
   .heading b {padding:6px 8px}
@@ -226,33 +226,6 @@
 
 
 
-.sources {
-  display:flex;
-  flex-wrap:wrap;
-  gap:6px;
-  padding:4px 0 12px;
-  margin-bottom:12px;
-  border-bottom:1px solid var(--line);
-  background:var(--app-surface);
-  font:600 15px/1.2 var(--app-font-ui);
-}
-.material .sources {position:sticky;top:0;z-index:1}
-.sources button {
-  display:inline-flex;
-  flex:1;
-  margin:0;
-  min-height:38px;
-  border:1px solid var(--line);
-  padding:4px;
-  gap:2px;
-  cursor:pointer;
-}
-.sources button[aria-pressed=true] {background:var(--tint);border-color:var(--blue);color:var(--blue)}
-.questions .sources svg {width:13px;height:13px;fill:none!important}
-@media(max-width:1100px) {
-  .split:has(.sources) .material {padding-right:0}
-  .sources button {min-height:42px}
-}
 @media(max-width:900px){
   .actions button {min-width:42px;min-height:42px;padding:0 6px;gap:4px}
   .actions button span {display:none}
@@ -267,4 +240,50 @@
 @media(max-width:365px){
   .heading b svg {display:none}
   .actions button {min-width:40px;padding:0 4px}
+}
+.room .sync {margin-left:auto;white-space:nowrap}
+.sync + .timer {margin-left:0}
+.questions .row .clear {font-size:14px;min-height:28px}
+.questions .row .clear + button {margin-left:0}
+.audio .auto {display:flex;align-items:center;gap:5px;white-space:nowrap}
+.audio .auto input {width:16px;height:16px;flex:none}
+.passage {position:relative}
+.tools {position:absolute;z-index:2;display:flex;gap:4px;padding:4px;background:var(--app-surface);border:1px solid var(--line);border-radius:13px;box-shadow:0 4px 14px #0003;white-space:nowrap}
+.inlineTools {display:flex;gap:8px;margin-bottom:10px}
+.material :is(.inlineTools,.tools) button {display:inline-flex;min-height:32px;padding:3px 8px;margin:0;cursor:pointer;border:1px solid var(--line);font:500 14px var(--app-font-ui)}
+@media(max-width:740px) {
+  .room .sync {display:none}
+  .sync + .timer {margin-left:auto}
+  .audio:has(.auto) {flex-wrap:wrap}
+  .audio:has(.auto) input[type=range]:first-of-type {min-width:60px}
+  .audio:has(.auto) input[type=range]:last-of-type {display:none}
+}
+
+
+/* Part 7 keeps the reading position independent of the active question. */
+.layout[data-reading=true] .heading {border-bottom:1px solid var(--line)}
+.layout[data-reading=true] .content {overflow:hidden}
+.layout[data-reading=true] .split {
+  display:grid;height:100%;grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:minmax(0,1fr);gap:var(--pad);align-items:stretch;
+}
+.layout[data-reading=true] :is(.material,.questions) {
+  position:static;overflow:auto;overscroll-behavior:contain;
+  min-height:0;max-height:none;margin:0;padding:0 10px 12px 0;
+}
+.layout[data-reading=true] .material {border-right:1px solid var(--line);padding-right:var(--pad)}
+.document {line-height:1.8}
+.document + .document {border-top:2px dashed var(--line);margin-top:24px;padding-top:24px}
+.questions section[data-active=true] strong {color:var(--blue)}
+@media(max-width:1100px) and (min-height:481px), (max-width:540px) {
+  .layout[data-reading=true] .split {
+    grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,44fr) minmax(0,56fr);gap:10px;
+  }
+  .layout[data-reading=true] .material {border-right:0;border-bottom:1px solid var(--line);padding-right:4px}
+  .layout[data-reading=true] .questions {padding-right:4px}
+  .document {font-size:16px;line-height:1.65}
+}
+@media(max-height:480px) {
+  .layout[data-reading=true] .content {flex:1;container-type:size}
+  .layout[data-reading=true] .heading {flex:none}
 }

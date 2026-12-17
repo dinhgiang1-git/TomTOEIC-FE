@@ -167,15 +167,6 @@
   flex-wrap: wrap;
   color: var(--app-ink);
 }
-.studio-audio select {
-  margin-left: auto;
-  background: var(--app-surface);
-  border: 2px solid var(--app-edge);
-  border-radius: 8px;
-  min-height: var(--ctrl-h-sm);
-  padding: 4px 10px;
-  font-size: 0.82rem;
-}
 
 /* ── Clean Unboxed Playback Bar ──────────────────────────────────────────── */
 .studio-player-bar {

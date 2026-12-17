@@ -1,5 +1,6 @@
 'use client';
 
+import { SentencePractice } from './sentence-practice';
 import { useStudyCombo } from './study/use-study-combo';
 import { ChoiceUnavailable } from './study/choice-unavailable';
 import { ComboPill } from './study/combo-pill';
@@ -414,6 +415,7 @@ export function TopicStudyPlayer({ topic, distractorPool = [], distractorPoolLoa
         <div className="flex flex-wrap justify-center gap-3">
         {mode === 'flash' ? (
           <>
+            {revealed && learning.remote && word.id && <SentencePractice key={word.id} id={word.id} term={word.term} en={en} />}
             <Button variant="secondary" size="sm" disabled={!ready || !revealed} onClick={() => remember(false)}>
               <X size={18} aria-hidden="true" />
               {label('Cần ôn thêm', 'Practise again')}

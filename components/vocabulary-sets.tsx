@@ -151,7 +151,7 @@ export function VocabularySetsView() {
   }
 
   return (
-    <PageContainer as="section" data-page="catalog" className="@container py-[clamp(0.8rem,3vw,2.25rem)]">
+    <PageContainer as="section" data-page="catalog" className="@container grow py-[clamp(0.8rem,3vw,2.25rem)]">
       {activeSet ? (
         <div className="grid gap-4">
           <div>

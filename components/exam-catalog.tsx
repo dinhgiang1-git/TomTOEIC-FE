@@ -290,6 +290,7 @@ function PrivateCatalog({ en, requested }: { en: boolean; requested: string | nu
             {collection.items.map((exam, index) => {
               const catalogState = examCatalogState(exam);
               const inProgress = exam.latestAttempt ? catalogState === 'in-progress' : inProgressBySlug.has(exam.slug);
+              const locked = exam.locked && !(inProgress && exam.testType === 'FULL_TEST');
               const status = inProgress ? t('Đang làm', 'In progress')
                 : exam.locked ? t('Gói Premium', 'Premium')
                 : catalogState === 'expired' ? t('Lượt gần nhất đã hết giờ', 'Latest attempt expired')
@@ -303,10 +304,10 @@ function PrivateCatalog({ en, requested }: { en: boolean; requested: string | nu
                   attempts={exam.attemptCount != null ? exam.attemptCount.toLocaleString(en ? 'en-US' : 'vi-VN') + t(' lượt của bạn', ' of your attempts') : t('Lưu lượt làm trên tài khoản', 'Attempts saved to your account')}
                   status={status} active={inProgress} completed={exam.bestEstimatedTotal != null}
                   details={exam.latestAttempt?.contentChanged && inProgress ? t('Phiên bản cũ', 'Earlier version') : exam.bestEstimatedTotal != null ? t('Cao nhất: ', 'Best: ') + examEstimatedScore(exam.bestEstimatedTotal) + '/990' : undefined}
-                  locked={exam.locked} returnId={'exam:' + exam.id}
-                  href={exam.locked ? '/nang-cap/' : exam.testType === 'FULL_TEST' ? '/thi-thu/?test=' + encodeURIComponent(exam.slug) : undefined}
+                  locked={locked} returnId={'exam:' + exam.id}
+                  href={locked ? '/nang-cap/?from=exam' : exam.testType === 'FULL_TEST' ? '/thi-thu/?test=' + encodeURIComponent(exam.slug) : undefined}
                   onOpen={() => void open(exam)} disabled={Boolean(opening) || loading}
-                  action={exam.locked ? t('Mở khóa', 'Unlock') : opening === exam.slug ? t('Đang mở…', 'Opening…') : exam.testType === 'FULL_TEST' ? t('Chọn chế độ', 'Choose mode') : inProgress ? t('Tiếp tục', 'Continue') : t('Bắt đầu', 'Start')}
+                  action={inProgress ? t('Tiếp tục', 'Continue') : locked ? t('Mở khóa', 'Unlock') : opening === exam.slug ? t('Đang mở…', 'Opening…') : exam.testType === 'FULL_TEST' ? t('Chọn chế độ', 'Choose mode') : t('Bắt đầu', 'Start')}
                 />
               </li>;
             })}

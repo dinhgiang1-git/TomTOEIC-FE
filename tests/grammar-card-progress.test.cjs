@@ -23,8 +23,10 @@ function grammarCards(saved={},options={}) {
  const lessons=[{id:'one',slug:'lesson-one',position:1,titleVi:'Bài một',titleEn:'Lesson one',patternCount:4},{id:'two',slug:'lesson-two',position:2,titleVi:'Bài hai',patternCount:2},{id:'empty',slug:'empty',position:3,titleVi:'Bài trống',patternCount:0}];
  const api=load('../components/grammar-book.tsx',name=>{
   if(name==='react')return h.react;if(name==='react/jsx-runtime'||name==='lucide-react')return require(name);
+  if(name.endsWith('premium-prompt'))return {usePremiumPrompt:()=>options.prompt??(()=>{})};
   if(name==='next/link')return {default:function Link(){return null;}};
   if(name==='next/navigation')return {useSearchParams:()=>search};
+  if(name.endsWith('use-content-access'))return {useContentAccess:()=>({locked:id=>options.locked?.includes(id)??false})};
   if(name.endsWith('progress-provider'))return {useProgress:()=>({ready:true,user:options.user})};
   if(name.endsWith('preferences-provider'))return {usePreferences:()=>({preferences:{language:'vi'}})};
   if(name.endsWith('last-viewed-card'))return {readLastTopic:()=>null,rememberLastTopic(){}};
@@ -77,4 +79,16 @@ test('account switch removes the previous crown and never borrows browser marks 
  assert.match(text(v.tree()),/♛ Đã vượt · 95%/);assert.match(text(v.tree()),/Còn 2 mẫu/);
  opts.user={id:'B'};v.render();assert.doesNotMatch(text(v.tree()),/♛/);
  opts.user=null;v.render();assert.match(text(v.tree()),/♛ Đã vượt · 80%/);
+});
+
+test('locked grammar card asks before navigation and free card remains a regular lesson link',()=>{
+ const calls=[];
+ const v=grammarCards({}, {locked:['two'],prompt:(source,title,event)=>calls.push([source,title,event])});
+ const links=byName(v.tree(),'Link');
+ const locked=links.find(l=>l.props.href==='/nang-cap/?from=grammar');
+ assert.equal(locked.props['aria-haspopup'],'dialog');
+ const click={preventDefault(){}};
+ locked.props.onClick(click);
+ assert.deepEqual(calls,[['grammar','Bài hai',click]]);
+ assert.ok(links.some(l=>l.props.href.includes('lesson-one')&&!l.props['aria-haspopup']));
 });

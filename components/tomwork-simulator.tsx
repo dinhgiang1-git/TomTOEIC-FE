@@ -1,5 +1,9 @@
 'use client';
+import { usePremiumPrompt } from './premium-prompt';
+import { PremiumMark } from './premium-mark';
 
+import {TurnHint} from './turn-hint';
+import {useContentAccess} from './use-content-access';
 import { WorkIcon } from './ui/page-icons';
 import {
   Award,
@@ -79,8 +83,10 @@ function scoreToneClass(score: number): string {
 
 export function TomWorkSimulator() {
   const { user } = useProgress();
+  const access = useContentAccess(user?.id);
   const { preferences } = usePreferences();
   const showLogin = useAuthModal();
+  const promptPremium = usePremiumPrompt();
   const en = preferences.language === 'en';
   const t = (vi: string, english: string) => (en ? english : vi);
 
@@ -93,6 +99,7 @@ export function TomWorkSimulator() {
   const [scenariosError, setScenariosError] = useState('');
   const [version, setVersion] = useState(0);
 
+  const pendingReply = useRef<{input:string; id:string} | null>(null);
   const [selectedSlug, setSelectedSlug] = useState('');
   const [session, setSession] = useState<SessionDetail | null>(null);
   const [starting, setStarting] = useState(false);
@@ -143,7 +150,7 @@ export function TomWorkSimulator() {
 
   const selectedScenario =
     (session && session.scenario.slug === selectedSlug ? session.scenario : null) ??
-    scenarios.find(s => s.slug === selectedSlug) ??
+    scenarios.find(s => s.slug === selectedSlug && !access.locked(s.id)) ?? scenarios.find(s=>!access.locked(s.id)) ??
     null;
 
   const activeSession = session && selectedScenario && session.scenario.slug === selectedScenario.slug ? session : null;
@@ -158,6 +165,8 @@ export function TomWorkSimulator() {
   }, [activeSession?.id, activeSession?.turns.length, sending]);
 
   async function handleStartRoleplay(slug: string) {
+    const scenario = scenarios.find(s => s.slug === slug);
+    if (scenario && access.locked(scenario.id)) return promptPremium('workplace', scenario.title, undefined, { contentId: scenario.id });
     if (!user) {
       showLogin();
       return;
@@ -191,7 +200,10 @@ export function TomWorkSimulator() {
     setSending(true);
     setActionError('');
     try {
-      const updated = await respondWorkplaceSession(activeSession.id, { message, finish });
+      const input = JSON.stringify([activeSession.id,message,finish]);
+      if (pendingReply.current?.input !== input) pendingReply.current = {input,id:crypto.randomUUID()};
+      const updated = await respondWorkplaceSession(activeSession.id, { message, finish, requestId:pendingReply.current.id });
+      pendingReply.current = null;
       setSession(updated.session);
       setReplyText('');
       setVersion(v => v + 1);
@@ -332,6 +344,7 @@ export function TomWorkSimulator() {
                       key={item.id}
                       type="button"
                       onClick={() => {
+                        if (access.locked(item.id)) return promptPremium('workplace', item.title, undefined, { contentId: item.id, onUnlocked: () => setSelectedSlug(item.slug) });
                         setSelectedSlug(item.slug);
                         if (session && session.scenario.slug !== item.slug) {
                           setSession(null);
@@ -361,7 +374,7 @@ export function TomWorkSimulator() {
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-xs font-bold text-ink">{item.rolePartner}</span>
+                          <span className="truncate text-xs font-bold text-ink">{item.rolePartner}</span>{access.locked(item.id) && <PremiumMark />}
                           <span className="shrink-0 rounded border border-edge/18 bg-surface px-1.5 py-0.5 font-mono text-[10px] font-bold text-ink-muted">
                             {item.difficulty}
                           </span>
@@ -719,6 +732,7 @@ export function TomWorkSimulator() {
                           {t('Câu trả lời tiếng Anh của bạn', 'Your English workplace response')}
                         </label>
                         <div className="overflow-hidden rounded-2xl border-2 border-edge/30 bg-surface-muted/40 transition-colors focus-within:border-action focus-within:bg-surface">
+                          {aiAvailable && <TurnHint en={en} revision={activeSession.turnCount}/>}
                           <textarea
                             ref={inputRef}
                             id="tomwork-reply-input"
@@ -737,7 +751,7 @@ export function TomWorkSimulator() {
                           <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-2.5 pt-1">
                             <span className="text-[11px] text-ink-muted">
                               <kbd className="rounded border border-line bg-surface px-1 py-0.5 font-mono text-[10px]">Enter</kbd>{' '}
-                              {t('gửi', 'send')} ·{' '}
+                              {t('gửi · 1 lượt nếu dùng AI', 'send · 1 turn per AI reply')} ·{' '}
                               <kbd className="rounded border border-line bg-surface px-1 py-0.5 font-mono text-[10px]">Shift+Enter</kbd>{' '}
                               {t('xuống dòng', 'newline')}
                               {replyText.length > 0 && (

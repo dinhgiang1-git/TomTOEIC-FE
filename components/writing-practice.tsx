@@ -1,5 +1,6 @@
 'use client';
 
+import {TurnHint} from './turn-hint';
 import { WritingIcon } from './ui/page-icons';
 import { StableContent } from './ui/stable-content';
 import Link from 'next/link';
@@ -197,6 +198,7 @@ function WritingRoom({ session, en, reload }: { session: Session; en: boolean; r
   const editorRef = useRef<HTMLTextAreaElement | null>(null);
   const restartReq = useRef<AbortController | null>(null);
 
+  const [useAi, setUseAi] = useState(true);
   const [confirm, setConfirm] = useState(false);
   const [reloadConfirm, setReloadConfirm] = useState(false);
   const [showCopy, setShowCopy] = useState(false);
@@ -704,6 +706,11 @@ function WritingRoom({ session, en, reload }: { session: Session; en: boolean; r
           <h2 id="submit-writing-title" className="m-0 pr-8 text-section font-bold">
             {t('Nộp bài viết để chấm điểm?', 'Submit writing for grading?')}
           </h2>
+          {confirm && !expired && <TurnHint en={en}/>}
+          {!expired && <label className="flex items-center gap-2 text-caption">
+              <input type="checkbox" checked={useAi} onChange={e => setUseAi(e.target.checked)}/>
+              {t('Chấm AI khi có thể · 1 lượt. Bỏ chọn để chấm cơ bản miễn phí.', 'Use AI if available · 1 turn. Uncheck for free basic grading.')}
+            </label>}
           <p className="m-0 text-ui text-ink-muted">
             {t(
               'Sau khi nộp, bài viết sẽ chuyển sang chế độ chỉ đọc và được chấm điểm theo thang TOEIC Writing (0–200) cùng 4 tiêu chí chi tiết.',
@@ -718,7 +725,7 @@ function WritingRoom({ session, en, reload }: { session: Session; en: boolean; r
               variant="primary"
               onClick={() => {
                 setConfirm(false);
-                void session.submit(en ? 'en' : 'vi', expired).catch(() => {});
+                void session.submit(en ? 'en' : 'vi', expired, useAi && !expired).catch(() => {});
               }}
             >
               <Sparkles size={15} aria-hidden="true" />

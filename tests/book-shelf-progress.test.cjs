@@ -56,14 +56,24 @@ test('switching users cancels and hides the old result immediately, including la
 test('return and change events coalesce into one refresh; hidden tabs wait until visible and cleanup cancels queued work',async()=>{
  const v=shelf();await v.publicReady();v.privateCalls()[0].resolve(rows(0));await settle();v.render();v.h.event('changed');v.h.event('pageshow');v.h.event('focus');v.h.event('changed');await settle();v.render();assert.equal(v.privateCalls().length,2);v.privateCalls()[1].resolve(rows(128));await settle();v.render();assert.equal(core.bookProgressPresentation(v.allBooks()[0].progress).label,'8%');v.h.document.visibilityState='hidden';v.h.event('visibilitychange');v.h.event('changed');await settle();v.render();assert.equal(v.privateCalls().length,2);v.h.document.visibilityState='visible';v.h.event('visibilitychange');await settle();v.render();assert.equal(v.privateCalls().length,3);v.h.event('pageshow');v.h.dispose();await settle();assert.equal(v.privateCalls().length,3);assert.equal(v.requests.filter(r=>r.path==='/collections').length,1);
 });
-test('the ring is noninteractive and includes one accessible description, with loading distinct from a real zero',()=>{
- const {renderToStaticMarkup}=require('react-dom/server'),{BookProgressRing}=load('../components/ui/book-progress-ring.tsx',name=>name.endsWith('book-progress')?core:require(name));
- const render=p=>renderToStaticMarkup(React.createElement(BookProgressRing,{progress:p}));const html=render({...core.formatBookProgress(3,910),detailLabel:'3 of 910 known'});assert.match(html,/width="44" height="44"/);assert.match(html,/>3</);assert.doesNotMatch(html,/stroke-dasharray="3 3"/);assert.match(html,/aria-hidden="true"/);assert.match(html,/<circle class="book-progress-shadow" cx="22" cy="23.5" r="18"/);assert.doesNotMatch(html,/<button|role="status"|tabindex=/);assert.equal((html.match(/class="sr-only"/g)||[]).length,1);
- const pending=render({percent:0,loading:true});assert.match(pending,/data-state="loading"/);assert.doesNotMatch(pending.replace(/style="[^"]*"/g,''),/0%|class="sr-only"/);assert.match(render(undefined),/data-state="hidden"/);assert.match(render(core.formatBookProgress(910,910)),/book-progress-check/);
+test('the shared bar has one accessible description and distinguishes pending and missing data from zero',()=>{
+ const {renderToStaticMarkup}=require('react-dom/server');
+ const {BookProgressBar}=load('../components/ui/book-progress-bar.tsx',name=>name.endsWith('book-progress')?core:require(name));
+ const render=progress=>renderToStaticMarkup(React.createElement(BookProgressBar,{progress}));
+ const html=render({...core.formatBookProgress(3,910),detailLabel:'3 of 910 known'});
+ assert.match(html,/3 of 910 known/);
+ assert.equal((html.match(/class="sr-only"/g)||[]).length,1);
+ assert.doesNotMatch(html,/<button|role="status"|tabindex=|<svg/);
+ assert.match(html,/aria-hidden="true"/);
+ const pending=render({percent:0,loading:true});
+ assert.match(pending,/data-state="loading"/);
+ assert.doesNotMatch(pending,/0%|class="sr-only"/);
+ assert.match(render(undefined),/data-state="hidden"/);
+ assert.match(render(core.formatBookProgress(0,910)),/>0%</);
 });
 function loadBookGrid() {
- const {renderToStaticMarkup}=require('react-dom/server'),ring=load('../components/ui/book-progress-ring.tsx',name=>name.endsWith('book-progress')?core:require(name));
- const ui=load('../lib/ui-variants.ts');const api=load('../components/study-book-grid.tsx',name=>{if(name==='next/link')return{default:({children,...props})=>React.createElement('a',props,children)};if(name.endsWith('return-highlight'))return{ReturnHighlight:({as,scope,children,...props})=>React.createElement(as??'div',props,children)};if(name.endsWith('book-progress'))return core;if(name.endsWith('book-progress-ring'))return ring;if(name.endsWith('ui-variants'))return ui;return require(name);});
+ const {renderToStaticMarkup}=require('react-dom/server'),bar=load('../components/ui/book-progress-bar.tsx',name=>name.endsWith('book-progress')?core:require(name));
+ const ui=load('../lib/ui-variants.ts');const api=load('../components/study-book-grid.tsx',name=>{if(name==='next/link')return{default:({children,...props})=>React.createElement('a',props,children)};if(name.endsWith('return-highlight'))return{ReturnHighlight:({as,scope,children,...props})=>React.createElement(as??'div',props,children)};if(name.endsWith('book-progress'))return core;if(name.endsWith('book-progress-bar'))return bar;if(name.endsWith('ui-variants'))return ui;return require(name);});
  return props => renderToStaticMarkup(React.createElement(api.StudyBookGrid, props));
 }
 
@@ -101,7 +111,7 @@ test('each collection uses its own cover for each level, including when the API 
 });
 
 test('the actual shared grid retains one link per book and both responsive indicator shapes without nested controls',()=>{
- const html=loadBookGrid()({books:books.map(b=>({href:'/tu-vung/'+b.slug,level:{slug:'a1',label:'A1'},title:'IELTS B2 vocabulary',summary:'17 topics · 1562 words',progress:{...core.formatBookProgress(7,1562),detailLabel:'Progress less than one percent'}}))});assert.equal((html.match(/<a /g)||[]).length,10);assert.equal((html.match(/book-shelf-item/g)||[]).length,10);assert.doesNotMatch(html,/<button|role="status"/);assert.match(html,/book-progress-small/);assert.match(html,/book-progress-ring/);assert.match(html,/17 topics/);for(const cls of ['book-card-cover','book-cover-mascot','book-card-title'])assert.match(html,new RegExp(cls));assert.doesNotMatch(html,/group-focus-visible:|rounded-t-\[calc/);
+ const html=loadBookGrid()({books:books.map(b=>({href:'/tu-vung/'+b.slug,level:{slug:'a1',label:'A1'},title:'IELTS B2 vocabulary',summary:'17 topics · 1562 words',progress:{...core.formatBookProgress(7,1562),detailLabel:'Progress less than one percent'}}))});assert.equal((html.match(/<a /g)||[]).length,10);assert.equal((html.match(/book-shelf-item/g)||[]).length,10);assert.doesNotMatch(html,/<button|role="status"/);assert.match(html,/book-progress-line/);assert.doesNotMatch(html,/book-progress-ring/);assert.match(html,/17 topics/);for(const cls of ['book-card-cover','book-cover-mascot','book-card-title'])assert.match(html,new RegExp(cls));assert.doesNotMatch(html,/group-focus-visible:|rounded-t-\[calc/);
 });
 
 
@@ -145,7 +155,6 @@ test('only the book frame lifts on hover, with a static cover and visible keyboa
  const css=fs.readFileSync(path.join(__dirname,'../styles/effects.css'),'utf8'),postcss=require('postcss'),root=postcss.parse(css);
  root.walkRules(rule=>{if(!rule.selector.includes(':hover')||!/(notebook-card|book-shelf-item)/.test(rule.selector.replace(/:not\(\.notebook-card\)/g,'')))return;let parent=rule.parent,media=[];while(parent){if(parent.type==='atrule'&&parent.name==='media')media.push(parent.params);parent=parent.parent;}assert.ok(media.some(m=>m.includes('prefers-reduced-motion'))||media.some(m=>m.includes('hover:hover')&&m.includes('pointer:fine')),rule.selector);});
  assert.doesNotMatch(css,/\.notebook-card-mark::(?:before|after)/);assert.doesNotMatch(css,/\.sketch-surface:focus-within/);
- root.walkRules(rule=>{if(rule.selector.endsWith('.book-progress-ring'))assert.ok(!rule.nodes.some(n=>n.prop==='box-shadow'),rule.selector);});
  let focusOutline = false, liftsCard = false;
  root.walkRules(rule => {
    if (!/\.book-(?:shelf-item|card|cover|progress)\b/.test(rule.selector)) return;
@@ -155,7 +164,11 @@ test('only the book frame lifts on hover, with a static cover and visible keyboa
      assert.match(rule.parent.params, /prefers-reduced-motion:\s*no-preference/);
    }
    for (const node of rule.nodes) {
-     if (node.prop === 'animation') assert.equal(node.value, 'none', rule.selector);
+     if (node.prop === 'animation' && node.value !== 'none') {
+       assert.equal(rule.selector, '.book-progress-line > span::after');
+       assert.match(rule.parent.params, /prefers-reduced-motion:\s*no-preference/);
+       assert.match(node.value, /^book-progress-glint 70s /);
+     }
      if (node.prop === 'transition' && node.value !== 'none') assert.equal(rule.selector, '.book-card');
      if (rule.selector === '.book-shelf-item:hover > .book-card' && node.prop === 'transform') {
        assert.equal(node.value, 'translate(-2px, -4px)');
@@ -177,7 +190,7 @@ test('only the book frame lifts on hover, with a static cover and visible keyboa
  let dividerRule;
  root.walkRules(rule=>{
   if(rule.selector==='.book-card > .book-card-footer::before')dividerRule=rule;
-  if(rule.selector==='.book-progress-small'||rule.selector==='.book-progress-line'){
+  if(rule.selector==='.book-progress-line'){
    assert.ok(!rule.nodes.some(n=>n.prop==='display'&&n.value==='none'),rule.selector);
    assert.ok(!rule.nodes.some(n=>n.prop==='position'&&n.value==='absolute'),rule.selector);
   }
@@ -185,16 +198,16 @@ test('only the book frame lifts on hover, with a static cover and visible keyboa
  assert.ok(dividerRule&&dividerRule.nodes.some(n=>n.prop==='height'&&n.value==='2px')&&dividerRule.nodes.some(n=>n.prop==='z-index'&&n.value==='2'));
 });
 
-test('the bar follows the book counts and uses the real percentage separately from the ring arc',()=>{
+test('TOEIC, IELTS and grammar use identical progress tiers and labels',()=>{
  const render=loadBookGrid();
- for (const [known, percent] of [[0,0],[1,0.5],[10,5],[100,50],[199,99],[200,100]]) {
-  const html=render({books:[{
-   href:'/tu-vung/a1/',level:{slug:'a1',label:'A1'},title:'TOEIC A1',
-   summary:known+'/200 words',progress:core.formatBookProgress(known,200),
-  }]});
-  assert.doesNotMatch(html,/book-seam-progress/);
-  assert.equal((html.match(/class="book-progress-line"/g)??[]).length,1);
-  assert.ok(html.indexOf('book-progress-line')>html.indexOf('/200 words'));
-  assert.ok(html.includes('class="book-progress-line"><span style="width:'+percent+'%"'));
+ for(const variant of ['toeic','ielts','grammar']){
+  for(const [known,tier,label] of [[0,'idle','0%'],[1,'spark','&lt;1%'],[2,'started','1%'],[50,'quarter','25%'],[100,'half','50%'],[150,'final','75%'],[199,'final','99%'],[200,'complete','100%']]){
+   const html=render({variant,books:[{href:'/a1/',level:{slug:'a1',label:'A1'},title:'A1',summary:'Book summary',progress:core.formatBookProgress(known,200)}]});
+   assert.equal((html.match(/class="book-progress-line"/g)??[]).length,1);
+   assert.ok(html.indexOf('book-progress-line')>html.indexOf('Book summary'));
+   assert.ok(html.includes('data-tier="'+tier+'"'));
+   assert.ok(html.includes('>'+label+'</strong>'));
+   assert.doesNotMatch(html,/book-progress-ring/);
+  }
  }
 });

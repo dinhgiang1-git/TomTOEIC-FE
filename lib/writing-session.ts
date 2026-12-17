@@ -40,7 +40,7 @@ export function createWritingSession(initial: WritingAttempt, transport: Writing
     saving = Promise.resolve().then(run).catch(cause => { if (!disposed) fail(cause); throw cause; }).finally(() => { saving = null; publish(); });
     publish(); return saving;
   }
-  function submit(locale: 'vi' | 'en', timedOut = false): Promise<void> {
+  function submit(locale: 'vi' | 'en', timedOut = false, useAi = !timedOut): Promise<void> {
     if (submitting) return submitting;
     if (closed()) return Promise.resolve();
     if (disposed || conflicted()) return Promise.reject(new Error('Reload required'));
@@ -57,7 +57,7 @@ export function createWritingSession(initial: WritingAttempt, transport: Writing
         // A previous save may have succeeded on the server: resolve its receipt before using a newer revision.
         if (pendingSave && !expired) await save(true);
         if (disposed || conflicted()) throw new Error('Reload required');
-        pendingSubmit = { text, expectedRevision: attempt.revision, requestId: uuid(), locale };
+        pendingSubmit = { text, expectedRevision: attempt.revision, requestId: uuid(), locale, ...(!useAi ? {useAi:false} : {}) };
       }
       const next = await transport.submit(attempt.id, pendingSubmit, controller.signal);
       if (disposed) return;

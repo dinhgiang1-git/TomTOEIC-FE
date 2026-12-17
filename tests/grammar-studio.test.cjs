@@ -7,7 +7,7 @@ const by=(tree,name)=>nodes(tree).filter(n=>n.type?.name===name),text=n=>typeof 
 const settle=()=>new Promise(done=>setImmediate(done));
 function mount(file,props,custom={}){const states=[],pending=[],events=new Map(),reports=[],calls=[];let cursor=0,tree;const react={...React,useState(value){const i=cursor++;if(!(i in states))states[i]=typeof value==='function'?value():value;return[states[i],v=>states[i]=typeof v==='function'?v(states[i]):v];},useRef(value){const i=cursor++;return states[i]??(states[i]={current:value});},useMemo(fn,deps){const i=cursor++,old=states[i];if(!old||deps.some((v,j)=>v!==old.deps[j]))states[i]={deps,value:fn()};return states[i].value;},useEffect(fn,deps){const i=cursor++,old=states[i];if(!old||!deps||deps.some((v,j)=>v!==old.deps?.[j]))pending.push(()=>{old?.cleanup?.();states[i]={deps,cleanup:fn()};});},useId(){cursor++;return'id';}};
  const stubCache={},stub=name=>stubCache[name]??(stubCache[name]={[name]:{[name]:function(){return null;}}[name]}),combo={streak:0,bestStreak:0,record(correct){this.streak=correct?this.streak+1:0;this.bestStreak=Math.max(this.streak,this.bestStreak);return this;},reset(){this.streak=0;this.bestStreak=0;}};
- const api=load('components/'+file+'.tsx',name=>{if(name==='react')return react;if(name==='react/jsx-runtime')return require(name);if(name.endsWith('review-traps'))return {trapLabel:k=>k};if(name.endsWith('grammar-studio'))return core;if(name.endsWith('preferences-provider'))return{usePreferences:()=>({preferences:{language:'vi',voice:'male'}})};if(name.endsWith('progress-provider'))return{useProgress:()=>({user:null})};if(name.endsWith('grammar-studio-api'))return {reviewId:()=>require('crypto').randomUUID(),...custom.api};if(name.endsWith('grammar-mcq-api'))return{checkGrammarMcq:async(...args)=>{calls.push(args);return custom.check?custom.check(...args):{correct:true,correctIndex:1,explanations:['a','b','c','d']};}};if(name.endsWith('grammar-api'))return{gradeGrammarTranslation:async()=>({verdict:'unavailable',source:'unavailable'})};if(name.endsWith('grammar-progress'))return{recordLessonBoss:(...args)=>{reports.push(args);return true;}};if(name.endsWith('use-grammar-resource'))return{useGrammarResource:key=>{custom.key=JSON.parse(key);return custom.resource}};if(name.endsWith('use-study-combo'))return{useStudyCombo:()=>combo};if(name.endsWith('use-answer-feedback'))return{useAnswerFeedback:()=>({play(){},stop(){}})};if(name.endsWith('distractor-engine'))return{shuffledWithSeed:a=>a.slice().reverse()};if(name.endsWith('study-keyboard'))return{ignoreStudyShortcut:()=>false,isStudyTextInput:()=>false,isStudyControl:()=>false};if(name.endsWith('speak-button'))return{...stub('SpeakButton'),stopPronunciation(){}};if(name.endsWith('grammar-mixed-round'))return{...stub('GrammarQuestionInput'),emptyQuestionDraft:()=>({answer:'',bounds:[0,0],tileIds:[]})};const component=name.split('/').at(-1).split('-').map(s=>s[0].toUpperCase()+s.slice(1)).join('');return stub(component);},{window:{confirm:custom.confirm,addEventListener:(k,f)=>{events.set(k,f);if(k==="keydown")custom.keydown=f},removeEventListener:k=>events.delete(k)}});
+ const api=load('components/'+file+'.tsx',name=>{if(name==='react')return react;if(name==='react/jsx-runtime')return require(name);if(name.endsWith('review-traps'))return {trapLabel:k=>k};if(name.endsWith('grammar-round-plan'))return load('lib/grammar-round-plan.ts');if(name.endsWith('grammar-studio'))return core;if(name.endsWith('preferences-provider'))return{usePreferences:()=>({preferences:{language:'vi',voice:'male'}})};if(name.endsWith('progress-provider'))return{useProgress:()=>({user:null})};if(name.endsWith('grammar-studio-api'))return {reviewId:()=>require('crypto').randomUUID(),...custom.api};if(name.endsWith('grammar-mcq-api'))return{checkGrammarMcq:async(...args)=>{calls.push(args);return custom.check?custom.check(...args):{correct:true,correctIndex:1,explanations:['a','b','c','d']};}};if(name.endsWith('grammar-api'))return{gradeGrammarTranslation:async()=>({verdict:'unavailable',source:'unavailable'})};if(name.endsWith('grammar-progress'))return{recordLessonBoss:(...args)=>{reports.push(args);return true;}};if(name.endsWith('use-grammar-resource'))return{useGrammarResource:key=>{custom.key=JSON.parse(key);return custom.resource}};if(name.endsWith('use-study-combo'))return{useStudyCombo:()=>combo};if(name.endsWith('use-answer-feedback'))return{useAnswerFeedback:()=>({play(){},stop(){}})};if(name.endsWith('distractor-engine'))return{shuffledWithSeed:a=>a.slice().reverse()};if(name.endsWith('study-keyboard'))return{ignoreStudyShortcut:()=>false,isStudyTextInput:()=>false,isStudyControl:()=>false};if(name.endsWith('speak-button'))return{...stub('SpeakButton'),stopPronunciation(){}};if(name.endsWith('grammar-mixed-round'))return{...stub('GrammarQuestionInput'),emptyQuestionDraft:()=>({answer:'',bounds:[0,0],tileIds:[]})};const component=name.split('/').at(-1).split('-').map(s=>s[0].toUpperCase()+s.slice(1)).join('');return stub(component);},{window:{confirm:custom.confirm,addEventListener:(k,f)=>{events.set(k,f);if(k==="keydown")custom.keydown=f},removeEventListener:k=>events.delete(k)}});
  const name=Object.keys(api)[0];const render=()=>{cursor=0;tree=api[custom.exportName??name](props);while(pending.length)pending.shift()();return tree;};render();return{props,render,tree:()=>tree,reports,calls,dispose(){for(const s of states)s?.cleanup?.();}};
 }
 
@@ -43,7 +43,7 @@ test('boss crowns require a full passing result, persist separately and keep pat
  const e=storageEngine();e.updatePatternProgress('a2:l',0,{ruleRead:true,hasPractice:true,totalExamples:6});const before=plain(e.readGrammarProgressV2().lessons);for(const r of [{version:'v',complete:false,passed:true,correct:8,total:10},{version:'v',complete:true,passed:true,correct:7,total:10}])assert.equal(e.recordLessonBoss('a2:l',r),false);assert.equal(e.recordLessonBoss('a2:l',{version:'v',complete:true,passed:true,correct:8,total:10}),true);const p=e.readGrammarProgressV2();assert.equal(p.boss['a2:l'].version,'v');assert.deepEqual(plain(p.lessons),before);
 });
 class ApiError extends Error{constructor(status,msg){super(msg);this.status=status;}}
-function api(transport){return load('lib/grammar-studio-api.ts',name=>name==='./auth'?{apiUrl:'http://test'}:{ApiError},{fetch:transport});}
+function api(transport){return load('lib/grammar-studio-api.ts',name=>name==='./auth'?{apiUrl:'http://test',auth:{learning:(url,init)=>transport('http://test'+url,init)}}:{ApiError},{fetch:transport});}
 const ok=data=>({ok:true,json:async()=>data});
 test('studio errors stay errors; an empty ready bank is not fabricated from 503 or malformed data',async()=>{
  for(const status of [404,409,503])await assert.rejects(api(async()=>({ok:false,status})).loadGrammarCloze('p'),e=>e.status===status);
@@ -60,6 +60,8 @@ const mcq={id:'q',patternId:'p',revision:1,before:'She ',after:' ready.',options
 test('mixed rounds grade once, retain the initial corpus while later banks arrive and report honest totals',async()=>{
  const evidence=[],props={items:[{id:'mcq:q',kind:'mcq',question:mcq}],onPracticeProgress:p=>evidence.push(p)},v=mount('grammar-mixed-round',props,{exportName:'GrammarMixedRound'});
  by(v.tree(),'GrammarQuestionInput')[0].props.onChange({answer:'',bounds:[0,0],tileIds:[],selectedIndex:1});v.render();const check=by(v.tree(),'Button').find(b=>text(b)==='Kiểm tra');check.props.onClick();check.props.onClick();await settle();v.render();assert.equal(v.calls.length,1);assert.equal(evidence[0].correct,1);assert.equal(evidence[0].total,1);
+ assert.equal(by(v.tree(),'AnswerSuccessBurst').length,1);
+ assert.doesNotMatch(text(v.tree()),/Làm tốt lắm|Cùng đối chiếu lại nhé/);
  props.items=[...props.items,{id:'mcq:q2',kind:'mcq',question:{...mcq,id:'q2'}}];v.render();by(v.tree(),'Button').find(b=>text(b)==='Tiếp').props.onClick();v.render();assert.equal(by(v.tree(),'RoundCelebration')[0].props.total,1);v.dispose();
 });
 test('failed mixed grading preserves the draft and cannot advance mastery evidence',async()=>{
@@ -158,4 +160,107 @@ test('ten-pattern quick review cannot award a stamp even with a perfect score',a
  button(v,i===9?'Nộp bài':'Câu tiếp').props.onClick();if(i<9)v.render()
  }
  await settle();v.render();assert.match(text(v.tree()),/100%/);assert.doesNotMatch(text(v.tree()),/♛/);assert.equal(v.reports.length,0);v.dispose()
+});
+const planner=load('lib/grammar-round-plan.ts');
+test('guided round balances tasks, rotates prompts and never tests the same translation twice',()=>{
+ const bank=(kind,n)=>Array.from({length:n},(_,i)=>({kind,id:kind+i,question:{english:'Sentence '+i}}));
+ const banks={tiles:bank('tiles',10),vi_en:bank('vi_en',10),en_vi:bank('en_vi',10),
+  cloze:[{id:'blank',kind:'cloze',question:{}}],error_spot:[{id:'trap',kind:'error_spot',question:{}}],
+  mcq:[{id:'a',kind:'mcq',question:{}},{id:'b',kind:'mcq',question:{}}]};
+ const first=planner.buildPracticeRound(banks,0), next=planner.buildPracticeRound(banks,1);
+ assert.deepEqual(Array.from(first,x=>x.kind),['mcq','mcq','cloze','tiles','tiles','error_spot','en_vi','vi_en']);
+ assert.equal(new Set(first.filter(x=>x.question.english).map(x=>x.question.english)).size,4);
+ assert.notEqual(first[3].id,next[3].id);
+ assert.equal(planner.buildPracticeRound({...banks,en_vi:[],vi_en:bank('vi_en',1),tiles:bank('tiles',1)},0).length,5);
+});
+test('chunked sentences preserve every token and give grammar-specific feedback',()=>{
+ const words=core.sentenceTokens('If I had a lot of money, I would buy a new car.');
+ const parts=planner.chunkSentence(words);
+ assert.ok(parts.includes('a lot of money,'));
+ assert.deepEqual(plain(core.sentenceTokens(parts.join(' '))),plain(words));
+ assert.match(planner.tileCoach(['This','is','mine','phone','.'],['This','phone','is','mine','.'],false),/Đại từ sở hữu/);
+ assert.match(planner.tileCoach(['Never','I'],['Never','have','I'],false),/đảo trợ động từ/);
+});
+test('retry and mistake review keep first-answer evidence and new round changes questions',async()=>{
+ const tiles={kind:'tiles',id:'one',question:{english:'I am ready.',vietnamese:'Tôi sẵn sàng.'}};
+ const evidence=[], v=mount('grammar-mixed-round',{items:[tiles],onPracticeProgress:p=>evidence.push(p),plan:n=>[{...tiles,id:'next'+n,question:{english:'She is here.',vietnamese:'Cô ấy ở đây.'}}]},{exportName:'GrammarMixedRound'});
+ const input=()=>by(v.tree(),'GrammarQuestionInput')[0].props;
+ const click=async word=>{by(v.tree(),'Button').find(b=>text(b)===word).props.onClick();await settle();v.render()};
+ const submit=async ids=>{input().onChange({answer:'',bounds:[0,0],tileIds:ids});v.render();await click('Kiểm tra')};
+ await submit(['0','2','1','3']);
+ await click('Làm lại');assert.equal(input().draft.tileIds.length,0);
+ await submit(['0','1','2','3']);await click('Tiếp');
+ const summary=by(v.tree(),'RoundCelebration')[0].props;
+ assert.equal(summary.correct,0);
+ assert.deepEqual(evidence.map(p=>p.correct),[0,1]);
+ assert.equal(evidence[0].firstScore.correct,0);
+ assert.equal(evidence[0].firstScore.answers,undefined);
+ assert.equal(summary.children,undefined);
+ assert.equal(evidence[1].firstScore,undefined);
+ assert.equal(by(summary.actions,'Button').some(b=>text(b).includes('Ôn câu sai')),false);
+ by(by(v.tree(),'RoundCelebration')[0].props.actions,'Button').find(b=>text(b)==='Luyện lượt mới').props.onClick();v.render();
+ assert.equal(input().question.promptVi,'Cô ấy ở đây.');
+ v.dispose();
+});
+
+test('review credits corrections against the full round, not the review size',async()=>{
+ const items=['a','b','c'].map(id=>({kind:'tiles',id,question:{english:'I am ready.',vietnamese:'Tôi sẵn sàng.'}}));
+ const evidence=[], v=mount('grammar-mixed-round',{items,onPracticeProgress:p=>evidence.push(p)},{exportName:'GrammarMixedRound'});
+ async function answer(ok){
+  by(v.tree(),'GrammarQuestionInput')[0].props.onChange({answer:'',bounds:[0,0],tileIds:ok?['0','1','2','3']:['0','2','1','3']});v.render();
+  for(const word of ['Kiểm tra','Tiếp']){by(v.tree(),'Button').find(b=>text(b)===word).props.onClick();await settle();v.render()}
+ }
+ await answer(true);await answer(false);await answer(false);
+ const summary=by(v.tree(),'RoundCelebration')[0].props;
+ by(summary.actions,'Button').find(b=>text(b).includes('Ôn câu sai')).props.onClick();v.render();
+ await answer(true);await answer(true);
+ assert.deepEqual(evidence.slice(-2).map(p=>[p.correct,p.total]),[[2,3],[3,3]]);
+ v.dispose();
+});
+test('returning to saved practice does not force question one or grant mastery on navigation',()=>{
+ for(const savedPractice of [{total:4,correct:3,graded:4},'mastered']){
+  let moved=0;
+  const v=mount('grammar-mixed-round',{savedPractice,onNextPattern:()=>moved++,items:[{kind:'tiles',id:'a',question:{english:'I am ready.'}}]},{exportName:'GrammarMixedRound'});
+  assert.equal(by(v.tree(),'GrammarQuestionInput').length,0);
+  const summary=by(v.tree(),'RoundCelebration')[0].props;
+  assert.equal(summary.completed,true);
+  assert.equal(summary.correct,savedPractice==='mastered'?undefined:3);
+  const action=label=>by(summary.actions,'Button').find(b=>text(b).includes(label));
+  action('Mẫu tiếp theo').props.onClick();assert.equal(moved,1);
+  action('Luyện lượt mới').props.onClick();v.render();assert.equal(by(v.tree(),'GrammarQuestionInput').length,1);
+  v.dispose();
+ }
+});
+
+test('completed practice restores only the score without grading again',async()=>{
+ const e=storageEngine();
+ const v=mount('grammar-mixed-round',{items:[{kind:'mcq',id:'q',question:mcq}],onPracticeProgress:p=>e.updatePatternProgress('lesson',0,e.practiceProgressPatch(p))},{exportName:'GrammarMixedRound'});
+ by(v.tree(),'GrammarQuestionInput')[0].props.onChange({answer:'',bounds:[0,0],tileIds:[],selectedIndex:1});
+ v.render();button(v,'Kiểm tra').props.onClick();await settle();v.render();v.dispose();
+ const savedPractice=e.readGrammarProgressV2().lessons.lesson[0].lastResult;
+ assert.deepEqual(plain(savedPractice),{total:1,graded:1,correct:1});
+ const history=mount('grammar-mixed-round',{items:[],savedPractice},{exportName:'GrammarMixedRound'});
+ const restored=by(history.tree(),'RoundCelebration')[0].props;
+ assert.deepEqual([restored.answered,restored.total,restored.correct],[1,1,1]);
+ assert.doesNotMatch(text(history.tree()),/She|Xem lại câu trả lời|chưa lưu chi tiết/);
+ assert.equal(history.calls.length,0);
+ history.dispose();
+});
+
+test('switching tabs preserves both draft and celebration until new round is clicked',async()=>{
+ const props={items:[{kind:'mcq',id:'q',question:mcq}],active:true};
+ const v=mount('grammar-mixed-round',props,{exportName:'GrammarMixedRound'});
+ const input=()=>by(v.tree(),'GrammarQuestionInput')[0].props;
+ input().onChange({answer:'',bounds:[0,0],tileIds:[],selectedIndex:1});
+ props.active=false;v.render();props.active=true;v.render();assert.equal(input().draft.selectedIndex,1);
+ button(v,'Kiểm tra').props.onClick();await settle();v.render();
+ button(v,'Tiếp').props.onClick();v.render();v.render();
+ assert.equal(by(v.tree(),'RoundCelebration').length,1);
+ props.active=false;v.render();props.active=true;v.render();
+ const result=by(v.tree(),'RoundCelebration')[0].props;
+ assert.equal(result.correct,1);
+ by(result.actions,'Button').find(b=>text(b)==='Luyện lượt mới').props.onClick();v.render();
+ assert.equal(input().draft.selectedIndex,undefined);
+ assert.equal(by(v.tree(),'RoundCelebration').length,0);
+ v.dispose();
 });
