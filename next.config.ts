@@ -12,6 +12,8 @@ const config: NextConfig = {
   allowedDevOrigins: ['192.168.1.*', devPublicDomain],
   outputFileTracingRoot: __dirname,
   trailingSlash: true,
+  productionBrowserSourceMaps: false,
+  poweredByHeader: false,
 };
 
 export default config;

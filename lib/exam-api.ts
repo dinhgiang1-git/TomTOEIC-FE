@@ -158,7 +158,13 @@ export const loadCurrentExam = (slug: string, signal: AbortSignal) =>
     '/api/exams/current?slug=' + encodeURIComponent(slug),
     signal
   );
-export type ExamStartOptions = { parts?: number[]; durationMinutes?: number; newAttempt?: boolean };
+export type ExamAttemptMode = 'parts' | 'full' | 'listening' | 'reading';
+export type ExamStartOptions = {
+  parts?: number[];
+  durationMinutes?: number;
+  mode?: ExamAttemptMode;
+  newAttempt?: boolean;
+};
 export type ExamSetup = {
   slug: string;
   title: string;

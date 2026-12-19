@@ -130,10 +130,7 @@ export function PronunciationChart() {
                     <span className="notebook-sound-symbol font-sans text-[2.5rem] leading-tight">
                       {sound.symbol}
                     </span>
-                    <strong
-                      lang="en"
-                      className="notebook-card-mark mt-2 text-lg font-semibold text-link"
-                    >
+                    <strong lang="en" className="mt-2 text-lg font-semibold text-link">
                       {sound.word}
                     </strong>
                     <span className="font-sans text-ui text-ink-muted">/{sound.ipa}/</span>

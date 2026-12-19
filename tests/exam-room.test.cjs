@@ -76,3 +76,257 @@ test('Listening shows all selected Parts together and filters keep original ques
  assert.equal(numbers(render()).length,99);
  h.dispose();
 });
+
+test('Sample exam setup puts "Làm theo Part" before Full Test, clears parts on click, and activates on manual toggle',()=>{
+ const h=harness(),storage={getItem:()=>'[]',setItem(){}};
+ const api=load('components/sample-exam.tsx',name=>{
+  if(name==='react')return h.react;
+  if(name==='react/jsx-runtime'||name==='lucide-react')return require(name);
+  if(name.endsWith('focus-room'))return{FocusRoom:()=>null,names:['P1','P2','P3','P4','P5','P6','P7']};
+  if(name.endsWith('sample-stats'))return{sampleTotals:async()=>({})};
+  if(name.endsWith('progress-provider'))return{useProgress:()=>({user:null})};
+  if(name.endsWith('exam-discussion'))return{ExamDiscussion:()=>null};
+  if(name.endsWith('dropdown-select'))return stub('DropdownSelect');
+  if(name.endsWith('/button'))return stub('Button');
+  return require(name);
+ },{localStorage:storage,requestAnimationFrame:fn=>fn()});
+ const paper={title:'Sample TOEIC Test 2',totalQuestions:200,audio:'',parts:[6,25,39,30,30,16,54].map((count,i)=>({part:i+1,count,groups:[]}))};
+ const render=()=>nodes(h.render(()=>api.ExamSession({en:false,test:paper,title:paper.title,id:2,start:0})));
+ let tree=render();
+ assert.equal(tree.find(n=>n.type?.name==='ExamDiscussion').props.paper,2);
+ const modeButtons=t=>t.filter(n=>n.type?.name==='Button'&&typeof n.props.pressed==='boolean');
+ const picker=t=>t.find(n=>n.type?.name==='DropdownSelect');
+ const startButton=t=>t.find(n=>n.type?.name==='Button'&&text(n).includes('Bắt đầu'));
+ assert.deepEqual(modeButtons(tree).map(b=>text(b)),['Làm theo Part','Full Test','Listening','Reading']);
+ assert.equal(modeButtons(tree)[1].props.pressed,true);
+ assert.equal(picker(tree).props.value,'120');
+ assert.ok(tree.filter(n=>n.type==='input').every(i=>i.props.disabled===true&&i.props.className.includes('grayscale')));
+ tree.filter(n=>n.type==='input')[0].props.onChange();
+ tree=render();
+ assert.equal(modeButtons(tree)[1].props.pressed,true);
+ assert.equal(tree.filter(n=>n.type==='input'&&n.props.checked).length,7);
+
+ modeButtons(tree)[0].props.onClick();
+ tree=render();
+ assert.equal(modeButtons(tree)[0].props.pressed,true);
+ assert.ok(tree.filter(n=>n.type==='input').every(i=>!i.props.disabled&&!i.props.className.includes('grayscale')));
+ assert.equal(tree.filter(n=>n.type==='input'&&n.props.checked).length,0);
+ assert.equal(picker(tree).props.value,'0');
+ assert.equal(startButton(tree).props.disabled,true);
+
+ picker(tree).props.onChange('30');
+ tree=render();
+ tree.filter(n=>n.type==='input')[4].props.onChange();
+ tree=render();
+ assert.equal(modeButtons(tree)[0].props.pressed,true);
+ assert.equal(tree.filter(n=>n.type==='input'&&n.props.checked).length,1);
+ assert.equal(picker(tree).props.value,'30');
+
+ modeButtons(tree)[2].props.onClick();
+ tree=render();
+ assert.equal(modeButtons(tree)[2].props.pressed,true);
+ assert.equal(tree.filter(n=>n.type==='input'&&n.props.checked).length,4);
+ assert.equal(picker(tree).props.value,'45');
+
+ tree.filter(n=>n.type==='input')[0].props.onChange();
+ tree=render();
+ assert.equal(modeButtons(tree)[0].props.pressed,true);
+ assert.equal(tree.filter(n=>n.type==='input'&&n.props.checked).length,3);
+ assert.equal(picker(tree).props.value,'0');
+ h.dispose();
+});
+
+test('Server exam setup puts "Làm theo Part" before Full Test, clears parts on click, and keeps valid duration',async()=>{
+ const h=harness();
+ const setup={slug:'ets-1',title:'ETS Test 1',durationMinutes:120,questionCount:200,locked:false,totalAttemptCount:12,parts:[6,25,39,30,30,16,54].map((questionCount,i)=>({part:i+1,questionCount})),currentAttempt:null};
+ const api=load('components/server-exam-setup.tsx',name=>{
+  if(name==='react')return h.react;
+  if(name==='react/jsx-runtime'||name==='lucide-react')return require(name);
+  if(name==='next/link')return{default:props=>React.createElement('a',props,props.children)};
+  if(name==='next/navigation')return{useRouter:()=>({push(){}})};
+  if(name.endsWith('premium-prompt'))return{usePremiumPrompt:()=>()=>{}};
+  if(name.endsWith('exam-api'))return{loadExamSetup:async()=>setup,startExam:async()=>({id:'a1'})};
+  if(name.endsWith('grammar-studio-api'))return{reviewId:()=>'rid'};
+  if(name.endsWith('dropdown-select'))return stub('DropdownSelect');
+  if(name.endsWith('loading-skeleton'))return{PanelSkeleton:()=>null};
+  if(name.endsWith('exam-discussion'))return stub('ExamDiscussion');
+  if(name.endsWith('/button'))return stub('Button');
+  return require(name);
+ });
+ const render=()=>nodes(h.render(()=>api.ServerExamSetup({slug:'ets-1',en:false})));
+ render();
+ await Promise.resolve();
+ let tree=render();
+ assert.equal(tree.find(n=>n.type?.name==='ExamDiscussion').props.paper,'ets-1');
+ const modeButtons=t=>t.filter(n=>n.type?.name==='Button'&&typeof n.props.pressed==='boolean');
+ const picker=t=>t.find(n=>n.type?.name==='DropdownSelect');
+ const startButton=t=>t.find(n=>n.type?.name==='Button'&&text(n).includes('Bắt đầu'));
+ assert.deepEqual(modeButtons(tree).map(b=>text(b)),['Làm theo Part','Full Test','Listening','Reading']);
+ assert.equal(modeButtons(tree)[1].props.pressed,true);
+ assert.equal(picker(tree).props.value,'120');
+ assert.ok(tree.filter(n=>n.type==='input').every(i=>i.props.disabled===true&&i.props.className.includes('grayscale')));
+ tree.filter(n=>n.type==='input')[0].props.onChange();
+ tree=render();
+ assert.equal(modeButtons(tree)[1].props.pressed,true);
+ assert.equal(tree.filter(n=>n.type==='input'&&n.props.checked).length,7);
+
+ modeButtons(tree)[0].props.onClick();
+ tree=render();
+ assert.equal(modeButtons(tree)[0].props.pressed,true);
+ assert.ok(tree.filter(n=>n.type==='input').every(i=>!i.props.disabled&&!i.props.className.includes('grayscale')));
+ assert.equal(tree.filter(n=>n.type==='input'&&n.props.checked).length,0);
+ assert.equal(picker(tree).props.value,'120');
+ assert.equal(startButton(tree).props.disabled,true);
+
+ modeButtons(tree)[3].props.onClick();
+ tree=render();
+ assert.equal(modeButtons(tree)[3].props.pressed,true);
+ assert.equal(tree.filter(n=>n.type==='input'&&n.props.checked).length,3);
+ assert.equal(picker(tree).props.value,'75');
+
+ tree.filter(n=>n.type==='input')[4].props.onChange();
+ tree=render();
+ assert.equal(modeButtons(tree)[0].props.pressed,true);
+ assert.equal(tree.filter(n=>n.type==='input'&&n.props.checked).length,2);
+ h.dispose();
+});
+
+test('Sample exam uses per-group clips only in "Làm theo Part" mode and shared track for Full Test & Listening',()=>{
+ const h=harness(),storage={getItem:()=>'[]',setItem(){}};
+ const api=load('components/sample-exam.tsx',name=>{
+  if(name==='react')return h.react;
+  if(name==='react/jsx-runtime'||name==='lucide-react')return require(name);
+  if(name.endsWith('focus-room'))return{...stub('FocusRoom'),names:['P1','P2','P3','P4','P5','P6','P7']};
+  if(name.endsWith('sample-stats'))return{sampleTotals:async()=>({})};
+  if(name.endsWith('progress-provider'))return{useProgress:()=>({user:null})};
+  if(name.endsWith('exam-discussion'))return{ExamDiscussion:()=>null};
+  if(name.endsWith('dropdown-select'))return stub('DropdownSelect');
+  if(name.endsWith('/button'))return stub('Button');
+  return require(name);
+ },{localStorage:storage,requestAnimationFrame:fn=>fn(),setInterval:()=>1,clearInterval(){}});
+ const paper={title:'Sample TOEIC Test 1',totalQuestions:200,audio:'https://example.test/full.mp3',parts:[1,2,3,4,5,6,7].map(part=>({part,count:1,groups:[{groupId:part,passage:'',audio:part<=4?[`/toeic-samples/audio/1/p${part}.mp3`]:[],images:[],questions:[{questionId:'q'+part,correctAnswer:'A',number:String(part),text:'',choices:['A.','B.','C.','D.']}]}]}))};
+ const render=()=>nodes(h.render(()=>api.ExamSession({en:false,test:paper,title:paper.title,id:1,start:0})));
+ const modeButtons=t=>t.filter(n=>n.type?.name==='Button'&&typeof n.props.pressed==='boolean');
+ const startButton=t=>t.find(n=>n.type?.name==='Button'&&(text(n).includes('Bắt đầu')||text(n).includes('Làm bài mới')));
+ const room=t=>t.find(n=>n.type?.name==='FocusRoom').props;
+
+ // Full Test -> shared audio track
+ let tree=render();
+ startButton(tree).props.onClick();
+ tree=render();
+ assert.equal(room(tree).audio,'https://example.test/full.mp3');
+ room(tree).exit();
+ tree=render();
+
+ // Listening -> shared audio track
+ modeButtons(tree)[2].props.onClick();
+ tree=render();
+ startButton(tree).props.onClick();
+ tree=render();
+ assert.equal(room(tree).audio,'https://example.test/full.mp3');
+ room(tree).exit();
+ tree=render();
+
+ // Làm theo Part -> empty shared audio, per-group clip populated
+ modeButtons(tree)[0].props.onClick();
+ tree=render();
+ tree.filter(n=>n.type==='input')[0].props.onChange();
+ tree=render();
+ startButton(tree).props.onClick();
+ tree=render();
+ assert.equal(room(tree).audio,'');
+ assert.equal(room(tree).groups[0].clip,'/toeic-samples/audio/1/p1.mp3');
+ h.dispose();
+});
+
+test('Server exam setup sends active mode in startExam options',async()=>{
+ const h=harness(),started=[];
+ const setup={slug:'ets-1',title:'ETS Test 1',durationMinutes:120,questionCount:200,locked:false,totalAttemptCount:0,parts:[1,2,3,4,5,6,7].map(part=>({part,questionCount:10})),currentAttempt:null};
+ const api=load('components/server-exam-setup.tsx',name=>{
+  if(name==='react')return h.react;
+  if(name==='react/jsx-runtime'||name==='lucide-react')return require(name);
+  if(name==='next/link')return{default:props=>React.createElement('a',props,props.children)};
+  if(name==='next/navigation')return{useRouter:()=>({push(){}})};
+  if(name.endsWith('premium-prompt'))return{usePremiumPrompt:()=>()=>{}};
+  if(name.endsWith('exam-api'))return{loadExamSetup:async()=>setup,startExam:async(slug,id,signal,opts)=>{started.push(opts);return{id:'a1'};}};
+  if(name.endsWith('grammar-studio-api'))return{reviewId:()=>'rid'};
+  if(name.endsWith('dropdown-select'))return stub('DropdownSelect');
+  if(name.endsWith('loading-skeleton'))return{PanelSkeleton:()=>null};
+  if(name.endsWith('exam-discussion'))return stub('ExamDiscussion');
+  if(name.endsWith('/button'))return stub('Button');
+  return require(name);
+ });
+ const render=()=>nodes(h.render(()=>api.ServerExamSetup({slug:'ets-1',en:false})));
+ render();
+ await Promise.resolve();
+ let tree=render();
+ assert.equal(tree.find(n=>n.type?.name==='ExamDiscussion').props.paper,'ets-1');
+ const modeButtons=t=>t.filter(n=>n.type?.name==='Button'&&typeof n.props.pressed==='boolean');
+ const startButton=t=>t.find(n=>n.type?.name==='Button'&&text(n).includes('Bắt đầu'));
+ modeButtons(tree)[0].props.onClick();
+ tree=render();
+ tree.filter(n=>n.type==='input')[0].props.onChange();
+ tree=render();
+ await startButton(tree).props.onClick();
+ assert.deepEqual(plain(started[0]),{parts:[1],durationMinutes:120,mode:'parts',newAttempt:true});
+ h.dispose();
+});
+
+
+function discussionHarness(pages) {
+ const h=harness(),requests=[];
+ const api=load('components/exam-discussion.tsx',name=>{
+  if(name==='react')return {...h.react,useId:()=> 'discussion-id'};
+  if(name==='react/jsx-runtime'||name==='lucide-react')return require(name);
+  if(name==='react-textarea-autosize')return{default:()=>null};
+  if(name.endsWith('assessment-api'))return{assessmentRequest:async url=>{requests.push(url);return pages.shift();}};
+  if(name.endsWith('/button'))return stub('Button');
+  return {};
+ },{URLSearchParams,window:{getComputedStyle:()=>({lineHeight:'24px'})},ResizeObserver:class{observe(){}disconnect(){}}},'\nexport { Thread, CommentBody };');
+ return {h,api,requests};
+}
+const discussionComment=(id,extra={})=>({id,name:'Learner '+id,body:'Comment '+id,createdAt:'2026-12-19T00:00:00Z',replies:0,...extra});
+test('discussion shows three comments, reveals cached comments, paginates, and collapses without losing data',async()=>{
+ const v=discussionHarness([{items:Array.from({length:7},(_,i)=>discussionComment(20-i)),more:true},{items:[discussionComment(13),discussionComment(12)],more:false}]);
+ const render=()=>v.h.render(()=>v.api.Thread({paper:'test-one',en:false}));
+ const entries=tree=>nodes(tree).filter(n=>n.type==='li');
+ const action=(tree,label)=>nodes(tree).find(n=>(n.type==='button'||n.type?.name==='Button')&&text(n)===label);
+ render();await Promise.resolve();let tree=render();
+ assert.equal(entries(tree).length,3);
+ assert.equal(v.requests[0],'/api/exams/test-one/comments?');
+ action(tree,'Xem thêm bình luận').props.onClick();tree=render();assert.equal(entries(tree).length,6);assert.equal(v.requests.length,1);
+ action(tree,'Xem thêm bình luận').props.onClick();tree=render();assert.equal(entries(tree).length,7);
+ action(tree,'Xem thêm bình luận').props.onClick();render();await Promise.resolve();tree=render();
+ assert.match(v.requests[1],/before=14/);assert.equal(entries(tree).length,9);
+ action(tree,'Thu gọn').props.onClick();tree=render();assert.equal(entries(tree).length,3);
+ action(tree,'Xem thêm bình luận').props.onClick();tree=render();assert.equal(entries(tree).length,6);assert.equal(v.requests.length,2);
+ v.h.dispose();
+});
+test('reply threads stay collapsed initially and nested replies keep a single indent',async()=>{
+ const v=discussionHarness([{items:[discussionComment(1,{replies:2})],more:false}]);
+ const render=()=>v.h.render(()=>v.api.Thread({paper:1,en:false,parent:discussionComment(10),root:discussionComment(9)}));
+ render();await Promise.resolve();let tree=render();
+ const children=()=>nodes(tree).filter(n=>n.type===v.api.Thread);
+ assert.equal(children().length,0);
+ nodes(tree).find(n=>n.type==='button'&&text(n)==='Xem 2 trả lời').props.onClick();tree=render();
+ const child=children()[0];assert.equal(child.props.root.id,9);assert.equal(child.props.parent.id,1);
+ const wrapper=nodes(tree).find(n=>n.props.children===child);assert.equal(wrapper.props.className,'mt-3');
+ nodes(tree).find(n=>n.type==='button'&&text(n)==='Ẩn trả lời').props.onClick();tree=render();assert.equal(children().length,0);
+ v.h.dispose();
+});
+test('long comment has four-line preview, expands in place and keeps reply mention visible',()=>{
+ const v=discussionHarness([]),comment=discussionComment(1,{replyToName:'Tom'});
+ const render=()=>v.h.render(()=>v.api.CommentBody({comment,en:false}));
+ let tree=render();let paragraph=nodes(tree).find(n=>n.type==='p');
+ paragraph.props.ref.current={scrollHeight:160};
+ // Rerun the measurement effect with new body text after mounting the paragraph ref.
+ comment.body+=' extended';tree=render();tree=render();
+ assert.match(nodes(tree).find(n=>n.type==='p').props.className,/line-clamp-4/);
+ assert.match(text(tree),/@Tom/);
+ nodes(tree).find(n=>n.type==='button'&&text(n)==='Đọc tiếp').props.onClick();tree=render();
+ assert.doesNotMatch(nodes(tree).find(n=>n.type==='p').props.className,/line-clamp/);
+ assert.equal(nodes(tree).find(n=>n.type==='button').props['aria-expanded'],true);
+ nodes(tree).find(n=>n.type==='button'&&text(n)==='Thu gọn').props.onClick();tree=render();
+ assert.match(nodes(tree).find(n=>n.type==='p').props.className,/line-clamp-4/);
+ v.h.dispose();
+});

@@ -33,6 +33,8 @@ import { usePreferences } from './preferences-provider';
 import { useProgress } from './progress-provider';
 import { useSettingsModal } from './settings-modal';
 import { FloatingUtilityDock } from './dictionary/floating-utility-dock';
+import { WinterSnow } from './winter-snow';
+import { RouteProgress } from './route-progress';
 import { Button } from './ui/button';
 import { IconButton } from './ui/icon-button';
 
@@ -47,7 +49,7 @@ const navItems = [
   { href: '/luyen-noi/', label: 'Luyện nói', icon: TomSpeakingIcon },
   { href: '/tomwork/', label: 'TomWork', icon: TomWorkIcon },
   { href: '/bang-xep-hang/', label: 'Bảng xếp hạng', icon: TomLeaderboardIcon },
-  { href: '/nang-cap/', label: 'Nâng cấp', icon: TomUpgradeIcon },
+  { href: '/nang-cap/', label: 'Hội viên', icon: TomUpgradeIcon },
   { href: '/cai-dat/', label: 'Cài đặt', icon: TomSettingsIcon },
 ];
 
@@ -70,12 +72,14 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
     '/luyen-viet/': preferences.language === 'en' ? 'Writing practice' : 'Luyện viết',
     '/luyen-noi/': preferences.language === 'en' ? 'Speaking coach' : 'Luyện nói',
     '/tomwork/': preferences.language === 'en' ? 'TomWork' : 'TomWork',
-    '/nang-cap/': preferences.language === 'en' ? 'Upgrade' : 'Nâng cấp',
+    '/nang-cap/': preferences.language === 'en' ? 'Membership' : 'Hội viên',
     '/bang-xep-hang/': preferences.language === 'en' ? 'Leaderboard' : 'Bảng xếp hạng',
   };
   const [notebookOpen, setNotebookOpen] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerClosing, setDrawerClosing] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
+  const closeTimer = useRef<number | null>(null);
   const main = useRef<HTMLElement>(null);
   const previous = useRef(pathname);
 
@@ -85,17 +89,51 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
     main.current?.focus({ preventScroll: true });
   }, [pathname]);
 
+  function closeDrawer(immediate = false) {
+    const dialog = drawer.current;
+    if (!dialog?.open) return;
+    if (closeTimer.current !== null) {
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+    const reduced =
+      immediate ||
+      (typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (reduced) {
+      setDrawerClosing(false);
+      dialog.close();
+      return;
+    }
+    setDrawerClosing(true);
+    closeTimer.current = window.setTimeout(() => {
+      closeTimer.current = null;
+      dialog.close();
+      setDrawerClosing(false);
+    }, 200);
+  }
+
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 768px)');
     const closeOnDesktop = () => {
-      if (desktop.matches) drawer.current?.close();
+      if (desktop.matches) closeDrawer(true);
     };
     desktop.addEventListener('change', closeOnDesktop);
-    return () => desktop.removeEventListener('change', closeOnDesktop);
+    return () => {
+      desktop.removeEventListener('change', closeOnDesktop);
+      if (closeTimer.current !== null) {
+        window.clearTimeout(closeTimer.current);
+      }
+    };
   }, []);
 
   function showDrawer() {
-    drawer.current?.showModal();
+    if (closeTimer.current !== null) {
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+    setDrawerClosing(false);
+    if (!drawer.current?.open) drawer.current?.showModal();
     setDrawerOpen(true);
   }
 
@@ -118,7 +156,7 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
     'tom-nav-item shell-nav-item flex min-h-[var(--nav-h)] items-center gap-2.5 rounded-control border-2 border-transparent px-2.5 py-1 text-ui leading-[1.35] no-underline transition-colors duration-150 hover:bg-surface-muted aria-[current]:border-edge aria-[current]:bg-action aria-[current]:font-bold aria-[current]:text-action-ink aria-[current]:shadow-card';
 
   function nav(inDrawer = false) {
-    const closeMenu = inDrawer ? () => drawer.current?.close() : undefined;
+    const closeMenu = inDrawer ? () => closeDrawer() : undefined;
     return (
       <nav className="shell-nav flex flex-1 flex-col gap-1 px-2.5 py-2" aria-label={ui('mainNav')}>
         {navItems.map(({ href, label, icon: Icon }) =>
@@ -263,6 +301,7 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
 
   return (
     <>
+      <RouteProgress />
       <a className="skip-link" href="#noi-dung">
         {ui('skipContent')}
       </a>
@@ -280,7 +319,7 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
         <BrandLink />
       </header>
       <div className="flex min-h-[calc(100dvh-var(--topbar-height))]">
-        <aside className="notebook-scroll sticky top-0 flex h-dvh w-[var(--app-sidebar-width)] flex-none flex-col self-start overflow-y-auto border-r border-edge/60 bg-surface max-md:hidden">
+        <aside className="notebook-scroll sticky top-0 z-[2] flex h-dvh w-[var(--app-sidebar-width)] flex-none flex-col self-start overflow-y-auto border-r border-edge/60 bg-surface max-md:hidden">
           <div className="shell-brand flex min-h-[52px] items-center px-3.5 py-2">
             <BrandLink />
           </div>
@@ -290,19 +329,33 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
           ref={drawer}
           id="mobile-navigation"
           aria-labelledby="drawer-title"
-          onClose={() => setDrawerOpen(false)}
-          onClick={event => {
-            if (event.target === event.currentTarget) drawer.current?.close();
+          data-closing={drawerClosing ? 'true' : undefined}
+          onCancel={event => {
+            event.preventDefault();
+            closeDrawer();
           }}
-          className="inset-y-0 left-0 right-auto m-0 h-dvh max-h-none w-[min(18rem,calc(100vw-1rem))] max-w-none border-0 border-r-2 border-edge bg-surface p-0 text-ink backdrop:bg-[hsl(var(--foreground)/.35)] dark:backdrop:bg-[#0009]"
+          onClose={() => {
+            setDrawerOpen(false);
+            setDrawerClosing(false);
+          }}
+          onClick={event => {
+            if (event.target === event.currentTarget) closeDrawer();
+          }}
+          className="mobile-nav-drawer notebook-scroll inset-y-0 left-0 right-auto m-0 h-dvh max-h-none w-[min(18rem,calc(100vw-1rem))] max-w-none overflow-y-auto border-0 border-r border-edge/60 bg-surface p-0 text-ink shadow-2xl backdrop:bg-[hsl(var(--foreground)/.38)] dark:backdrop:bg-[#000a]"
         >
           <div className="flex min-h-full flex-col">
-            <header className="flex items-center justify-between gap-2 border-b-2 border-edge p-3">
-              <strong id="drawer-title">{ui('navMenu')}</strong>
+            <header className="flex min-h-[52px] items-center justify-between gap-2 border-b border-edge/60 px-3.5 py-2">
+              <div className="min-w-0">
+                <BrandLink compact />
+                <span id="drawer-title" className="sr-only">
+                  {ui('navMenu')}
+                </span>
+              </div>
               <IconButton
-                variant="secondary"
+                variant="ghost"
+                className="size-9 rounded-lg border-0 text-ink-muted shadow-none hover:bg-surface-muted hover:text-ink"
                 aria-label={ui('closeNav')}
-                onClick={() => drawer.current?.close()}
+                onClick={() => closeDrawer()}
               >
                 <X size={18} aria-hidden="true" />
               </IconButton>
@@ -325,8 +378,9 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
             }
           }}
           tabIndex={-1}
-          className="main-surface bg-notebook-dots flex min-w-0 flex-1 flex-col p-[var(--app-main-inset)]"
+          className="main-surface bg-notebook-dots relative isolate flex min-w-0 flex-1 flex-col p-[var(--app-main-inset)]"
         >
+          <WinterSnow />
           {storageError && (
             <p
               className="mb-4 rounded-control border border-danger bg-danger/10 px-[0.85rem] py-[0.7rem] text-danger"
@@ -336,7 +390,9 @@ export function AppShell({ children, footer }: { children: ReactNode; footer: Re
             </p>
           )}
           <PremiumPromptProvider en={preferences.language === 'en'}>
-            {children}
+            <div key={pathname} className="page-transition-enter flex min-w-0 flex-1 flex-col">
+              {children}
+            </div>
           </PremiumPromptProvider>
           {(pathname === '/' ||
             pathname.startsWith('/tai-khoan') ||

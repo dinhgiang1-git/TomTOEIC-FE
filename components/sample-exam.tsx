@@ -3,18 +3,45 @@
 import { useEffect, useRef, useState } from 'react';
 import { BookOpen, Headphones, Clock3, ArrowRight } from 'lucide-react';
 import { FocusRoom, names } from './focus-room';
-export type Paper = typeof import('./sample-toeic.json');
+export type PaperQuestion = {
+  questionId: string;
+  correctAnswer: string;
+  number: string;
+  text: string;
+  choices: string[];
+};
+export type PaperGroup = {
+  groupId: number;
+  passage: string;
+  audio: string[];
+  images: string[];
+  questions: PaperQuestion[];
+};
+export type PaperPart = {
+  part: number;
+  count: number;
+  groups: PaperGroup[];
+};
+export type Paper = {
+  title: string;
+  totalQuestions: number;
+  audio: string;
+  parts: PaperPart[];
+};
 import { sampleTotals } from '../lib/sample-stats';
 import { useProgress } from './progress-provider';
 import { ExamDiscussion } from './exam-discussion';
 import { DropdownSelect } from './ui/dropdown-select';
 import { Button } from './ui/button';
 
+export type ExamMode = 'parts' | 'full' | 'listening' | 'reading';
+
 export type Attempt = {
   result?: string;
   start: number;
   end: number;
   parts: number[];
+  mode?: ExamMode;
   answers: Record<string, string>;
   flags: string[];
   index: number;
@@ -50,10 +77,12 @@ export function ExamSession({
   start: number;
 }) {
   const all = test.parts.map(p => p.part);
+  const listeningParts = all.filter(p => p <= 4);
+  const readingParts = all.filter(p => p >= 5);
   const groupsFor = (parts: number[]) =>
     test.parts
       .filter(p => parts.includes(p.part))
-      .flatMap(p => p.groups.map(g => ({ ...g, part: p.part })));
+      .flatMap(p => p.groups.map(g => ({ ...g, part: p.part, clip: g.audio?.[0] ?? null })));
   function score(a: Attempt) {
     const qs = groupsFor(a.parts).flatMap(g => g.questions);
     return qs.filter(q => a.answers[q.number] === q.correctAnswer).length + '/' + qs.length;
@@ -65,6 +94,7 @@ export function ExamSession({
   const [records, setRecords] = useState<Attempt[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [mode, setMode] = useState<ExamMode>('full');
   const [selected, select] = useState(all);
   const [minutes, limit] = useState(120);
   const [active, show] = useState<Attempt | null>(null);
@@ -146,17 +176,48 @@ export function ExamSession({
           <div className={row}>
             <h2 className="m-0 text-section font-bold">{title}</h2>
             <div className="flex flex-wrap gap-2">
-              {[[...all], [1, 2, 3, 4], [5, 6, 7]].map((parts, i) => (
+              {[
+                {
+                  id: 'parts' as const,
+                  label: t('Làm theo Part', 'By Parts'),
+                  parts: [] as number[],
+                  minutes: 0,
+                  disabled: !all.length,
+                },
+                {
+                  id: 'full' as const,
+                  label: 'Full Test',
+                  parts: [...all],
+                  minutes: 120,
+                  disabled: !all.length,
+                },
+                {
+                  id: 'listening' as const,
+                  label: 'Listening',
+                  parts: listeningParts,
+                  minutes: 45,
+                  disabled: !listeningParts.length,
+                },
+                {
+                  id: 'reading' as const,
+                  label: 'Reading',
+                  parts: readingParts,
+                  minutes: 75,
+                  disabled: !readingParts.length,
+                },
+              ].map(tab => (
                 <Button
-                  key={i}
-                  pressed={selected.join() === parts.join()}
-                  variant={selected.join() === parts.join() ? 'primary' : 'secondary'}
+                  key={tab.id}
+                  pressed={mode === tab.id}
+                  disabled={tab.disabled}
+                  variant={mode === tab.id ? 'primary' : 'secondary'}
                   onClick={() => {
-                    select(parts);
-                    limit([120, 45, 75][i]);
+                    setMode(tab.id);
+                    select([...tab.parts]);
+                    limit(tab.minutes);
                   }}
                 >
-                  {['Full Test', 'Listening', 'Reading'][i]}
+                  {tab.label}
                 </Button>
               ))}
             </div>
@@ -172,23 +233,37 @@ export function ExamSession({
                   .filter(p => (i ? p.part > 4 : p.part <= 4))
                   .map(({ part, count }) => {
                     const on = selected.includes(part);
+                    const locked = mode === 'full';
                     return (
                       <label
                         key={part}
                         className={
-                          'flex cursor-pointer items-center gap-3 rounded-xl border p-3 ' +
+                          'flex items-center gap-3 rounded-xl border p-3 ' +
+                          (locked ? 'cursor-not-allowed ' : 'cursor-pointer ') +
                           (on ? 'border-link bg-link/5' : 'border-line')
                         }
                       >
                         <input
                           type="checkbox"
-                          className="size-4"
+                          className={
+                            'size-4' +
+                            (locked
+                              ? ' cursor-not-allowed accent-neutral-500 grayscale opacity-60'
+                              : '')
+                          }
                           checked={on}
+                          disabled={locked}
                           onChange={() => {
+                            if (locked) return;
                             select(
-                              on ? selected.filter(n => n !== part) : [...selected, part].sort()
+                              on
+                                ? selected.filter(n => n !== part)
+                                : [...selected, part].sort((a, b) => a - b)
                             );
-                            limit(0);
+                            if (mode !== 'parts') {
+                              setMode('parts');
+                              limit(0);
+                            }
                           }}
                         />
                         <strong>Part {part}</strong>
@@ -240,6 +315,7 @@ export function ExamSession({
                   start,
                   end: minutes ? start + minutes * 60000 : 0,
                   parts: selected,
+                  mode,
                   answers: {},
                   flags: [],
                   index: 0,
@@ -267,6 +343,12 @@ export function ExamSession({
   const a = active;
   const groups = groupsFor(a.parts);
   const seconds = Math.max(0, Math.ceil((a.end - now) / 1000));
+  const hasListening = a.parts.some(n => n <= 4);
+  const hasGroupClips = groups.some(g => g.part <= 4 && !!g.clip);
+  const useGroupClips =
+    hasGroupClips &&
+    (a.mode === 'parts' ||
+      (!a.mode && a.parts.join() !== all.join() && a.parts.join() !== listeningParts.join()));
   return (
     <FocusRoom
       paper={id}
@@ -282,7 +364,7 @@ export function ExamSession({
         save({ ...a, answers, flags });
       }}
       onSubmit={() => save({ ...a, done: true, index: 0, readingNumber: undefined })}
-      audio={a.parts.some(n => n <= 4) ? test.audio : ''}
+      audio={hasListening && !useGroupClips ? test.audio : ''}
       exit={() => open(null)}
     />
   );

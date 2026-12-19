@@ -370,7 +370,7 @@ function PrivateWriting({
                             {en ? topic.en : topic.vi}
                           </span>
                         )}
-                        <span className="notebook-card-mark">{item.title}</span>
+                        <span>{item.title}</span>
                       </h3>
 
                       <div className="mt-auto flex flex-wrap items-center gap-2 pt-0.5">

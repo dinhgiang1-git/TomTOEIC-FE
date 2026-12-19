@@ -16,7 +16,6 @@ export type ScoreCardPayload = {
   correctCount: number;
   totalCount: number;
   parts: ScoreCardPart[];
-  referralCode?: string | null;
   en?: boolean;
 };
 
@@ -168,7 +167,7 @@ export function downloadScoreCardPng(payload: ScoreCardPayload): void {
     ctx.fillText(`${row.correct}/${row.total} (${row.pct}%)`, 1002, y);
   });
 
-  // Footer Viral Referral Strip
+  // Footer Brand Strip
   drawRoundRect(ctx, 76, 494, width - 152, 72, 16);
   ctx.fillStyle = 'rgba(255, 207, 96, 0.14)';
   ctx.fill();
@@ -178,13 +177,9 @@ export function downloadScoreCardPng(payload: ScoreCardPayload): void {
 
   ctx.fillStyle = '#ffe59a';
   ctx.font = '700 20px system-ui, -apple-system, Segoe UI, sans-serif';
-  const cta = payload.referralCode
-    ? en
-      ? `Join me on TomTOEIC · Use code ${payload.referralCode} for 3 FREE Premium days!`
-      : `Luyện TOEIC cùng mình · Nhập mã ${payload.referralCode} nhận ngay 3 ngày Premium miễn phí!`
-    : en
-      ? 'Practice 20 Full TOEIC Tests + AI Coach on TomTOEIC'
-      : 'Luyện 20 đề TOEIC Full Test + Chấm AI chuyên sâu tại TomTOEIC';
+  const cta = en
+    ? 'Practice 20 Full TOEIC Tests + AI Coach on TomTOEIC'
+    : 'Luyện 20 đề TOEIC Full Test + Chấm AI chuyên sâu tại TomTOEIC';
   ctx.fillText(cta, 104, 538);
 
   const link = document.createElement('a');

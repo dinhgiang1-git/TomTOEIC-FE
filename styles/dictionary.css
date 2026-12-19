@@ -576,9 +576,6 @@
   .dictionary-keywords button {
     min-height: var(--ctrl-h-xs);
   }
-  .support-chat-root section[role='dialog'] {
-    height: min(65dvh, calc(100dvh - 120px));
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

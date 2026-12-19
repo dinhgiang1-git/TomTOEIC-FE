@@ -3,7 +3,6 @@
 import { ArrowRight, Download, Sparkles, Target } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
-import { loadGrowthSummary } from '../lib/billing-api';
 import { downloadScoreCardPng } from '../lib/score-card';
 import { useProgress } from './progress-provider';
 import { useEntitlement } from './use-entitlement';
@@ -75,18 +74,9 @@ export function SampleConversionCard({
   const estTotal = estL + estR;
   const isPremium = Boolean(entitlement?.canAccessPremiumExams);
 
-  async function handleDownloadCard() {
+  function handleDownloadCard() {
     if (exporting) return;
     setExporting(true);
-    let referralCode: string | null = null;
-    if (user) {
-      try {
-        const growth = await loadGrowthSummary();
-        referralCode = growth.referralCode;
-      } catch {
-        /* fallback without code */
-      }
-    }
     downloadScoreCardPng({
       learnerName: user?.displayName || t('Học viên TomTOEIC', 'TomTOEIC Learner'),
       testTitle: t('Đề thi thử Sample TOEIC', 'Sample TOEIC Practice Test'),
@@ -96,7 +86,6 @@ export function SampleConversionCard({
       correctCount: totalCorrect,
       totalCount: totalQuestions,
       parts: partRows,
-      referralCode,
       en,
     });
     setExporting(false);
@@ -126,7 +115,7 @@ export function SampleConversionCard({
           <button
             type="button"
             disabled={exporting}
-            onClick={() => void handleDownloadCard()}
+            onClick={handleDownloadCard}
             className="inline-flex cursor-pointer items-center gap-1 rounded border border-edge/40 bg-surface-muted px-2.5 py-0.5 text-caption font-semibold text-ink"
           >
             <Download size={13} aria-hidden="true" />

@@ -235,7 +235,7 @@ export function SpeakingCatalog({
 
                       <div className="grid gap-1">
                         <h3 className="m-0 text-[1.05rem] font-bold leading-snug text-ink">
-                          <span className="notebook-card-mark">{item.title}</span>
+                          <span>{item.title}</span>
                         </h3>
                         <p className="m-0 text-caption text-ink-muted">{item.titleVi}</p>
                       </div>

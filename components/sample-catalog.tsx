@@ -5,21 +5,23 @@ import { ArrowLeft, ArrowRight, History } from 'lucide-react';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Dialog } from './ui/dialog';
 import { sampleTotals } from '../lib/sample-stats';
+import { httpRequest } from '../lib/http-client';
 import { useProgress } from './progress-provider';
 import { ExamSession, type Attempt, type Paper, storageKey, readAttempts } from './sample-exam';
 
-const papers = [
-  { id: 1, load: () => import('./sample-toeic.json').then(m => m.default) },
-  { id: 2, load: () => import('./sample-toeic-2.json').then(m => m.default) },
-  { id: 3, load: () => import('./sample-toeic-3.json').then(m => m.default) },
-  { id: 4, load: () => import('./sample-toeic-4.json').then(m => m.default) },
-  { id: 5, load: () => import('./sample-toeic-5.json').then(m => m.default) },
-  { id: 6, load: () => import('./sample-toeic-6.json').then(m => m.default) },
-  { id: 7, load: () => import('./sample-toeic-7.json').then(m => m.default) },
-  { id: 8, load: () => import('./sample-toeic-8.json').then(m => m.default) },
-  { id: 9, load: () => import('./sample-toeic-9.json').then(m => m.default) },
-  { id: 10, load: () => import('./sample-toeic-10.json').then(m => m.default) },
-].map(p => ({ ...p, title: 'Sample TOEIC Test ' + p.id }));
+const papers = Array.from({ length: 10 }, (_, index) => {
+  const id = index + 1;
+  return {
+    id,
+    title: 'Sample TOEIC Test ' + id,
+    load: (signal?: AbortSignal) =>
+      httpRequest<Paper>(`/api/exams/samples/${id}`, {
+        authMode: 'public',
+        signal,
+        timeoutMs: 25000,
+      }),
+  };
+});
 
 type Entry = (typeof papers)[number];
 const partSizes = [6, 25, 39, 30, 30, 16, 54];
@@ -28,17 +30,17 @@ function SelectedPaper({ paper, en, start }: { paper: Entry; en: boolean; start:
   const [test, setTest] = useState<Paper>();
   const [error, setError] = useState(false);
   useEffect(() => {
-    let live = true;
+    const controller = new AbortController();
     paper
-      .load()
+      .load(controller.signal)
       .then(data => {
-        if (live) setTest(data);
+        if (!controller.signal.aborted) setTest(data);
       })
       .catch(() => {
-        if (live) setError(true);
+        if (!controller.signal.aborted) setError(true);
       });
     return () => {
-      live = false;
+      controller.abort();
     };
   }, [paper]);
   return (

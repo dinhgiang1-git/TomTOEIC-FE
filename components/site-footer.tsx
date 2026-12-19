@@ -36,7 +36,7 @@ export function SiteFooter() {
     {
       title: t.account,
       links: [
-        { href: '/nang-cap/', label: preferences.language === 'en' ? 'Upgrade' : 'Nâng cấp' },
+        { href: '/nang-cap/', label: preferences.language === 'en' ? 'Membership' : 'Hội viên' },
         { href: '/tai-khoan/', label: ui('manageAccount') },
         { href: '/cai-dat/', label: t.settings },
       ],
@@ -52,7 +52,7 @@ export function SiteFooter() {
       <div aria-hidden="true" className="mt-auto" />
       <footer
         role="contentinfo"
-        className="@container mx-[calc(-1*var(--app-main-inset))] -mb-[var(--app-main-inset)] mt-[var(--home-gap,clamp(1.8rem,3.6vw,3.25rem))] border-t border-edge bg-[color-mix(in_srgb,var(--app-surface)_80%,var(--app-paper))]"
+        className="winter-snow-cap-edge @container mx-[calc(-1*var(--app-main-inset))] -mb-[var(--app-main-inset)] mt-[var(--home-gap,clamp(1.8rem,3.6vw,3.25rem))] border-t border-edge bg-[color-mix(in_srgb,var(--app-surface)_80%,var(--app-paper))]"
       >
         <div className="grid gap-x-[clamp(1rem,3vw,2.5rem)] gap-y-6 px-[var(--app-main-inset)] py-[clamp(1.25rem,3.5vw,2rem)] @[25rem]:grid-cols-2 @[46rem]:grid-cols-[minmax(0,1.55fr)_repeat(3,minmax(0,1fr))]">
           <div>

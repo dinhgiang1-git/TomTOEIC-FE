@@ -267,19 +267,41 @@ export function SpeakingRecorderDeck({
           )}
         </div>
 
-        {signedIn && aiAvailable && <TurnHint en={en} revision={activeAttempt?.id} />}
         {signedIn && aiAvailable && (
-          <label className="flex items-center gap-2 px-4 pb-2 text-caption">
-            <input
-              type="checkbox"
-              checked={useAi}
-              onChange={e => onUseAiChange(e.target.checked)}
-            />
-            {t(
-              'Chấm AI khi có thể · 1 lượt. Bỏ chọn để chấm cơ bản miễn phí.',
-              'Use AI if available · 1 turn. Uncheck for free basic grading.'
-            )}
-          </label>
+          <div className="px-4 pb-3">
+            <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
+              <span className="grid min-w-0 gap-0.5">
+                <span className="text-ui font-bold">{t('Chấm bằng AI', 'AI grading')}</span>
+                <span id="speaking-ai-cost" className="text-caption text-ink-muted">
+                  {t(
+                    'AI chấm bài dùng 1 lượt. Tắt để chấm cơ bản miễn phí.',
+                    'AI grading uses 1 turn. Turn off for free basic grading.'
+                  )}
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                aria-label={t('Chấm bằng AI', 'AI grading')}
+                aria-describedby="speaking-ai-cost"
+                className="peer sr-only"
+                checked={useAi}
+                onChange={e => onUseAiChange(e.target.checked)}
+              />
+              <span
+                aria-hidden="true"
+                className="relative h-6 w-11 shrink-0 rounded-full border-2 border-edge bg-surface-muted transition-colors peer-checked:bg-action peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus motion-reduce:transition-none"
+              >
+                <span
+                  className={cx(
+                    'absolute top-0.5 left-0.5 size-4 rounded-full border border-edge bg-surface transition-transform motion-reduce:transition-none',
+                    useAi && 'translate-x-5'
+                  )}
+                />
+              </span>
+            </label>
+            <TurnHint en={en} revision={activeAttempt?.id} />
+          </div>
         )}
         <div className="grid gap-2 border-t border-line bg-surface-muted/35 px-4 py-3">
           {!ready ? (

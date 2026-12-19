@@ -372,7 +372,7 @@ export function RoadmapCurriculum({ en, score }: { en: boolean; score?: number }
                     ) : (
                       <Button
                         size="sm"
-                        variant={suggested ? 'primary' : 'ghost'}
+                        variant="primary"
                         className="ml-auto"
                         disabled={loading}
                         aria-expanded={studying}

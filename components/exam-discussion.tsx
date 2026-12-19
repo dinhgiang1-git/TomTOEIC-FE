@@ -18,6 +18,20 @@ type Comment = {
 };
 type Page = { items: Comment[]; more: boolean };
 
+const avatarColors = ['#925125', '#365db0', '#a23f69', '#6950a3', '#137366', '#526331'];
+
+function avatarColor(name: string) {
+  let hash = 0;
+  for (const char of name.trim()) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return avatarColors[hash % avatarColors.length];
+}
+
+function commentsUrl(paper: number | string) {
+  return typeof paper === 'number'
+    ? '/api/exams/sample/' + paper + '/comments'
+    : '/api/exams/' + encodeURIComponent(paper) + '/comments';
+}
+
 function Composer({
   paper,
   en,
@@ -27,7 +41,7 @@ function Composer({
   onPosted,
   onCancel,
 }: {
-  paper: number;
+  paper: number | string;
   en: boolean;
   parent?: Comment;
   target?: Comment;
@@ -67,7 +81,7 @@ function Composer({
     try {
       requestId.current ||= reviewId();
       const saved = await assessmentRequest<Comment>(
-        '/api/exams/sample/' + paper + '/comments',
+        commentsUrl(paper),
         new AbortController().signal,
         'POST',
         {
@@ -179,6 +193,55 @@ function Composer({
   );
 }
 
+function CommentBody({ comment, en }: { comment: Comment; en: boolean }) {
+  const body = useRef<HTMLParagraphElement>(null);
+  const [long, setLong] = useState(false);
+  const [open, setOpen] = useState(false);
+  const id = useId();
+
+  useEffect(() => {
+    const node = body.current;
+    if (!node) return;
+    const measure = () => {
+      const lineHeight = parseFloat(window.getComputedStyle(node).lineHeight);
+      setLong(node.scrollHeight > lineHeight * 4 + 1);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [comment.body]);
+
+  return (
+    <div className="min-w-0">
+      <p
+        ref={body}
+        id={id}
+        className={
+          'm-0 whitespace-pre-wrap text-ui leading-6 [overflow-wrap:anywhere]' +
+          (open ? '' : ' line-clamp-4')
+        }
+      >
+        {comment.replyToName && (
+          <span className="font-medium text-link">@{comment.replyToName} </span>
+        )}
+        {comment.body}
+      </p>
+      {long && (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          className="mt-1 cursor-pointer rounded text-xs font-medium text-link hover:underline"
+          onClick={() => setOpen(value => !value)}
+        >
+          {open ? (en ? 'Show less' : 'Thu gọn') : en ? 'Read more' : 'Đọc tiếp'}
+        </button>
+      )}
+    </div>
+  );
+}
+
 function Thread({
   paper,
   en,
@@ -187,28 +250,32 @@ function Thread({
   compose = false,
   onCancel,
   onReply,
-  depth = 0,
 }: {
-  paper: number;
+  paper: number | string;
   en: boolean;
   parent?: Comment;
   root?: Comment;
   compose?: boolean;
   onCancel?: () => void;
   onReply?: () => void;
-  depth?: number;
 }) {
-  const url = '/api/exams/sample/' + paper + '/comments';
+  const url = commentsUrl(paper);
   const [items, setItems] = useState<Comment[]>([]);
   const [more, setMore] = useState(false);
   const [cursor, setCursor] = useState(0);
   const [nextCursor, setNextCursor] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const [visible, setVisible] = useState(3);
   const [expanded, setExpanded] = useState<number[]>([]);
   const [replyTarget, setReplyTarget] = useState<number | null>(null);
+  const listId = useId();
+  const anchor = useRef<HTMLDivElement>(null);
   const parentId = parent?.id;
   const t = (vi: string, english: string) => (en ? english : vi);
+  const shown = parent ? items : items.slice(0, visible);
+  const canShowMore = !parent && items.length > visible;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -236,7 +303,7 @@ function Thread({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [url, parentId, cursor]);
+  }, [url, parentId, cursor, revision]);
 
   function posted(comment: Comment) {
     setItems(prev => {
@@ -248,48 +315,50 @@ function Thread({
   }
 
   return (
-    <div className="grid min-w-0 gap-2">
+    <div ref={anchor} className="grid min-w-0 scroll-mt-24 gap-2">
       {!parent && <Composer paper={paper} en={en} onPosted={posted} />}
-      <ol className={'m-0 grid list-none p-0 ' + (parent ? 'gap-3' : 'divide-y divide-line')}>
-        {items.map(item => {
+      <ol id={listId} className="m-0 grid min-w-0 list-none gap-3 p-0 pt-1">
+        {shown.map(item => {
           const open = expanded.includes(item.id);
           const initials = item.name
             .trim()
             .split(/\s+/)
             .slice(-2)
             .map(word => word[0])
-            .join('');
+            .join('')
+            .toUpperCase();
           return (
-            <li key={item.id} className={parent ? '' : 'py-3 first:pt-4'}>
-              <div className={'flex items-start ' + (parent ? 'gap-2' : 'gap-3')}>
+            <li key={item.id} className="min-w-0">
+              <div className="flex items-start gap-2.5">
                 <span
                   aria-hidden="true"
+                  style={{ backgroundColor: avatarColor(item.name) }}
                   className={
-                    'grid shrink-0 place-items-center rounded-full bg-link/8 text-xs font-semibold text-link ' +
+                    'grid shrink-0 place-items-center rounded-full text-xs font-semibold text-white ' +
                     (parent ? 'size-6' : 'size-8')
                   }
                 >
                   {initials}
                 </span>
-                <div className="grid min-w-0 flex-1 gap-1">
-                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                    <strong className="text-ui font-semibold [overflow-wrap:anywhere]">
-                      {item.name}
-                    </strong>
-                    <time dateTime={item.createdAt} className="text-xs text-ink-muted">
-                      {new Date(item.createdAt).toLocaleString(en ? 'en-GB' : 'vi-VN', {
-                        dateStyle: 'short',
-                        timeStyle: 'short',
-                      })}
-                    </time>
+                <div className="min-w-0 flex-1">
+                  <div className="grid w-fit max-w-full gap-1 rounded-2xl rounded-tl-sm border border-edge/15 bg-ink/5 px-3 py-2 sm:max-w-[72ch] sm:px-4">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      <strong className="text-ui font-semibold [overflow-wrap:anywhere]">
+                        {item.name}
+                      </strong>
+                      <time dateTime={item.createdAt} className="text-xs text-ink-muted">
+                        {new Date(item.createdAt).toLocaleString(en ? 'en-GB' : 'vi-VN', {
+                          dateStyle: 'short',
+                          timeStyle: 'short',
+                        })}
+                      </time>
+                    </div>
+                    <CommentBody comment={item} en={en} />
                   </div>
-                  <p className="m-0 whitespace-pre-wrap text-ui leading-relaxed [overflow-wrap:anywhere]">
-                    {item.body}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-3 text-xs">
                     <button
                       type="button"
-                      className="cursor-pointer rounded py-0.5 font-semibold text-ink-muted hover:text-link"
+                      className="cursor-pointer rounded py-1 font-medium text-ink-muted hover:text-link"
                       onClick={() => {
                         setExpanded(prev => (prev.includes(item.id) ? prev : [...prev, item.id]));
                         setReplyTarget(item.id);
@@ -297,11 +366,11 @@ function Thread({
                     >
                       {t('Trả lời', 'Reply')}
                     </button>
-                    {item.replies > 0 && (
+                    {(item.replies > 0 || open) && (
                       <button
                         type="button"
                         aria-expanded={open}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded py-0.5 font-semibold text-link"
+                        className="inline-flex cursor-pointer items-center gap-1 rounded py-1 font-medium text-link"
                         onClick={() => {
                           setExpanded(prev =>
                             open ? prev.filter(id => id !== item.id) : [...prev, item.id]
@@ -310,33 +379,38 @@ function Thread({
                         }}
                       >
                         <ChevronDown size={13} className={open ? 'rotate-180' : ''} />
-                        {item.replies} {t('trả lời', 'replies')}
+                        {open
+                          ? t('Ẩn trả lời', 'Hide replies')
+                          : t(
+                              'Xem ' + item.replies + ' trả lời',
+                              'View ' + item.replies + ' replies'
+                            )}
                       </button>
                     )}
                   </div>
-                  {open && (
-                    <div
-                      className="mt-1 border-l border-link/20 pl-2 sm:pl-3"
-                      style={depth > 1 ? { marginLeft: -16 } : undefined}
-                    >
-                      <Thread
-                        paper={paper}
-                        en={en}
-                        parent={item}
-                        root={root ?? item}
-                        depth={depth + 1}
-                        compose={replyTarget === item.id}
-                        onCancel={() => setReplyTarget(null)}
-                        onReply={() =>
-                          setItems(prev =>
-                            prev.map(c => (c.id === item.id ? { ...c, replies: c.replies + 1 } : c))
-                          )
-                        }
-                      />
-                    </div>
-                  )}
                 </div>
               </div>
+              {open && (
+                <div
+                  className={
+                    parent ? 'mt-3' : 'ml-4 mt-2 border-l border-link/30 py-1 pl-5 sm:pl-6'
+                  }
+                >
+                  <Thread
+                    paper={paper}
+                    en={en}
+                    parent={item}
+                    root={root ?? item}
+                    compose={replyTarget === item.id}
+                    onCancel={() => setReplyTarget(null)}
+                    onReply={() =>
+                      setItems(prev =>
+                        prev.map(c => (c.id === item.id ? { ...c, replies: c.replies + 1 } : c))
+                      )
+                    }
+                  />
+                </div>
+              )}
             </li>
           );
         })}
@@ -352,40 +426,73 @@ function Thread({
           onCancel={onCancel}
         />
       )}
-      {loading && !more && (
+      {loading && (
         <p role="status" className="m-0 text-caption text-ink-muted">
           {t('Đang tải…', 'Loading…')}
         </p>
+      )}
+      {loadError && (
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-caption text-ink-muted">
+          {t('Chưa tải được bình luận.', 'Could not load comments.')}
+          <Button size="sm" variant="secondary" onClick={() => setRevision(n => n + 1)}>
+            {t('Thử lại', 'Retry')}
+          </Button>
+        </div>
       )}
       {!loading && !loadError && !items.length && !parent && (
         <p className="m-0 py-2 text-caption text-ink-muted">
           {t('Chưa có bình luận cho đề này.', 'No comments on this test yet.')}
         </p>
       )}
-      {more && !loadError && (
-        <Button
-          size="sm"
-          variant="secondary"
-          className="w-full"
-          busy={loading}
-          disabled={loading}
-          onClick={() => setCursor(nextCursor)}
-        >
-          {loading ? t('Đang tải…', 'Loading…') : t('Xem thêm', 'Show more')}
-        </Button>
-      )}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {(canShowMore || more) && !loadError && (
+          <Button
+            size="sm"
+            variant="secondary"
+            busy={loading}
+            disabled={loading}
+            aria-controls={listId}
+            onClick={() => {
+              if (canShowMore) setVisible(n => n + 3);
+              else {
+                setVisible(items.length + 3);
+                setCursor(nextCursor);
+              }
+            }}
+          >
+            {parent
+              ? t('Xem thêm trả lời', 'Show more replies')
+              : t('Xem thêm bình luận', 'Show more comments')}
+          </Button>
+        )}
+        {!parent && visible > 3 && items.length > 3 && (
+          <button
+            type="button"
+            aria-controls={listId}
+            className="cursor-pointer rounded px-2 py-2 text-xs font-medium text-ink-muted hover:text-link"
+            onClick={() => {
+              setVisible(3);
+              setExpanded([]);
+              setReplyTarget(null);
+              anchor.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+            }}
+          >
+            {t('Thu gọn', 'Show less')}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
 
-export function ExamDiscussion({ paper, en }: { paper: number; en: boolean }) {
+export function ExamDiscussion({ paper, en }: { paper: number | string; en: boolean }) {
   return (
     <section className="grid w-full min-w-0 gap-3 rounded-xl border border-edge/25 bg-surface p-4 sm:p-5">
       <h2 className="m-0 flex items-center gap-2 text-base font-bold">
         <MessageCircle size={18} className="text-link" />
         {en ? 'Test discussion' : 'Thảo luận về đề thi'}
       </h2>
-      <Thread key={paper} paper={paper} en={en} />
+      <Thread key={typeof paper + ':' + paper} paper={paper} en={en} />
     </section>
   );
 }

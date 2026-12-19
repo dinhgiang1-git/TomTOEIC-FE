@@ -34,7 +34,7 @@ export function HomeHero({ donationQr }: { donationQr: string | null }) {
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] items-center gap-[clamp(0.5rem,1.5vw,1.25rem)] max-[950px]:w-[min(100%,24rem)]">
         <aside
           aria-labelledby="home-donation-title"
-          className="grid justify-items-center gap-[0.35rem] rounded-[0.85rem] bg-[color-mix(in_srgb,hsl(var(--accent))_42%,transparent)] px-[0.65rem] py-[0.8rem] text-center"
+          className="winter-snow-cap-sm grid justify-items-center gap-[0.35rem] rounded-[0.85rem] bg-[color-mix(in_srgb,hsl(var(--accent))_42%,transparent)] px-[0.65rem] py-[0.8rem] text-center"
         >
           <h2 id="home-donation-title" className="m-0 text-[0.9375rem] font-bold">
             {ui('donateTitle')}

@@ -24,7 +24,7 @@
 }
 
 /* Main shell background stays unified across every route; home adds only a gentle top atmospheric wash */
-.main-surface:has(> :is([data-page='home'], [data-page='development'])) {
+.main-surface:has(:is([data-page='home'], [data-page='development'])) {
   --home-gap: clamp(1.8rem, 3.6vw, 3.25rem);
   background-color: var(--app-paper);
   background-image:
@@ -35,7 +35,7 @@
     24px 24px;
 }
 
-.main-surface:has(> [data-page='catalog']) {
+.main-surface:has([data-page='catalog']) {
   background-color: var(--app-paper);
   background-image: radial-gradient(circle, var(--nh-dot-color) 1.15px, transparent 1.35px);
   background-size: 24px 24px;

@@ -1,23 +1,24 @@
 'use client';
 
 import {
-  ArrowLeft,
   Bell,
   Inbox,
   LayoutDashboard,
   RefreshCw,
   ShieldCheck,
+  Sparkles,
   TrendingUp,
   Users,
 } from 'lucide-react';
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { loadAdminMonitoring, type AdminMonitoringSnapshot } from '../lib/admin-api';
 import type { AuthUser } from '../lib/auth';
 import { loadAdminBillingAnalytics, type AdminGrowthAnalytics } from '../lib/billing-api';
 import { cx } from '../lib/ui-variants';
 import { AccountsTab } from './admin/accounts-tab';
+import { DevToolsGuardCard } from './admin/devtools-guard-card';
 import { OverviewTab } from './admin/overview-tab';
+import { WinterEffectsCard } from './admin/winter-effects-card';
 import { AdminBillingAnalytics } from './admin-billing-analytics';
 import { AdminSupport, useSupportSummary } from './admin-support';
 import { useAuthModal } from './auth-modal';
@@ -30,7 +31,7 @@ import { PageContainer } from './ui/page-container';
 import { DashboardIcon } from './ui/page-icons';
 import { SegmentedControl, segmentButtonClass } from './ui/segmented-control';
 
-type MonitorTab = 'overview' | 'accounts' | 'revenue' | 'support';
+type MonitorTab = 'overview' | 'accounts' | 'revenue' | 'support' | 'effects';
 
 export function AdminDashboard() {
   const { t, ui } = usePreferences();
@@ -39,13 +40,6 @@ export function AdminDashboard() {
 
   return (
     <PageContainer className="grid gap-4 py-[clamp(0.4rem,2vw,1.25rem)]">
-      <Link
-        className="inline-flex items-center gap-[0.4rem] justify-self-start text-ui text-link underline underline-offset-[0.2em]"
-        href="/"
-      >
-        <ArrowLeft size={16} aria-hidden="true" />
-        {ui('backToStudy')}
-      </Link>
       {!ready ? (
         <PanelSkeleton label={ui('checkingAccess')} />
       ) : user && user.role !== 'USER' ? (
@@ -78,7 +72,7 @@ function AdminWorkspace({ displayName, role }: { displayName: string; role: Auth
   const canMonitor = role === 'ADMIN' || role === 'OWNER';
 
   const tabs: MonitorTab[] = canMonitor
-    ? ['overview', 'accounts', 'revenue', 'support']
+    ? ['overview', 'accounts', 'revenue', 'support', 'effects']
     : ['support'];
   const [tab, setTab] = useState<MonitorTab>(tabs[0]);
   const [days, setDays] = useState<7 | 30 | 90>(30);
@@ -167,12 +161,13 @@ function AdminWorkspace({ displayName, role }: { displayName: string; role: Auth
       icon: Inbox,
       badge: unreadCount > 0 ? unreadCount : undefined,
     },
+    effects: { label: copy('Hiệu ứng & Hệ thống', 'Effects & System'), icon: Sparkles },
   };
 
   return (
     <div className="grid gap-4">
       {/* Compact Executive Command Header */}
-      <header className="flex flex-wrap items-center justify-between gap-3 rounded-[0.95rem] border border-edge bg-[linear-gradient(125deg,hsl(var(--accent)/0.45),var(--app-surface)_72%)] px-4 py-3.5 sm:px-5">
+      <header className="winter-snow-cap flex flex-wrap items-center justify-between gap-3 rounded-[0.95rem] border border-edge bg-[linear-gradient(125deg,hsl(var(--accent)/0.45),var(--app-surface)_72%)] px-4 py-3.5 sm:px-5">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full border border-link/30 bg-surface/80 px-2.5 py-0.5 text-xs font-bold text-link">
@@ -344,6 +339,11 @@ function AdminWorkspace({ displayName, role }: { displayName: string; role: Auth
           }
           revision={revision}
         />
+      ) : tab === 'effects' ? (
+        <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+          <WinterEffectsCard en={en} />
+          <DevToolsGuardCard en={en} />
+        </div>
       ) : (
         <AdminSupport summary={summary} />
       )}

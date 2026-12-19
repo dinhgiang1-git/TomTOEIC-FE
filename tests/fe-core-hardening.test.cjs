@@ -274,19 +274,13 @@ test('SupportChat skips /api/support/unread polling while open and pauses timers
   assert.equal(intervals.size, 0);
 });
 
-test('upgrade-plans validates https checkoutUrl and wraps localStorage access safely', () => {
-  const throwingStorage = {
-    getItem() { throw new Error('SecurityError'); },
-    setItem() { throw new Error('QuotaExceededError'); },
-    removeItem() { throw new Error('SecurityError'); },
-  };
+test('upgrade-plans validates https checkoutUrl safely', () => {
   const mod = transpileAndLoad(
     'components/upgrade-plans.tsx',
     name => {
       if (name === 'react' || name === 'react/jsx-runtime') return require(name);
       return new Proxy({}, { get: () => () => null });
     },
-    { window: { localStorage: throwingStorage } },
   );
 
   assert.equal(mod.isSafeCheckoutUrl('https://pay.payos.vn/web/abc123'), true);
@@ -297,10 +291,6 @@ test('upgrade-plans validates https checkoutUrl and wraps localStorage access sa
   assert.equal(mod.isSafeCheckoutUrl(''), false);
   assert.equal(mod.isSafeCheckoutUrl(null), false);
   assert.equal(mod.isSafeCheckoutUrl(undefined), false);
-
-  assert.doesNotThrow(() => mod.writePendingRef('FRIEND10'));
-  assert.equal(mod.readPendingRef(), '');
-  assert.doesNotThrow(() => mod.clearPendingRef());
 });
 
 test('sample-exam storageKey falls back to guest instead of undefined', () => {

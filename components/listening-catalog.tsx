@@ -233,7 +233,7 @@ function AudioListeningCatalog() {
                       </div>
                       <div className="flex flex-1 flex-col gap-3 p-5">
                         <h3 className="m-0 text-lg font-bold leading-snug notebook-card-heading">
-                          <span className="notebook-card-mark">{lesson.title}</span>
+                          <span>{lesson.title}</span>
                         </h3>
                         <p className="m-0 inline-flex items-center gap-2 text-sm text-ink-muted">
                           <BookOpen size={15} aria-hidden="true" />

@@ -7,6 +7,7 @@ import { ThemeProvider } from '../components/theme-provider';
 import { AuthModalProvider } from '../components/auth-modal';
 import { PreferencesProvider } from '../components/preferences-provider';
 import { SettingsModalProvider } from '../components/settings-modal';
+import { DevToolsGuard } from '../components/devtools-guard';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -32,7 +33,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <ProgressProvider>
               <AuthModalProvider>
                 <SettingsModalProvider>
-                  <AppShell footer={<SiteFooter />}>{children}</AppShell>
+                  <DevToolsGuard>
+                    <AppShell footer={<SiteFooter />}>{children}</AppShell>
+                  </DevToolsGuard>
                 </SettingsModalProvider>
               </AuthModalProvider>
             </ProgressProvider>

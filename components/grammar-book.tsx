@@ -387,7 +387,7 @@ export function GrammarBook({ level }: { level: { slug: string; label: string } 
                             isLastViewed && 'text-link'
                           )}
                         >
-                          <span className="notebook-card-mark">{lessonTitle(item)}</span>
+                          <span>{lessonTitle(item)}</span>
                         </h2>
                         {item.topicVi && (
                           <p className="m-0 text-sm text-ink-muted">{item.topicVi}</p>

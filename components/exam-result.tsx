@@ -2,7 +2,6 @@
 import { Download } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
-import { loadGrowthSummary } from '../lib/billing-api';
 import { examEstimatedScore, type ExamResult } from '../lib/exam-api';
 import { downloadScoreCardPng } from '../lib/score-card';
 import { useProgress } from './progress-provider';
@@ -23,18 +22,9 @@ export function ExamResultSummary({
   const { user } = useProgress();
   const [exporting, setExporting] = useState(false);
 
-  async function handleDownloadCard() {
+  function handleDownloadCard() {
     if (exporting) return;
     setExporting(true);
-    let referralCode: string | null = null;
-    if (user) {
-      try {
-        const growth = await loadGrowthSummary();
-        referralCode = growth.referralCode;
-      } catch {
-        /* non-blocking */
-      }
-    }
     downloadScoreCardPng({
       learnerName: user?.displayName || t('Học viên TomTOEIC', 'TomTOEIC Learner'),
       testTitle: result.testTitle,
@@ -49,7 +39,6 @@ export function ExamResultSummary({
         total: p.questionCount,
         pct: p.accuracyPercent,
       })),
-      referralCode,
       en,
     });
     setExporting(false);
@@ -87,7 +76,7 @@ export function ExamResultSummary({
             size="xs"
             variant="secondary"
             disabled={exporting}
-            onClick={() => void handleDownloadCard()}
+            onClick={handleDownloadCard}
           >
             <Download size={14} aria-hidden="true" />
             {exporting

@@ -287,6 +287,15 @@ export function TopicStudyPlayer({
     setAnswer('');
     setResult(null);
   }
+  function navigateCard(direction: -1 | 1) {
+    if (learning.saving || learning.error) return;
+    stopAutomatic();
+    if (direction === 1) return advance();
+    feedbackSound.stop();
+    setPosition(current => (current - 1 + order.length) % order.length);
+    setRevealed(false);
+  }
+
   async function remember(value: boolean) {
     stopAutomatic();
     if (!revealed) return;
@@ -382,7 +391,7 @@ export function TopicStudyPlayer({
       const control = isStudyControl(event.target);
       const flashFocused =
         event.target instanceof HTMLElement &&
-        Boolean(event.target.closest('[data-study-flashcard]'));
+        Boolean(event.target.closest('[data-study-flashcard], [data-card-nav]'));
       if (mode === 'flash' && !editing) {
         if ((event.code === 'Space' || event.key === 'Enter') && !control) {
           event.preventDefault();
@@ -392,13 +401,7 @@ export function TopicStudyPlayer({
         if (!control || flashFocused || /^[12av]$/i.test(event.key)) {
           if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
             event.preventDefault();
-            stopAutomatic();
-            if (event.key === 'ArrowRight') advance();
-            else {
-              feedbackSound.stop();
-              setPosition(current => (current - 1 + order.length) % order.length);
-              setRevealed(false);
-            }
+            navigateCard(event.key === 'ArrowRight' ? 1 : -1);
             return;
           }
           if ((event.key === '1' || event.key === '2') && ready) {
@@ -695,6 +698,9 @@ export function TopicStudyPlayer({
           {label('Bí quá thì nghe', 'Need a hint? Listen')}
         </span>
       )}
+      {mode === 'flash' && revealed && learning.remote && word.id && (
+        <SentencePractice key={word.id} id={word.id} term={word.term} en={en} />
+      )}
       <SpeakButton
         onPlay={() => stopAutomatic()}
         audio={word.audio}
@@ -711,32 +717,55 @@ export function TopicStudyPlayer({
     </div>
   );
 
+  function cardArrow(direction: -1 | 1) {
+    const previous = direction === -1;
+    const Icon = previous ? ChevronLeft : ChevronRight;
+    const title = previous
+      ? label('Thẻ trước', 'Previous card')
+      : position === order.length - 1
+        ? label('Kết thúc lượt', 'Finish round')
+        : label('Thẻ tiếp theo', 'Next card');
+    return (
+      <Button
+        data-card-nav
+        size="sm"
+        title={title}
+        aria-label={title}
+        disabled={learning.saving || Boolean(learning.error) || (previous && order.length === 1)}
+        onClick={() => navigateCard(direction)}
+      >
+        <Icon size={20} aria-hidden="true" />
+      </Button>
+    );
+  }
+
   const playerFooter = (mode === 'flash' || mode === 'listening') && (
     <div className="grid justify-items-center gap-2 border-t border-edge/22 bg-surface px-4 py-3 dark:border-edge/28">
-      <div className="flex flex-wrap justify-center gap-3">
+      <div className="flex max-w-full items-center justify-center gap-2 @[26rem]:gap-3">
         {mode === 'flash' ? (
           <>
-            {revealed && learning.remote && word.id && (
-              <SentencePractice key={word.id} id={word.id} term={word.term} en={en} />
-            )}
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={!ready || !revealed}
-              onClick={() => remember(false)}
-            >
-              <X size={18} aria-hidden="true" />
-              {label('Cần ôn thêm', 'Practise again')}
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={!ready || !revealed}
-              onClick={() => remember(true)}
-            >
-              <Check size={18} aria-hidden="true" />
-              {label('Đã thuộc', 'Known')}
-            </Button>
+            {cardArrow(-1)}
+            <div className="grid min-w-0 gap-2 @[26rem]:flex @[26rem]:gap-3">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={!ready || !revealed}
+                onClick={() => remember(false)}
+              >
+                <X size={18} aria-hidden="true" />
+                {label('Cần ôn thêm', 'Practise again')}
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={!ready || !revealed}
+                onClick={() => remember(true)}
+              >
+                <Check size={18} aria-hidden="true" />
+                {label('Đã thuộc', 'Known')}
+              </Button>
+            </div>
+            {cardArrow(1)}
           </>
         ) : (
           <Button

@@ -22,32 +22,32 @@
   /* Leave touch-only scrolling and forced-colors mode to the platform. */
   @media (any-pointer: fine) and (forced-colors: none) {
     :root {
-      --scroll-thumb: color-mix(in srgb, var(--app-ink-muted) 72%, transparent);
-      --scroll-hover: color-mix(in srgb, var(--app-link) 62%, var(--app-ink-muted));
+      --scroll-thumb: color-mix(in srgb, var(--app-ink-muted) 42%, transparent);
+      --scroll-hover: color-mix(in srgb, var(--app-ink-muted) 72%, transparent);
     }
 
     /* A non-auto scrollbar-width or scrollbar-color overrides WebKit parts. */
     @supports selector(::-webkit-scrollbar) {
       ::-webkit-scrollbar {
-        width: 10px;
-        height: 10px;
+        width: 7px;
+        height: 7px;
       }
       :root::-webkit-scrollbar {
-        width: 12px;
-        height: 12px;
+        width: 8px;
+        height: 8px;
       }
       ::-webkit-scrollbar-track,
       ::-webkit-scrollbar-corner {
         background: transparent;
       }
       ::-webkit-scrollbar-track:vertical {
-        margin-block: 5px;
+        margin-block: 4px;
       }
       ::-webkit-scrollbar-track:horizontal {
-        margin-inline: 5px;
+        margin-inline: 4px;
       }
       dialog::-webkit-scrollbar-track:vertical {
-        margin-block: 10px;
+        margin-block: 8px;
       }
       ::-webkit-scrollbar-button {
         display: none;

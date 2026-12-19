@@ -89,12 +89,12 @@ export function GiftRedeemPage() {
       <header className="text-center">
         <h1 className="m-0 flex items-center justify-center gap-2 text-page font-extrabold">
           <Gift size={26} aria-hidden="true" />
-          {t('Nhận Quà tặng & Suất Nhóm Premium', 'Redeem Premium Gift & Squad Seat')}
+          {t('Kích hoạt Suất Nhóm & Quà tặng', 'Redeem Squad Seat & Gift')}
         </h1>
         <p className="mb-0 mt-2 text-ui text-ink-muted">
           {t(
-            'Nhập mã Vé tặng bạn 7 ngày hoặc mã Suất Nhóm Học Chung để kích hoạt Premium ngay trên tài khoản của bạn.',
-            'Enter a 7-day Friend Gift Pass or Study Squad invite code to activate Premium on your own account.'
+            'Nhập mã Suất Nhóm Học Chung hoặc mã quà tặng để kích hoạt Hội viên trên tài khoản của bạn.',
+            'Enter a Study Squad invite code or gift code to activate Membership on your account.'
           )}
         </p>
       </header>

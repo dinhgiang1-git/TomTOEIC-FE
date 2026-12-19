@@ -118,7 +118,7 @@ function VideoCard({
         </div>
         <div className="flex flex-1 flex-col gap-1.5 p-3.5">
           <h3 className="m-0 line-clamp-2 text-[0.9375rem] font-bold leading-snug text-ink">
-            <span className="notebook-card-mark">{video.title}</span>
+            <span>{video.title}</span>
           </h3>
           <div className="flex items-center justify-between gap-2">
             <p className="m-0 truncate text-xs text-ink-muted">{creator}</p>

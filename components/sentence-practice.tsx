@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { PenLine } from 'lucide-react';
 import { assessmentRequest } from '../lib/assessment-api';
 import { ApiError } from '../lib/vocabulary-api';
 import { Button } from './ui/button';
@@ -53,14 +54,15 @@ export function SentencePractice({ id, term, en }: { id: string; term: string; e
 
   return (
     <>
-      <Button
+      <button
         type="button"
-        variant="secondary"
-        size="sm"
+        aria-haspopup="dialog"
+        className="inline-flex h-[var(--ctrl-h-sm)] cursor-pointer items-center gap-1.5 rounded-full bg-link/15 px-3 text-caption font-semibold whitespace-nowrap text-link ring-1 ring-link/40 ring-inset transition-[opacity,background-color] duration-200 hover:bg-link/22 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link motion-reduce:transition-none starting:opacity-0"
         onClick={() => dialog.current?.showModal()}
       >
+        <PenLine size={15} strokeWidth={2.4} aria-hidden="true" />
         {t('Đặt câu với AI', 'Practise with AI')}
-      </Button>
+      </button>
       <dialog
         ref={dialog}
         aria-label={t('Tự đặt câu', 'Write a sentence')}

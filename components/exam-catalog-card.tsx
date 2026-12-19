@@ -95,7 +95,7 @@ export function ExamCatalogCard(props: ExamCatalogCardProps) {
           {collection}
         </span>
         <strong title={title} className="notebook-card-heading relative text-xl leading-snug">
-          <span className="notebook-card-mark">{heading}</span>
+          <span>{heading}</span>
         </strong>
       </span>
       <span className="grid grid-cols-2 divide-x divide-line px-4 py-3 text-ui">

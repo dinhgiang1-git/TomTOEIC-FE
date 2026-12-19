@@ -88,7 +88,7 @@ export function UpgradeReason({
               offer.attempts +
               ' lượt ở một kỹ năng thuộc nhóm này. '
           : null}
-        {en ? 'All plans include the full library.' : 'Cả ba kỳ Premium đều mở trọn kho bài.'}
+        {en ? 'All plans include the full library.' : 'Mọi thời hạn Hội viên đều mở trọn kho bài.'}
       </p>
     </aside>
   );

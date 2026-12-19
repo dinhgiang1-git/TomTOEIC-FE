@@ -108,7 +108,9 @@ export function Stadium({ celebrate }: { celebrate: boolean }) {
           style={
             {
               left: 2 + ((i * 37) % 96) + '%',
-              top: 3 + ((i * 53) % 36) + '%',
+              '--top': 3 + ((i * 53) % 36) + '%',
+              '--fall-time': 6 + (i % 5) * 0.7 + 's',
+              '--phase': -((i * 1.73) % 8) + 's',
               '--tilt': ((i * 43) % 180) + 'deg',
               '--delay': ((i * 71) % 620) + 'ms',
               '--paper': ['#ffda69', '#86dcff', '#fa8da1', '#a89bff', '#8df6c5'][i % 5],

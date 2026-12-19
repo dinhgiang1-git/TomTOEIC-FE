@@ -18,22 +18,12 @@
  transition:transform var(--notebook-motion) var(--notebook-ease),box-shadow var(--notebook-motion) var(--notebook-ease),border-color var(--notebook-motion) var(--notebook-ease);
 }
 .notebook-sound-symbol,.notebook-card-heading { transition:color var(--notebook-motion) var(--notebook-ease); }
-.notebook-card-mark {
- --mark-color:color-mix(in srgb,var(--app-warning) 58%,transparent);
- background-image:linear-gradient(transparent 56%,var(--mark-color) 56%,var(--mark-color) 90%,transparent 90%);
- background-repeat:no-repeat; background-position:left bottom; background-size:0% 100%; border-radius:2px;
- padding-inline:2px; margin-inline:-2px; box-decoration-break:clone; -webkit-box-decoration-break:clone;
- transition:background-size var(--notebook-motion) var(--notebook-ease);
-}
-.dark .notebook-card-mark { --mark-color:color-mix(in srgb,var(--app-warning) 28%,transparent); }
 .notebook-card:is(:focus-visible,:has(:focus-visible)) { border-color:var(--card-accent-edge); transform:translate3d(-1.5px,-4px,0); box-shadow:4.5px 6px 0 var(--card-shadow-hover,var(--card-accent-edge)); }
 .notebook-card:focus-visible { outline:3px solid var(--app-focus); outline-offset:4px; }
-.notebook-card:is(:focus-visible,:has(:focus-visible)) .notebook-card-mark { background-size:100% 100%; }
 .notebook-card:is(:focus-visible,:has(:focus-visible)) :is(.notebook-sound-symbol,.notebook-card-heading) { color:var(--card-accent-edge); }
 @media (hover:hover) and (pointer:fine) {
  .notebook-card-hit:hover { z-index:2; }
  .notebook-card-hit:hover > .notebook-card { border-color:var(--card-accent-edge); transform:translate3d(-1.5px,-4px,0); box-shadow:4.5px 6px 0 var(--card-shadow-hover,var(--card-accent-edge)); }
- .notebook-card-hit:hover > .notebook-card .notebook-card-mark { background-size:100% 100%; }
  .notebook-card-hit:hover > .notebook-card :is(.notebook-sound-symbol,.notebook-card-heading) { color:var(--card-accent-edge); }
 }
 .notebook-card:active,.notebook-card-hit > .notebook-card:active { transform:translate3d(1.5px,1.5px,0); box-shadow:.5px .5px 0 var(--card-shadow,var(--nh-shadow-color)); transition-duration:95ms; }
@@ -54,7 +44,7 @@
   }
 }
 @media (prefers-reduced-motion:reduce) {
- .notebook-card,.notebook-sound-symbol,.notebook-card-mark,.notebook-card-heading { transition:none; }
+ .notebook-card,.notebook-sound-symbol,.notebook-card-heading { transition:none; }
  .notebook-card:is(:active,:focus-visible,:has(:focus-visible)),.notebook-card-hit:hover > .notebook-card { transform:none; }
  .notebook-card[data-last-viewed="true"] { animation:none; }
 }
@@ -364,3 +354,213 @@
  .notebook-card-hit:hover > .notebook-card[data-last-viewed="true"] { box-shadow:0 0 0 0px color-mix(in srgb,var(--app-action) 0%,transparent),4.5px 6px 0 var(--app-action); }
 }
 .notebook-card-hit > .notebook-card[data-last-viewed="true"]:active { box-shadow:0 0 0 0px color-mix(in srgb,var(--app-action) 0%,transparent),.5px .5px 0 var(--app-action); }
+
+/* ============================================================================
+   Winter Atmosphere & Sculpted Snow Caps (only when html[data-winter-snow='on'])
+   ============================================================================ */
+html[data-winter-snow='on'] main.main-surface::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 220px;
+  pointer-events: none;
+  z-index: -2;
+  background: linear-gradient(
+    180deg,
+    rgba(165, 210, 255, 0.14) 0%,
+    rgba(186, 224, 255, 0.04) 55%,
+    transparent 100%
+  );
+}
+
+html.dark[data-winter-snow='on'] main.main-surface::before {
+  background: linear-gradient(
+    180deg,
+    rgba(147, 197, 253, 0.075) 0%,
+    rgba(147, 197, 253, 0.02) 55%,
+    transparent 100%
+  );
+}
+
+html[data-winter-snow='on'] .winter-snow-cap,
+html[data-winter-snow='on'] .winter-snow-cap-sm,
+html[data-winter-snow='on'] .winter-snow-cap-edge {
+  position: relative;
+}
+
+/* Light mode: crisp powdery snow with delicate sky-blue belly shadow + top-only hairline contour */
+html[data-winter-snow='on'] .winter-snow-cap::after,
+html[data-winter-snow='on'] .winter-snow-cap-sm::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 16' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='68%25' stop-color='%23ecf5ff'/%3E%3Cstop offset='100%25' stop-color='%23cfe3f8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M2 14.5 C10 14.5 16 7.5 34 6.8 C56 6.0 74 10.2 102 8.2 C132 6.0 154 2.6 190 4.8 C222 7.0 248 9.2 280 6.6 C306 4.5 332 7.2 348 11.8 C352 13.0 355 14.5 358 14.5 C354 15.6 340 15.8 320 15.5 C260 14.8 100 14.8 40 15.5 C20 15.8 6 15.6 2 14.5 Z' fill='url(%23g)'/%3E%3Cpath d='M2 14.5 C10 14.5 16 7.5 34 6.8 C56 6.0 74 10.2 102 8.2 C132 6.0 154 2.6 190 4.8 C222 7.0 248 9.2 280 6.6 C306 4.5 332 7.2 348 11.8 C352 13.0 355 14.5 358 14.5' fill='none' stroke='%2389afd6' stroke-opacity='0.55' stroke-width='1' vector-effect='non-scaling-stroke' stroke-linecap='round'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 1.5px 2px rgba(72, 114, 160, 0.2));
+}
+
+/* Dark mode: luminous frost-white snow with cool ice belly and soft contact shadow */
+html.dark[data-winter-snow='on'] .winter-snow-cap::after,
+html.dark[data-winter-snow='on'] .winter-snow-cap-sm::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 16' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f6faff'/%3E%3Cstop offset='60%25' stop-color='%23daeafa'/%3E%3Cstop offset='100%25' stop-color='%23abc6e6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M2 14.5 C10 14.5 16 7.5 34 6.8 C56 6.0 74 10.2 102 8.2 C132 6.0 154 2.6 190 4.8 C222 7.0 248 9.2 280 6.6 C306 4.5 332 7.2 348 11.8 C352 13.0 355 14.5 358 14.5 C354 15.6 340 15.8 320 15.5 C260 14.8 100 14.8 40 15.5 C20 15.8 6 15.6 2 14.5 Z' fill='url(%23g)'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 2px 3px rgba(8, 12, 22, 0.45));
+  opacity: 0.92;
+}
+
+html[data-winter-snow='on'] .winter-snow-cap::after {
+  top: -6.5px;
+  left: 16px;
+  right: 16px;
+  height: 10px;
+}
+
+html[data-winter-snow='on'] .winter-snow-cap-sm::after {
+  top: -4.5px;
+  left: 14px;
+  right: 14px;
+  height: 7.5px;
+}
+
+/* Seamless repeating snow horizon for full-width footer top edge */
+html[data-winter-snow='on'] .winter-snow-cap-edge::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  top: -7px;
+  left: 0;
+  right: 0;
+  height: 10px;
+  background-repeat: repeat-x;
+  background-size: 360px 10px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 14' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='70%25' stop-color='%23e8f3ff'/%3E%3Cstop offset='100%25' stop-color='%23cde2f8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 10 C32 10 54 4.5 92 5.2 C130 5.9 152 10.2 192 8.4 C232 6.6 264 3.6 304 5.8 C332 7.4 346 10 360 10 L360 14 L0 14 Z' fill='url(%23g)'/%3E%3Cpath d='M0 10 C32 10 54 4.5 92 5.2 C130 5.9 152 10.2 192 8.4 C232 6.6 264 3.6 304 5.8 C332 7.4 346 10 360 10' fill='none' stroke='%2385abd4' stroke-opacity='0.45' stroke-width='1'/%3E%3C/svg%3E");
+  opacity: 0.92;
+}
+
+html.dark[data-winter-snow='on'] .winter-snow-cap-edge::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 14' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f2f8ff'/%3E%3Cstop offset='65%25' stop-color='%23d4e6fa'/%3E%3Cstop offset='100%25' stop-color='%23a6c3e4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 10 C32 10 54 4.5 92 5.2 C130 5.9 152 10.2 192 8.4 C232 6.6 264 3.6 304 5.8 C332 7.4 346 10 360 10 L360 14 L0 14 Z' fill='url(%23g)'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 2px 3px rgba(8, 12, 22, 0.4));
+  opacity: 0.85;
+}
+
+/* ============================================================================
+   Smooth Page Transitions & Route Progress Indicator
+   ============================================================================ */
+.page-transition-enter {
+  animation: page-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.route-progress-track {
+  transition: opacity 200ms ease;
+}
+
+.route-progress-track[data-state='finishing'] {
+  opacity: 0;
+}
+
+.route-progress-bar {
+  background: linear-gradient(90deg, var(--app-action), #ffd25a, var(--app-action));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--app-action) 65%, transparent);
+  transition: width 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.route-loading-overlay {
+  animation: route-overlay-in 180ms ease-out both;
+}
+
+@keyframes route-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ============================================================================
+   Smooth Mobile Navigation Drawer Slide & Backdrop Fade
+   ============================================================================ */
+.mobile-nav-drawer[open] {
+  animation: mobile-drawer-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mobile-nav-drawer[open]::backdrop {
+  backdrop-filter: blur(2px);
+  animation: mobile-backdrop-in 240ms ease-out both;
+}
+
+.mobile-nav-drawer[open][data-closing='true'] {
+  animation: mobile-drawer-out 200ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+.mobile-nav-drawer[open][data-closing='true']::backdrop {
+  animation: mobile-backdrop-out 200ms ease-in both;
+}
+
+@keyframes mobile-drawer-in {
+  from {
+    opacity: 0.7;
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mobile-drawer-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0.7;
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+@keyframes mobile-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mobile-backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-transition-enter,
+  .route-loading-overlay,
+  .mobile-nav-drawer[open],
+  .mobile-nav-drawer[open]::backdrop,
+  .mobile-nav-drawer[open][data-closing='true'],
+  .mobile-nav-drawer[open][data-closing='true']::backdrop {
+    animation: none;
+  }
+  .route-progress-bar,
+  .route-progress-track {
+    transition: none;
+  }
+}

@@ -444,7 +444,7 @@ export function formatBillingDate(iso: string, en: boolean): string {
 }
 
 export function tierLabel(tier: BillingTier, en: boolean): string {
-  if (tier === 'INTENSIVE') return 'Premium';
-  if (tier === 'PRO') return 'Plus';
+  if (tier === 'INTENSIVE') return en ? 'Member' : 'Hội viên';
+  if (tier === 'PRO') return en ? 'Member Plus' : 'Hội viên+';
   return en ? 'Free' : 'Miễn phí';
 }

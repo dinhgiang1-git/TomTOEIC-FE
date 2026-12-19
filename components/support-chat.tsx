@@ -2,7 +2,11 @@
 
 import {
   Check,
-  Headphones,
+  BookOpen,
+  Bug,
+  ChevronRight,
+  CircleUserRound,
+  Lightbulb,
   Loader2,
   ImagePlus,
   Maximize2,
@@ -11,6 +15,8 @@ import {
   Send,
   X,
 } from 'lucide-react';
+import Image from 'next/image';
+import TextareaAutosize from 'react-textarea-autosize';
 import Link from 'next/link';
 import {
   useEffect,
@@ -46,7 +52,7 @@ export function SupportChat({
   onOpenChange?: (open: boolean) => void;
   hidden?: boolean;
 }) {
-  const { t, ui, preferences } = usePreferences();
+  const { ui, preferences } = usePreferences();
   const en = preferences.language === 'en';
   const copy = (vi: string, english: string) => (en ? english : vi);
   const [internalOpen, setInternalOpen] = useState(false);
@@ -67,6 +73,33 @@ export function SupportChat({
   const readThrough = useRef('');
   const [loadError, setLoadError] = useState(false);
   const [error, setError] = useState<ChatError | null>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const topics = [
+    {
+      Icon: BookOpen,
+      title: copy('Hỏi về bài học', 'Study questions'),
+      hint: copy('Đáp án, cách giải hoặc lộ trình học', 'Answers, explanations or study plans'),
+      starter: copy('Mình muốn hỏi về ', 'I have a question about '),
+    },
+    {
+      Icon: CircleUserRound,
+      title: copy('Tài khoản và hội viên', 'Account and membership'),
+      hint: copy('Đăng nhập, thanh toán hoặc quyền lợi', 'Sign-in, payments or benefits'),
+      starter: copy('Mình cần hỗ trợ về ', 'I need help with '),
+    },
+    {
+      Icon: Bug,
+      title: copy('Báo lỗi', 'Report a problem'),
+      hint: copy('Gửi kèm ảnh màn hình nếu có', 'Include a screenshot if you have one'),
+      starter: copy('Mình gặp lỗi khi ', 'I ran into a problem when '),
+    },
+    {
+      Icon: Lightbulb,
+      title: copy('Góp ý cho TomTOEIC', 'Share feedback'),
+      hint: copy('Đề xuất nội dung hoặc tính năng', 'Suggest a lesson or feature'),
+      starter: copy('Mình đề xuất ', 'I would like to suggest '),
+    },
+  ];
   const launcher = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -87,7 +120,7 @@ export function SupportChat({
   }, [open]);
 
   useEffect(() => {
-    if (open && followLatest.current && log.current)
+    if (open && lastMessage && followLatest.current && log.current)
       log.current.scrollTop = log.current.scrollHeight;
   }, [open, lastMessage]);
 
@@ -167,7 +200,8 @@ export function SupportChat({
     let pending = false;
     let timer: number | null = null;
     const controller = new AbortController();
-    requests.current.add(controller);
+    const activeRequests = requests.current;
+    activeRequests.add(controller);
 
     async function load() {
       if (pending || document.hidden) return;
@@ -227,7 +261,7 @@ export function SupportChat({
     return () => {
       active = false;
       controller.abort();
-      requests.current.delete(controller);
+      activeRequests.delete(controller);
       stopTimer();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
@@ -331,7 +365,7 @@ export function SupportChat({
     <div
       hidden={hidden}
       data-dict-ignore
-      className="support-chat-root [--chat-right:max(0.85rem,env(safe-area-inset-right))] [--chat-bottom:max(0.85rem,env(safe-area-inset-bottom))] [--chat-header:#1e293f] fixed right-[var(--chat-right)] bottom-[var(--chat-bottom)] z-[5]"
+      className="support-chat-root [--chat-right:max(0.85rem,env(safe-area-inset-right))] [--chat-bottom:max(0.85rem,env(safe-area-inset-bottom))] fixed right-[var(--chat-right)] bottom-[var(--chat-bottom)] z-[5]"
     >
       <Button
         ref={launcher}
@@ -371,21 +405,25 @@ export function SupportChat({
             if (event.key === 'Escape') close();
           }}
           className={cx(
-            'sketch-surface max-w-[calc(100vw-var(--chat-right)-2rem)] absolute right-0 bottom-[calc(100%+0.65rem)] grid grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-[1.15rem] border border-edge bg-surface shadow-[0_16px_50px_rgb(15_25_43/0.22)] dark:border-edge/85',
+            'sketch-surface absolute right-0 bottom-[calc(100%+0.65rem)] grid grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-[1.15rem] border border-edge/35 bg-surface shadow-[0_12px_44px_rgb(15_25_43/0.2)]',
             expanded
               ? 'h-[min(43rem,calc(100dvh-var(--chat-bottom)-4.5rem))] w-[min(38rem,calc(100vw-var(--chat-right)-0.85rem))]'
               : 'h-[min(34rem,calc(100dvh-var(--chat-bottom)-4.5rem))] w-[min(25rem,calc(100vw-var(--chat-right)-0.85rem))]'
           )}
         >
-          <header className="flex items-center gap-2 bg-[var(--chat-header)] py-4 pr-3 pl-4 text-[#fff5df]">
-            <span className="mr-1 grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10">
-              <Headphones size={21} />
-            </span>
-            <h2 id="support-chat-title" className="m-0 min-w-0 flex-1 text-[1.08rem] font-bold">
-              {copy('Nhắn với TomTOEIC', 'Message TomTOEIC')}
-              <span className="mt-0.5 block text-xs font-normal text-white/70">
-                {copy('Hỗ trợ học tập & lắng nghe góp ý', 'Study support & feedback')}
-              </span>
+          <header className="flex items-center gap-1 border-b border-edge/15 bg-surface py-3 pr-2 pl-4">
+            <Image
+              src="/brand/tom-toeic-avatar-stylized.webp"
+              alt=""
+              width={36}
+              height={36}
+              className="mr-1.5 size-9 shrink-0 object-contain"
+            />
+            <h2
+              id="support-chat-title"
+              className="m-0 min-w-0 flex-1 text-base font-bold leading-tight"
+            >
+              {copy('Hỗ trợ TomTOEIC', 'TomTOEIC Support')}
             </h2>
             <button
               type="button"
@@ -409,7 +447,7 @@ export function SupportChat({
             </button>
           </header>
           <div
-            className="flex min-h-0 flex-col gap-[0.65rem] overflow-y-auto bg-paper p-4"
+            className="flex min-h-0 flex-col gap-[0.65rem] overflow-y-auto overscroll-contain bg-paper p-4"
             ref={log}
             onScroll={event => {
               const element = event.currentTarget;
@@ -445,7 +483,6 @@ export function SupportChat({
                     {message.sender === 'learner' ? ui('chatYou') : ui('chatSupport')}
                   </span>
                   {message.body && <p className="m-0 whitespace-pre-wrap">{message.body}</p>}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   {message.image && (
                     <img
                       src={message.image}
@@ -471,132 +508,159 @@ export function SupportChat({
                 {copy('Đang tải hội thoại…', 'Loading conversation…')}
               </p>
             ) : (
-              <div className="m-auto flex flex-col items-center gap-3 px-3 py-6 text-center">
-                <span className="grid h-16 w-16 place-items-center rounded-2xl bg-accent/45 text-link">
-                  <MessageCircle size={30} />
-                </span>
-                <h3 className="m-0 text-xl font-bold">
-                  {copy('TomTOEIC nghe bạn đây!', 'We’re here to help!')}
+              <div className="mx-auto my-auto grid w-full max-w-md shrink-0 gap-3 text-left">
+                <h3 className="m-0 text-lg font-bold leading-tight">
+                  {copy('Bạn cần giúp gì?', 'How can we help?')}
                 </h3>
-                <p className="m-0 max-w-xs text-ui text-ink-muted">
-                  {copy(
-                    'Bạn gặp khó khăn khi học hay có ý tưởng muốn chia sẻ? Hãy để lại lời nhắn cho chúng tôi.',
-                    'Need help studying or have an idea? Leave us a message.'
-                  )}
-                </p>
-                <div className="mt-2 flex flex-wrap justify-center gap-2">
-                  {[
-                    copy('Tôi cần hỗ trợ học tập', 'I need study support'),
-                    copy('Tôi muốn báo lỗi', 'I found a bug'),
-                    copy('Tôi có góp ý', 'I have feedback'),
-                  ].map(text => (
-                    <button
-                      key={text}
-                      type="button"
-                      disabled={!userId}
-                      onClick={() => {
-                        setDraft(text);
-                        panel.current?.querySelector('textarea')?.focus();
-                      }}
-                      className="rounded-full border border-line bg-surface px-3 py-2 text-xs hover:bg-accent disabled:opacity-50"
-                    >
-                      {text}
-                    </button>
-                  ))}
+                <div className="divide-y divide-edge/15 overflow-hidden rounded-xl border border-edge/20 bg-surface">
+                  {topics.map(({ Icon, title, hint, starter }) => {
+                    const row = (
+                      <>
+                        <Icon size={19} aria-hidden="true" className="shrink-0 text-link" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-ui font-semibold">{title}</span>
+                          <span className="block text-xs leading-snug text-ink-muted">{hint}</span>
+                        </span>
+                        {canSend && (
+                          <ChevronRight size={16} aria-hidden="true" className="text-ink-muted" />
+                        )}
+                      </>
+                    );
+                    const layout = 'flex w-full items-center gap-3 px-3 py-2.5 text-left';
+                    return canSend ? (
+                      <button
+                        key={title}
+                        type="button"
+                        disabled={sending}
+                        className={cx(
+                          layout,
+                          'cursor-pointer hover:bg-link/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-link'
+                        )}
+                        onClick={() => {
+                          if (!draft.trim() || topics.some(topic => topic.starter === draft))
+                            setDraft(starter);
+                          input.current?.focus();
+                        }}
+                      >
+                        {row}
+                      </button>
+                    ) : (
+                      <div key={title} className={layout}>
+                        {row}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
           </div>
-          <form className="border-t border-line bg-surface p-3" onSubmit={send}>
-            {!userId ? (
-              <p className="mx-[0.15rem] mt-0 mb-[0.45rem] text-ui text-ink-muted">
-                <Link href="/tai-khoan/" onClick={close} className="text-link">
-                  {t.login}
-                </Link>{' '}
-                {ui('chatLoginNote')}
-              </p>
-            ) : null}
-            {loadError && (
-              <p className="mx-[0.15rem] mt-0 mb-[0.45rem] text-ui text-ink-muted" role="status">
-                {ui('chatLoadError')}{' '}
-                <button
-                  type="button"
-                  className="font-semibold text-link underline"
-                  onClick={() => setRevision(n => n + 1)}
-                >
-                  {copy('Thử lại', 'Retry')}
-                </button>
-              </p>
-            )}
-            {error && (
-              <p className="mx-[0.15rem] mt-0 mb-[0.45rem] text-ui text-ink-muted" role="alert">
-                {ui(error)}
-              </p>
-            )}
-            {attachment && (
-              <div className="mb-[0.4rem] flex items-center justify-between gap-[0.4rem] rounded-[0.35rem] bg-surface-muted px-[0.45rem]">
-                <span className="overflow-hidden text-ellipsis whitespace-nowrap">
-                  {attachment.name}
-                </span>
-                <button
-                  type="button"
-                  className={headerIconClass}
-                  aria-label={ui('chatRemoveImage')}
-                  disabled={sending}
-                  onClick={() => setAttachment(null)}
-                >
-                  <X size={16} aria-hidden="true" />
-                </button>
-              </div>
-            )}
-            <div className="grid grid-cols-[var(--ctrl-h-md)_minmax(0,1fr)_var(--ctrl-h-md)] gap-[0.45rem] [--composer-height:var(--ctrl-h-md)]">
-              <input
-                id="support-chat-file"
-                className="peer sr-only"
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                aria-label={ui('chatAttach')}
-                disabled={!canSend || sending || reading}
-                onChange={attachImage}
-              />
-              <label
-                className="inline-flex min-h-[var(--ctrl-h-md)] w-full items-center justify-center rounded-[0.45rem] border border-edge bg-surface p-0 text-ink shadow-none hover:bg-accent hover:text-accent-ink peer-enabled:cursor-pointer peer-disabled:cursor-default peer-disabled:opacity-55 peer-focus-visible:outline-2 peer-focus-visible:outline-focus peer-focus-visible:outline-offset-2"
-                htmlFor="support-chat-file"
-                title={ui('chatAttach')}
+          {!userId ? (
+            <div className="border-t border-edge/15 p-4 text-center">
+              <Link
+                href="/tai-khoan/"
+                onClick={close}
+                className="block rounded-xl bg-action px-3 py-2.5 text-ui font-bold text-action-ink"
               >
-                <ImagePlus size={19} aria-hidden="true" />
-              </label>
-              <textarea
-                aria-label={ui('chatInput')}
-                placeholder={ui('chatPlaceholder')}
-                rows={1}
-                maxLength={2000}
-                disabled={!canSend || sending}
-                value={draft}
-                onChange={event => setDraft(event.target.value)}
-                className="min-h-[var(--ctrl-h-md)] w-full resize-none rounded-[0.45rem] border border-edge bg-paper px-[0.65rem] py-[calc((var(--composer-height)-1.25em-2px)/2)] font-inherit leading-[1.25] text-ink"
-              />
-              <Button
-                type="submit"
-                variant="primary"
-                aria-label={sending ? ui('chatSending') : ui('chatSend')}
-                disabled={!canSend || sending || reading || (!draft.trim() && !attachment)}
-                className="min-h-[var(--ctrl-h-md)] w-full rounded-[0.45rem] border p-0 shadow-none hover:transform-none active:transform-none"
-              >
-                {sending ? (
-                  <Loader2 size={18} className="animate-spin" aria-hidden="true" />
-                ) : (
-                  <Send size={18} aria-hidden="true" />
+                {copy('Đăng nhập để nhắn tin', 'Sign in to message us')}
+              </Link>
+              <p className="mt-2 mb-0 text-xs text-ink-muted">
+                {copy(
+                  'Bạn có thể quay lại đây để xem phản hồi.',
+                  'Come back here to read our reply.'
                 )}
-              </Button>
+              </p>
             </div>
-            <p className="mb-0 mt-2 text-center text-xs text-ink-muted">
-              {copy(
-                'Chúng tôi sẽ phản hồi tại đây. Bạn có thể quay lại sau.',
-                'We’ll reply here. You can return later.'
+          ) : (
+            <form className="border-t border-edge/15 bg-surface p-3" onSubmit={send}>
+              {loadError && (
+                <p className="mx-[0.15rem] mt-0 mb-[0.45rem] text-ui text-ink-muted" role="status">
+                  {ui('chatLoadError')}{' '}
+                  <button
+                    type="button"
+                    className="font-semibold text-link underline"
+                    onClick={() => setRevision(n => n + 1)}
+                  >
+                    {copy('Thử lại', 'Retry')}
+                  </button>
+                </p>
               )}
-            </p>
-          </form>
+              {error && (
+                <p className="mx-[0.15rem] mt-0 mb-[0.45rem] text-ui text-ink-muted" role="alert">
+                  {ui(error)}
+                </p>
+              )}
+              {attachment && (
+                <div className="mb-[0.4rem] flex items-center justify-between gap-[0.4rem] rounded-[0.35rem] bg-surface-muted px-[0.45rem]">
+                  <span className="overflow-hidden text-ellipsis whitespace-nowrap">
+                    {attachment.name}
+                  </span>
+                  <button
+                    type="button"
+                    className={headerIconClass}
+                    aria-label={ui('chatRemoveImage')}
+                    disabled={sending}
+                    onClick={() => setAttachment(null)}
+                  >
+                    <X size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+              <div className="rounded-xl border border-edge/35 bg-surface p-2 focus-within:border-link focus-within:ring-2 focus-within:ring-link/10">
+                <TextareaAutosize
+                  ref={input}
+                  aria-label={ui('chatInput')}
+                  placeholder={copy('Viết tin nhắn cho TomTOEIC…', 'Write to TomTOEIC…')}
+                  minRows={2}
+                  maxRows={4}
+                  maxLength={2000}
+                  disabled={sending}
+                  value={draft}
+                  onChange={event => setDraft(event.target.value)}
+                  className="block w-full resize-none border-0 bg-transparent px-1 py-0.5 text-ui leading-5 text-ink outline-none focus-visible:outline-none"
+                />
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <input
+                    id="support-chat-file"
+                    className="peer sr-only"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    aria-label={ui('chatAttach')}
+                    disabled={!canSend || sending || reading}
+                    onChange={attachImage}
+                  />
+                  <label
+                    className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-1.5 text-xs font-medium text-ink-muted hover:bg-link/5 hover:text-link peer-enabled:cursor-pointer peer-disabled:opacity-55 peer-focus-visible:outline-2 peer-focus-visible:outline-focus"
+                    htmlFor="support-chat-file"
+                    title={ui('chatAttach')}
+                  >
+                    <ImagePlus size={17} aria-hidden="true" />
+                    {copy('Thêm ảnh', 'Add image')}
+                  </label>
+                  <Button
+                    size="sm"
+                    type="submit"
+                    variant="primary"
+                    aria-label={sending ? ui('chatSending') : ui('chatSend')}
+                    disabled={!canSend || sending || reading || (!draft.trim() && !attachment)}
+                    className="rounded-lg px-4 shadow-none"
+                  >
+                    {copy('Gửi', 'Send')}
+                    {sending ? (
+                      <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Send size={15} aria-hidden="true" />
+                    )}
+                  </Button>
+                </div>
+              </div>
+              <p className="mb-0 mt-2 text-center text-xs text-ink-muted">
+                {copy(
+                  'TomTOEIC sẽ trả lời trong cuộc trò chuyện này.',
+                  'TomTOEIC will reply in this chat.'
+                )}
+              </p>
+            </form>
+          )}
         </section>
       )}
     </div>

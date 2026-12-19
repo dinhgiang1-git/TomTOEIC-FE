@@ -5,11 +5,12 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, BookOpen, Clock3, Headphones, Users } from 'lucide-react';
-import { loadExamSetup, startExam, type ExamSetup } from '../lib/exam-api';
+import { loadExamSetup, startExam, type ExamAttemptMode, type ExamSetup } from '../lib/exam-api';
 import { reviewId } from '../lib/grammar-studio-api';
 import { Button } from './ui/button';
 import { DropdownSelect } from './ui/dropdown-select';
 import { PanelSkeleton } from './ui/loading-skeleton';
+import { ExamDiscussion } from './exam-discussion';
 
 const names = [
   'Photographs',
@@ -25,6 +26,7 @@ export function ServerExamSetup({ slug, en }: { slug: string; en: boolean }) {
   const router = useRouter();
   const promptPremium = usePremiumPrompt();
   const [exam, setExam] = useState<ExamSetup>();
+  const [mode, setMode] = useState<ExamAttemptMode>('full');
   const [parts, setParts] = useState<number[]>([]);
   const [minutes, setMinutes] = useState(120);
   const [revision, setRevision] = useState(0);
@@ -43,6 +45,7 @@ export function ServerExamSetup({ slug, en }: { slug: string; en: boolean }) {
       .then(value => {
         if (controller.signal.aborted) return;
         setExam(value);
+        setMode('full');
         setParts(value.parts.map(p => p.part));
         setMinutes(value.durationMinutes);
       })
@@ -58,7 +61,7 @@ export function ServerExamSetup({ slug, en }: { slug: string; en: boolean }) {
     lock.current = true;
     setBusy(true);
     setStartError(false);
-    const options = { parts, durationMinutes: minutes, newAttempt: true };
+    const options = { parts, durationMinutes: minutes, mode, newAttempt: true };
     const key = JSON.stringify(options);
     if (job.current?.options !== key) job.current = { options: key, id: reviewId() };
     const controller = new AbortController();
@@ -107,25 +110,50 @@ export function ServerExamSetup({ slug, en }: { slug: string; en: boolean }) {
             </span>
           </div>
           <div className="flex flex-wrap gap-2">
-            {['Full Test', 'Listening', 'Reading'].map((label, index) => {
-              const selected = exam.parts
-                .filter(p => index === 0 || (index === 1 ? p.part <= 4 : p.part >= 5))
-                .map(p => p.part);
-              return (
-                <Button
-                  key={label}
-                  pressed={parts.join() === selected.join()}
-                  disabled={busy || !selected.length}
-                  variant={parts.join() === selected.join() ? 'primary' : 'secondary'}
-                  onClick={() => {
-                    setParts(selected);
-                    setMinutes([exam.durationMinutes, 45, 75][index]);
-                  }}
-                >
-                  {label}
-                </Button>
-              );
-            })}
+            {[
+              {
+                id: 'parts' as const,
+                label: t('Làm theo Part', 'By Parts'),
+                selected: [] as number[],
+                minutes: null as number | null,
+                disabled: !exam.parts.length,
+              },
+              {
+                id: 'full' as const,
+                label: 'Full Test',
+                selected: exam.parts.map(p => p.part),
+                minutes: exam.durationMinutes,
+                disabled: !exam.parts.length,
+              },
+              {
+                id: 'listening' as const,
+                label: 'Listening',
+                selected: exam.parts.filter(p => p.part <= 4).map(p => p.part),
+                minutes: 45,
+                disabled: !exam.parts.some(p => p.part <= 4),
+              },
+              {
+                id: 'reading' as const,
+                label: 'Reading',
+                selected: exam.parts.filter(p => p.part >= 5).map(p => p.part),
+                minutes: 75,
+                disabled: !exam.parts.some(p => p.part >= 5),
+              },
+            ].map(tab => (
+              <Button
+                key={tab.id}
+                pressed={mode === tab.id}
+                disabled={busy || tab.disabled}
+                variant={mode === tab.id ? 'primary' : 'secondary'}
+                onClick={() => {
+                  setMode(tab.id);
+                  setParts(tab.selected);
+                  if (tab.minutes !== null) setMinutes(tab.minutes);
+                }}
+              >
+                {tab.label}
+              </Button>
+            ))}
           </div>
           <div className="grid gap-5 md:grid-cols-2">
             {[Headphones, BookOpen].map((Icon, index) => (
@@ -136,33 +164,45 @@ export function ServerExamSetup({ slug, en }: { slug: string; en: boolean }) {
                 </h3>
                 {exam.parts
                   .filter(p => (index ? p.part >= 5 : p.part <= 4))
-                  .map(p => (
-                    <label
-                      key={p.part}
-                      className={
-                        'flex cursor-pointer items-center gap-3 rounded-xl border p-3 ' +
-                        (parts.includes(p.part) ? 'border-link/60 bg-link/5' : 'border-line')
-                      }
-                    >
-                      <input
-                        type="checkbox"
-                        checked={parts.includes(p.part)}
-                        disabled={busy}
-                        onChange={() =>
-                          setParts(prev =>
-                            prev.includes(p.part)
-                              ? prev.filter(n => n !== p.part)
-                              : [...prev, p.part].sort()
-                          )
+                  .map(p => {
+                    const locked = mode === 'full';
+                    return (
+                      <label
+                        key={p.part}
+                        className={
+                          'flex items-center gap-3 rounded-xl border p-3 ' +
+                          (locked ? 'cursor-not-allowed ' : 'cursor-pointer ') +
+                          (parts.includes(p.part) ? 'border-link/60 bg-link/5' : 'border-line')
                         }
-                      />
-                      <strong className="whitespace-nowrap">Part {p.part}</strong>
-                      <span className="flex-1 text-ui">{names[p.part - 1]}</span>
-                      <span className="text-caption tabular-nums text-ink-muted">
-                        {p.questionCount}
-                      </span>
-                    </label>
-                  ))}
+                      >
+                        <input
+                          type="checkbox"
+                          className={
+                            'size-4' +
+                            (locked
+                              ? ' cursor-not-allowed accent-neutral-500 grayscale opacity-60'
+                              : '')
+                          }
+                          checked={parts.includes(p.part)}
+                          disabled={busy || locked}
+                          onChange={() => {
+                            if (locked) return;
+                            setMode('parts');
+                            setParts(prev =>
+                              prev.includes(p.part)
+                                ? prev.filter(n => n !== p.part)
+                                : [...prev, p.part].sort((a, b) => a - b)
+                            );
+                          }}
+                        />
+                        <strong className="whitespace-nowrap">Part {p.part}</strong>
+                        <span className="flex-1 text-ui">{names[p.part - 1]}</span>
+                        <span className="text-caption tabular-nums text-ink-muted">
+                          {p.questionCount}
+                        </span>
+                      </label>
+                    );
+                  })}
               </div>
             ))}
           </div>
@@ -233,6 +273,7 @@ export function ServerExamSetup({ slug, en }: { slug: string; en: boolean }) {
           )}
         </section>
       )}
+      {exam && !loadError && <ExamDiscussion paper={slug} en={en} />}
     </div>
   );
 }

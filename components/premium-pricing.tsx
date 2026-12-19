@@ -1,68 +1,55 @@
-import { ArrowRight, CalendarDays, Flame, ShieldCheck, Sparkles, Users, Zap } from 'lucide-react';
-import { PlanPerks } from './plan-benefits';
+'use client';
+
+import {
+  ArrowRight,
+  Check,
+  Crown,
+  Flame,
+  ShieldCheck,
+  Sparkles,
+  Users,
+  Zap,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { formatVnd, type BillingPlansResponse, type PlanView } from '../lib/billing-api';
+import { PlanComparison } from './plan-benefits';
 import { Button } from './ui/button';
 import styles from './premium-pricing.module.css';
 
-const terms = [
-  { code: 'PREMIUM_MONTHLY', months: 1, vi: 'Tháng', en: 'Monthly' },
-  { code: 'PREMIUM_QUARTERLY', months: 3, vi: 'Quý', en: 'Quarterly' },
-  { code: 'PREMIUM_YEARLY', months: 12, vi: 'Năm', en: 'Yearly' },
+type TermSpec = {
+  code: string;
+  months: number;
+  isSprint?: boolean;
+  vi: string;
+  en: string;
+};
+
+const baseTerms: TermSpec[] = [
+  { code: 'PREMIUM_SPRINT_7D', months: 0, isSprint: true, vi: '7 ngày', en: '7 days' },
+  { code: 'PREMIUM_MONTHLY', months: 1, vi: '1 tháng', en: '1 month' },
+  { code: 'PREMIUM_QUARTERLY', months: 3, vi: '3 tháng', en: '3 months' },
+  { code: 'PREMIUM_YEARLY', months: 12, vi: '12 tháng', en: '12 months' },
 ];
 
-function Emblem({ months }: { months: number }) {
+function CrownMark() {
   return (
     <svg
-      className={styles.emblem}
-      viewBox="0 0 64 60"
+      className={styles.crownSvg}
+      viewBox="0 0 40 32"
       aria-hidden="true"
-      stroke="#281e39"
-      strokeWidth="3"
+      fill="none"
+      stroke="#2d1e12"
+      strokeWidth="2.4"
       strokeLinejoin="round"
       strokeLinecap="round"
     >
-      <circle cx="32" cy="31" r="26" fill="var(--accent)" stroke="none" />
-      {months === 12 ? (
-        <g transform="rotate(-8 32 30)">
-          <path fill="#ffb636" d="M7 18l14 9 11-18 11 18 14-9-6 26H13Z" />
-          <path d="M14 26l6 5 9-13" stroke="#fff7bc" fill="none" />
-          <path d="M32 23l6 8-6 8-6-8Z" fill="#fa687c" />
-          <rect x="12" y="41" width="40" height="9" rx="4" fill="#ffe58d" />
-          <g fill="#ffe58d">
-            <circle cx="7" cy="17" r="4" />
-            <circle cx="32" cy="8" r="4" />
-            <circle cx="57" cy="17" r="4" />
-          </g>
-        </g>
-      ) : months === 3 ? (
-        <g transform="rotate(-7 32 30)">
-          <path fill="#22b99c" d="M4 24 16 9H47L59 24 32 54Z" />
-          <path fill="#a9ffe1" d="M4 24 16 9H47L59 24Z" />
-          <path fill="#138b89" stroke="none" d="M32 51 44 25H56Z" />
-          <path fill="#66f3c1" d="M19 24 32 9 44 24 32 54Z" strokeWidth="2.4" />
-          <path fill="#dcfff2" d="M19 24 32 9 44 24Z" strokeWidth="2.4" />
-          <path fill="none" d="M16 9 19 24M47 9 44 24M5 24H58" strokeWidth="2.3" />
-          <path d="M24 28 29 40M11 21l5-7" stroke="#fffde1" strokeWidth="2.5" />
-          <path
-            d="M49 2l2.8 6.5L58 11l-6.2 2.3L49 20l-2.5-6.7L40 11l6.5-2.5Z"
-            fill="#fff2a0"
-            strokeWidth="2.3"
-          />
-        </g>
-      ) : (
-        <g>
-          <path fill="#527be6" d="M33 5A25 25 0 1 0 55 35C35 44 18 22 33 5Z" />
-          <path
-            fill="#caeaff"
-            stroke="none"
-            d="M28 7C12 18 18 42 44 44 27 56 7 42 9 27 10 18 17 10 28 7Z"
-          />
-          <path d="M13 28q1-9 8-14" fill="none" stroke="#fff" strokeWidth="3.5" />
-          <path fill="#ffcf53" d="M43 6l5 9 10 2-7 7 1 10-10-5-9 4 2-10-7-8 10-1Z" />
-          <path d="M36 18l4-.5 3-5" fill="none" stroke="#fff7cb" strokeWidth="2.5" />
-        </g>
-      )}
-      <path d="M54 34l3 6 6 2-6 3-3 6-2-6-6-3 6-2Z" strokeWidth="2" fill="#fff6bf" />
+      <path fill="#ffcf4d" d="m4 10 9 6 7-12 7 12 9-6-4 17H8Z" />
+      <path d="m10 17 4 3 6-9" stroke="#fff9d6" strokeWidth="1.8" />
+      <path fill="#ff7d6b" d="m20 14 3.4 4.5L20 23l-3.4-4.5Z" strokeWidth="1.6" />
+      <rect x="7" y="25" width="26" height="5" rx="2.5" fill="#ffe794" />
+      <circle cx="4" cy="8.5" r="2.6" fill="#ffe794" />
+      <circle cx="20" cy="3.5" r="2.6" fill="#ffe794" />
+      <circle cx="36" cy="8.5" r="2.6" fill="#ffe794" />
     </svg>
   );
 }
@@ -70,6 +57,7 @@ function Emblem({ months }: { months: number }) {
 type Props = {
   plans: PlanView[];
   library?: BillingPlansResponse['library'];
+  freeTerms?: BillingPlansResponse['freeTerms'];
   en: boolean;
   signedIn: boolean;
   isPaidTier?: boolean;
@@ -82,6 +70,7 @@ type Props = {
 export function PremiumPricing({
   plans,
   library = [],
+  freeTerms,
   en,
   signedIn,
   isPaidTier = false,
@@ -92,310 +81,419 @@ export function PremiumPricing({
 }: Props) {
   const t = (vi: string, english: string) => (en ? english : vi);
   const money = (value: number) => formatVnd(value, en);
-  const sprint =
-    !isPaidTier && sprintOfferEligible
-      ? plans.find(item => item.code === 'PREMIUM_SPRINT_7D')
-      : undefined;
-  const topups = plans.filter(item => item.planType === 'TOPUP');
-  const squads = plans.filter(item => item.planType === 'SQUAD');
-  const offers = terms.flatMap(term => {
-    const plan = plans.find(item => item.code === term.code);
-    return plan ? [{ ...term, plan }] : [];
-  });
-  if (!offers.length)
+
+  const topups = useMemo(() => plans.filter(item => item.planType === 'TOPUP'), [plans]);
+  const squads = useMemo(() => plans.filter(item => item.planType === 'SQUAD'), [plans]);
+
+  const offers = useMemo(
+    () =>
+      baseTerms.flatMap(term => {
+        if (term.isSprint && (isPaidTier || !sprintOfferEligible)) return [];
+        const plan = plans.find(item => item.code === term.code);
+        return plan ? [{ ...term, plan }] : [];
+      }),
+    [plans, isPaidTier, sprintOfferEligible]
+  );
+
+  const defaultCode = useMemo(() => {
+    const yearly = offers.find(o => o.code === 'PREMIUM_YEARLY');
+    if (yearly) return yearly.code;
+    const quarterly = offers.find(o => o.code === 'PREMIUM_QUARTERLY');
+    if (quarterly) return quarterly.code;
+    return offers[0]?.code ?? '';
+  }, [offers]);
+
+  const [selectedCode, setSelectedCode] = useState<string>(defaultCode);
+
+  if (!offers.length) {
     return (
-      <div className="grid justify-items-center gap-3" role="status">
-        {t('Bảng giá Premium đang được cập nhật.', 'Premium pricing is being updated.')}
+      <div className="grid justify-items-center gap-3 py-6" role="status">
+        {t('Thông tin gói Hội viên đang được cập nhật.', 'Membership plans are being updated.')}
         <Button onClick={retry}>{t('Tải lại', 'Reload')}</Button>
       </div>
     );
-  const monthly = offers.find(item => item.months === 1)?.plan.priceVnd;
-  const best = offers.reduce((a, b) =>
-    a.plan.priceVnd / a.months <= b.plan.priceVnd / b.months ? a : b
-  );
-  return (
-    <>
-      {sprint && (
-        <article className="mb-4 flex flex-wrap items-center justify-between gap-4 rounded-card border-2 border-edge bg-surface p-4 shadow-card">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full bg-accent/25 px-2.5 py-0.5 text-caption font-bold text-ink">
-                <Flame size={14} aria-hidden="true" />
-                {t('Trải nghiệm nước rút 7 ngày', '7-Day Sprint Pass')}
-              </span>
-              <strong className="text-learning font-extrabold tabular-nums">
-                {money(sprint.priceVnd)}
-              </strong>
-              <span className="text-caption text-ink-muted">/ 7 {t('ngày', 'days')}</span>
-            </div>
-            <p className="mb-0 mt-1 text-ui text-ink-muted">
-              {t(
-                'Mở trọn kho bài + 420 điểm AI trong 7 ngày. Trừ thẳng 19.000₫ nếu bạn nâng lên gói Quý hoặc Năm trong vòng 7 ngày.',
-                'Unlock the full library + 420 AI credits for 7 days. Your 19,000₫ is fully credited toward Quarterly or Yearly within 7 days.'
-              )}
-            </p>
-          </div>
-          <Button
-            variant="secondary"
-            disabled={!!busyCode}
-            busy={busyCode === sprint.code}
-            aria-haspopup="dialog"
-            onClick={() => choose(sprint)}
-          >
-            {busyCode === sprint.code
-              ? t('Đang tạo đơn…', 'Creating order…')
-              : signedIn
-                ? t('Thử 7 ngày · 19.000₫', 'Try 7 days · 19,000₫')
-                : t('Đăng nhập để thử', 'Sign in to try')}
-            {busyCode !== sprint.code && <ArrowRight size={16} aria-hidden="true" />}
-          </Button>
-        </article>
-      )}
+  }
 
-      <div className={styles.grid}>
-        {offers.map(offer => {
-          const { plan, months } = offer;
-          const name = en ? plan.nameEn : plan.nameVi;
-          const effectivePrice = plan.effectivePriceVnd ?? plan.priceVnd;
-          const upgradeDiscount = plan.upgradeDiscountVnd ?? 0;
-          const average = Math.round(effectivePrice / months);
-          const baseline = (monthly ?? 0) * months;
-          const saved = baseline - effectivePrice;
-          const featured = offer === best && saved > 0;
-          const busy = busyCode === plan.code;
-          return (
-            <article
-              key={plan.code}
-              className={styles.plan}
-              data-months={months}
-              data-featured={featured}
+  const selected =
+    offers.find(o => o.code === selectedCode) ??
+    offers.find(o => o.code === defaultCode) ??
+    offers[0];
+  const { plan, months, isSprint } = selected;
+  const monthlyPrice = offers.find(o => o.months === 1)?.plan.priceVnd ?? 0;
+
+  const effectivePrice = plan.effectivePriceVnd ?? plan.priceVnd;
+  const upgradeDiscount = plan.upgradeDiscountVnd ?? 0;
+  const perMonth = !isSprint && months > 0 ? Math.round(effectivePrice / months) : effectivePrice;
+  const baseline = !isSprint && monthlyPrice > 0 ? monthlyPrice * months : 0;
+  const saved = baseline > effectivePrice ? baseline - effectivePrice : 0;
+  const savedPct = baseline > 0 && saved > 0 ? Math.round((saved * 100) / baseline) : 0;
+  const busy = busyCode === plan.code;
+
+  const fullExams = library.find(row => row.kind === 'exam')?.premium;
+  const terms = plan.terms;
+  const period = terms?.periodDays;
+  const v3 = Boolean(terms && terms.policyVersion >= 3 && terms.creditDaily);
+
+  const aiPerk = isSprint
+    ? t('420 điểm AI dùng trong 7 ngày', '420 AI credits over 7 days')
+    : v3 && terms?.creditDaily
+      ? terms.creditPeriod && period
+        ? t(
+            `${terms.creditPeriod.toLocaleString('vi-VN')} điểm AI / ${period} ngày (tối đa ${terms.creditDaily}đ/ngày)`,
+            `${terms.creditPeriod.toLocaleString('en-US')} AI credits / ${period} days (up to ${terms.creditDaily}/day)`
+          )
+        : t(`${terms.creditDaily} điểm AI mỗi ngày`, `${terms.creditDaily} AI credits per day`)
+      : t('Trợ lý AI chấm bài & giải thích mỗi ngày', 'Daily AI coaching and explanations');
+
+  const addonCount = Number(squads.length > 0) + Number(topups.length > 0);
+
+  const tierKey = isSprint
+    ? 'sprint'
+    : months === 12
+      ? 'yearly'
+      : months === 3
+        ? 'quarterly'
+        : 'monthly';
+
+  return (
+    <div className={styles.pricingWrap}>
+      {/* Hero 2-Column Layout: Membership Card + Comparison Table */}
+      <div className={styles.heroGrid}>
+        <article
+          className={`${styles.memberCard} winter-snow-cap`}
+          data-featured={months === 12 ? 'true' : 'false'}
+          data-sprint={isSprint ? 'true' : 'false'}
+          data-tier={tierKey}
+        >
+          <div className={styles.memberSky} aria-hidden="true">
+            <span className={styles.shootingStar} />
+            <span className={styles.shootingStar} />
+            <span className={styles.shootingStar} />
+            <span className={styles.shootingStar} />
+            <span className={styles.shootingStar} />
+            <span className={styles.shootingStar} />
+            <span className={styles.shootingStar} />
+            <span className={styles.twinkleStar} />
+            <span className={styles.twinkleStar} />
+            <span className={styles.twinkleStar} />
+            <span className={styles.twinkleStar} />
+            <span className={styles.twinkleStar} />
+            <span className={styles.twinkleStar} />
+            <span key={selected.code} className={styles.tierFlash} />
+          </div>
+
+          <div className={styles.memberHead}>
+            <div className={styles.crownTile} aria-hidden="true">
+              <CrownMark />
+            </div>
+            <div className={styles.memberHeadText}>
+              <h2>{t('Hội viên TomTOEIC', 'TomTOEIC Membership')}</h2>
+              <p>{t('Thanh toán một lần · Không tự gia hạn', 'One-time payment · No auto-renewal')}</p>
+            </div>
+          </div>
+
+          <div className={styles.priceBlock}>
+            <div key={selected.code} className={`${styles.priceRow} ${styles.pricePop}`}>
+              <strong className={styles.priceMain}>{money(perMonth)}</strong>
+              <span className={styles.priceUnit}>
+                {isSprint ? t('/ 7 ngày', '/ 7 days') : t('/tháng', '/month')}
+              </span>
+              {upgradeDiscount > 0 ? (
+                <span className={styles.priceTagSuccess}>
+                  {t(`Đã trừ ${money(upgradeDiscount)}`, `-${money(upgradeDiscount)}`)}
+                </span>
+              ) : savedPct > 0 ? (
+                <span className={styles.priceTag}>
+                  {t(`Tiết kiệm ${savedPct}%`, `Save ${savedPct}%`)}
+                </span>
+              ) : isSprint ? (
+                <span className={styles.priceTagSprint}>
+                  <Flame size={13} aria-hidden="true" />
+                  {t('Ôn nước rút', 'Quick trial')}
+                </span>
+              ) : null}
+            </div>
+          </div>
+
+          <ul className={styles.friendlyList}>
+            <li>
+              <Check size={16} aria-hidden="true" />
+              <span>
+                {fullExams
+                  ? t(
+                      `Mở trọn ${fullExams} đề Full Test 200 câu & toàn bộ kho bài học`,
+                      `Unlock all ${fullExams} full 200-question tests & full library`
+                    )
+                  : t('Mở trọn kho đề thi thử 200 câu & bài học', 'Unlock all mock tests & full library')}
+              </span>
+            </li>
+            <li>
+              <Check size={16} aria-hidden="true" />
+              <span>{aiPerk}</span>
+            </li>
+            <li>
+              <Check size={16} aria-hidden="true" />
+              <span>
+                {t(
+                  'Chấm Nói, Viết, TomWork & giải thích chi tiết bằng AI',
+                  'AI feedback for Speaking, Writing, TomWork & grammar'
+                )}
+              </span>
+            </li>
+            {isSprint ? (
+              <li className={styles.friendlyBonus}>
+                <Sparkles size={16} aria-hidden="true" />
+                <span>
+                  {t(
+                    'Trừ thẳng 19.000₫ nếu nâng lên 3 hoặc 12 tháng trong 7 ngày',
+                    '19,000₫ credited if you upgrade to 3 or 12 months within 7 days'
+                  )}
+                </span>
+              </li>
+            ) : (
+              <li>
+                <Check size={16} aria-hidden="true" />
+                <span>
+                  {t(
+                    'Hết kỳ tự về tài khoản Miễn phí, không trừ tiền ngầm',
+                    'Returns to Free when expired, zero surprise charges'
+                  )}
+                </span>
+              </li>
+            )}
+          </ul>
+
+          <div className={styles.durationSection}>
+            <div className={styles.durationLabel} id="membership-duration-label">
+              {t('Chọn thời hạn', 'Choose duration')}
+            </div>
+            <div
+              className={styles.durationGrid}
+              data-count={offers.length}
+              role="radiogroup"
+              aria-labelledby="membership-duration-label"
             >
-              {months === 12 && (
-                <div className={styles.nightSky} aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                  <span />
-                  <span />
-                </div>
-              )}
-              <div className={styles.top}>
-                <Emblem months={months} />
-                {saved > 0 && (
-                  <span className={styles.deal}>
-                    {featured ? t('Tiết kiệm nhất', 'Best value') : t('Tiết kiệm', 'Save')} ·{' '}
-                    {Math.round((saved * 100) / baseline)}%
-                  </span>
+              {offers.map(item => {
+                const active = item.code === selected.code;
+                const itemPrice = item.plan.effectivePriceVnd ?? item.plan.priceVnd;
+                const itemBase =
+                  !item.isSprint && monthlyPrice > 0 ? monthlyPrice * item.months : 0;
+                const itemPct =
+                  itemBase > itemPrice ? Math.round(((itemBase - itemPrice) * 100) / itemBase) : 0;
+                const badgeText = item.isSprint
+                  ? t('Thử', 'Try')
+                  : itemPct > 0
+                    ? `-${itemPct}%`
+                    : '';
+                const itemTier = item.isSprint
+                  ? 'sprint'
+                  : item.months === 12
+                    ? 'yearly'
+                    : item.months === 3
+                      ? 'quarterly'
+                      : 'monthly';
+
+                return (
+                  <button
+                    key={item.code}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    className={styles.durationOption}
+                    data-active={active ? 'true' : 'false'}
+                    data-tier={itemTier}
+                    onClick={() => setSelectedCode(item.code)}
+                  >
+                    {badgeText && (
+                      <span
+                        className={styles.durationBadge}
+                        data-best={item.months === 12 ? 'true' : 'false'}
+                      >
+                        {badgeText}
+                      </span>
+                    )}
+                    <span className={styles.durationText}>{en ? item.en : item.vi}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className={styles.totalRow}>
+              <div className={styles.totalAmount}>
+                <span>{t('Tổng: ', 'Total: ')}</span>
+                {upgradeDiscount > 0 && (
+                  <s className={styles.strikePrice}>{money(plan.priceVnd)}</s>
                 )}
-              </div>
-              <h2>{name}</h2>
-              <div className={styles.price}>
-                {money(average)} <span>{t('/tháng', '/month')}</span>
-              </div>
-              <div className={styles.bill}>
-                <CalendarDays size={16} aria-hidden />
-                {t('Trả ', 'Pay ')}
-                {upgradeDiscount > 0 && <s className="opacity-70">{money(plan.priceVnd)}</s>}
                 <strong>{money(effectivePrice)}</strong>
-                {t(' cho ', ' for ')}
-                {plan.durationDays}
-                {t(' ngày', ' days')}
+                <span className={styles.totalDays}>
+                  {' '}
+                  · {plan.durationDays} {t('ngày', 'days')}
+                </span>
               </div>
-              <div className={styles.saving}>
-                {upgradeDiscount > 0 ? (
-                  <>
-                    <strong>
-                      {t('Đã trừ ', 'Sprint credit applied: -')}
-                      {money(upgradeDiscount)}
-                    </strong>
-                    <span>
-                      {t('Ưu đãi nâng cấp từ gói Nước rút 7 ngày', 'From your 7-Day Sprint Pass')}
-                    </span>
-                  </>
-                ) : saved > 0 ? (
-                  <>
-                    <strong>
-                      {t('Tiết kiệm ', 'Save ')}
-                      {money(saved)}
-                    </strong>
-                    <span>
-                      {t('so với ', 'vs. ')}
-                      {months}
-                      {t(' lần mua gói Tháng', ' monthly purchases')}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <strong>{t('Linh hoạt từng tháng', 'One month at a time')}</strong>
-                    <span>{t('Phù hợp để ôn trước kỳ thi', 'For a final month of exam prep')}</span>
-                  </>
-                )}
-              </div>
-              <PlanPerks plan={plan} library={library} en={en} />
-              <Button
-                className={styles.action}
-                variant="secondary"
-                disabled={!!busyCode}
-                busy={busy}
-                aria-haspopup="dialog"
-                onClick={() => choose(plan)}
-              >
-                {busy
-                  ? t('Đang tạo đơn…', 'Creating order…')
-                  : signedIn
-                    ? t('Chọn gói ' + offer.vi, 'Choose ' + offer.en)
-                    : t('Đăng nhập để chọn', 'Sign in to choose')}
-                {!busy && <ArrowRight size={17} aria-hidden />}
-              </Button>
-            </article>
-          );
-        })}
+              {upgradeDiscount > 0 ? (
+                <div className={styles.totalHint}>
+                  {t('Đã trừ ưu đãi 7 ngày', '7-day credit applied')}
+                </div>
+              ) : saved > 0 ? (
+                <div className={styles.totalHint}>
+                  {t(`Tiết kiệm ${money(saved)}`, `Save ${money(saved)}`)}
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          <Button
+            className={styles.primaryCta}
+            variant="primary"
+            disabled={!!busyCode}
+            busy={busy}
+            aria-haspopup="dialog"
+            onClick={() => choose(plan)}
+          >
+            <Crown size={17} aria-hidden="true" />
+            {busy
+              ? t('Đang tạo đơn…', 'Creating order…')
+              : !signedIn
+                ? t('Đăng nhập để đăng ký', 'Sign in to join')
+                : isPaidTier
+                  ? t(`Gia hạn · ${selected.vi}`, `Renew · ${selected.en}`)
+                  : isSprint
+                    ? t(`Dùng thử 7 ngày · ${money(effectivePrice)}`, `Try 7 days · ${money(effectivePrice)}`)
+                    : t(`Đăng ký · ${selected.vi}`, `Join · ${selected.en}`)}
+            {!busy && <ArrowRight size={16} aria-hidden="true" />}
+          </Button>
+
+          <p className={styles.trustLine}>
+            <ShieldCheck size={15} aria-hidden="true" />
+            <span>
+              {t(
+                'VietQR (PayOS) · Kích hoạt trong 1 phút',
+                'VietQR (PayOS) · Instant activation'
+              )}
+            </span>
+          </p>
+        </article>
+
+        <PlanComparison plans={plans} library={library} freeTerms={freeTerms} en={en} />
       </div>
 
-      {squads.length > 0 && (
-        <section className="mt-6 grid gap-3" aria-labelledby="study-squad-heading">
-          <div>
-            <h2
-              id="study-squad-heading"
-              className="m-0 flex items-center gap-2 text-section font-bold"
+      {/* Compact Add-ons */}
+      {addonCount > 0 && (
+        <div className={styles.addonsGrid} data-count={addonCount}>
+          {squads.length > 0 && (
+            <section
+              className={`${styles.addonSection} winter-snow-cap-sm`}
+              data-kind="squad"
+              aria-labelledby="study-squad-heading"
             >
-              <Users size={18} aria-hidden="true" />
-              {t(
-                'Gói Nhóm Học Chung 3 người (Tiết kiệm thêm ~33%)',
-                'Study Squad · 3 Seats (Save ~33%)'
-              )}
-            </h2>
-            <p className="mb-0 mt-1 text-caption text-ink-muted">
-              {t(
-                '1 người thanh toán, 3 tài khoản riêng hưởng trọn quyền lợi Premium. Sau khi thanh toán, bạn nhận ngay 2 link mời gửi cho 2 bạn học — không cần dùng chung mật khẩu.',
-                'One payment unlocks 3 independent Premium accounts. Receive 2 instant invite links right after checkout — no password sharing.'
-              )}
-            </p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {squads.map(pack => {
-              const busy = busyCode === pack.code;
-              const seats = pack.seatCount ?? 3;
-              const perPerson = Math.round(pack.priceVnd / Math.max(1, seats));
-              return (
-                <article
-                  key={pack.code}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-edge bg-surface p-4 shadow-card"
-                >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Users size={16} aria-hidden="true" />
-                      <strong>{en ? pack.nameEn : pack.nameVi}</strong>
-                    </div>
-                    <p className="mb-0 mt-1 text-caption text-ink-muted">
-                      {t(
-                        `${seats} tài khoản · ${pack.durationDays} ngày · chỉ ~${money(perPerson)}/người`,
-                        `${seats} accounts · ${pack.durationDays} days · only ~${money(perPerson)}/person`
-                      )}
-                    </p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={!!busyCode}
-                    busy={busy}
-                    aria-haspopup="dialog"
-                    onClick={() => choose(pack)}
-                  >
-                    {busy
-                      ? t('Đang tạo…', 'Creating…')
-                      : signedIn
-                        ? `${money(pack.priceVnd)}`
-                        : t('Đăng nhập', 'Sign in')}
-                  </Button>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {topups.length > 0 && (
-        <section className="mt-6 grid gap-3" aria-labelledby="ai-topup-heading">
-          <div>
-            <h2
-              id="ai-topup-heading"
-              className="m-0 flex items-center gap-2 text-section font-bold"
-            >
-              <Zap size={18} aria-hidden="true" />
-              {t('Nạp thêm Điểm AI (Ôn cấp tốc)', 'AI Credit Top-Up Packs')}
-            </h2>
-            <p className="mb-0 mt-1 text-caption text-ink-muted">
-              {t(
-                'Hạn dùng 90 ngày, chỉ tự động trừ khi bạn dùng hết Điểm AI trong ngày hoặc trong kỳ. Không làm thay đổi hạn gói Premium.',
-                'Valid for 90 days and only consumed after your daily or period credits run out. Does not alter your Premium dates.'
-              )}
-              {!isPaidTier && (
-                <>
-                  {' '}
-                  <strong>
-                    {t(
-                      'Lưu ý: Nạp Điểm AI không mở khóa kho bài Premium — để mở trọn kho bài, hãy chọn gói từ 19.000₫.',
-                      'Note: AI Credit Top-ups do not unlock Premium lessons — choose a Premium plan from 19,000₫ to unlock the full library.'
-                    )}
-                  </strong>
-                </>
-              )}
-            </p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {topups.map(pack => {
-              const busy = busyCode === pack.code;
-              const pts = pack.creditAmount ?? 0;
-              return (
-                <article
-                  key={pack.code}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-edge bg-surface p-4"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <Sparkles size={16} aria-hidden="true" />
-                      <strong>{en ? pack.nameEn : pack.nameVi}</strong>
-                    </div>
-                    <p className="mb-0 mt-1 text-caption text-ink-muted">
-                      {t(
-                        `+${pts.toLocaleString('vi-VN')} điểm AI · Hạn dùng ${pack.durationDays} ngày`,
-                        `+${pts.toLocaleString('en-US')} AI credits · Valid ${pack.durationDays} days`
-                      )}
-                    </p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={!!busyCode}
-                    busy={busy}
-                    aria-haspopup="dialog"
-                    onClick={() => choose(pack)}
-                  >
-                    {busy ? t('Đang tạo…', 'Creating…') : `${money(pack.priceVnd)}`}
-                  </Button>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {offers.some(o => o.plan.terms?.periodDays) && (
-        <p className={styles.note}>
-          {t(
-            'Điểm AI theo kỳ không cộng dồn sang chu kỳ sau; Điểm AI nạp lẻ có hạn 90 ngày.',
-            'Period AI credits do not roll over; Top-up AI credits stay valid for 90 days.'
+              <div className={styles.addonHeader}>
+                <h2 id="study-squad-heading">
+                  <Users size={17} aria-hidden="true" />
+                  {t('Nhóm Học Chung 3 người', 'Study Squad (3 seats)')}
+                </h2>
+                <p>
+                  {t(
+                    '1 thanh toán · 3 tài khoản độc lập · Tiết kiệm ~33%.',
+                    '1 payment · 3 separate accounts · Save ~33%.'
+                  )}
+                </p>
+              </div>
+              <div className={styles.addonCards}>
+                {squads.map(pack => {
+                  const packBusy = busyCode === pack.code;
+                  const seats = pack.seatCount ?? 3;
+                  const perPerson = Math.round(pack.priceVnd / Math.max(1, seats));
+                  return (
+                    <article key={pack.code} className={styles.addonCard}>
+                      <div className="min-w-0">
+                        <div className={styles.addonTitle}>
+                          <strong>{en ? pack.nameEn : pack.nameVi}</strong>
+                        </div>
+                        <p className={styles.addonMeta}>
+                          {t(
+                            `${pack.durationDays} ngày · ~${money(perPerson)}/người`,
+                            `${pack.durationDays} days · ~${money(perPerson)}/person`
+                          )}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className={styles.addonBtn}
+                        disabled={!!busyCode}
+                        busy={packBusy}
+                        aria-haspopup="dialog"
+                        onClick={() => choose(pack)}
+                      >
+                        {packBusy
+                          ? t('Đang tạo…', 'Creating…')
+                          : signedIn
+                            ? money(pack.priceVnd)
+                            : t('Đăng nhập', 'Sign in')}
+                      </Button>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
           )}
-        </p>
+
+          {topups.length > 0 && (
+            <section
+              className={`${styles.addonSection} winter-snow-cap-sm`}
+              data-kind="topup"
+              aria-labelledby="ai-topup-heading"
+            >
+              <div className={styles.addonHeader}>
+                <h2 id="ai-topup-heading">
+                  <Zap size={17} aria-hidden="true" />
+                  {t('Nạp thêm Điểm AI', 'AI Credit Top-Up')}
+                </h2>
+                <p>
+                  {t(
+                    'Hạn 90 ngày · Chỉ trừ khi hết điểm ngày/kỳ.',
+                    'Valid 90 days · Used only after daily/period credits run out.'
+                  )}
+                  {!isPaidTier &&
+                    t(' (Không mở khóa kho bài.)', ' (Does not unlock lessons.)')}
+                </p>
+              </div>
+              <div className={styles.addonCards}>
+                {topups.map(pack => {
+                  const packBusy = busyCode === pack.code;
+                  const pts = pack.creditAmount ?? 0;
+                  return (
+                    <article key={pack.code} className={styles.addonCard}>
+                      <div className="min-w-0">
+                        <div className={styles.addonTitle}>
+                          <strong>{en ? pack.nameEn : pack.nameVi}</strong>
+                        </div>
+                        <p className={styles.addonMeta}>
+                          {t(
+                            `+${pts.toLocaleString('vi-VN')} điểm AI · ${pack.durationDays} ngày`,
+                            `+${pts.toLocaleString('en-US')} AI credits · ${pack.durationDays} days`
+                          )}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className={styles.addonBtn}
+                        disabled={!!busyCode}
+                        busy={packBusy}
+                        aria-haspopup="dialog"
+                        onClick={() => choose(pack)}
+                      >
+                        {packBusy ? t('Đang tạo…', 'Creating…') : money(pack.priceVnd)}
+                      </Button>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+        </div>
       )}
-      <p className={styles.note}>
-        <ShieldCheck size={18} aria-hidden />
-        {t(
-          'Thanh toán một lần qua VietQR. Không tự động gia hạn.',
-          'One payment via VietQR. No automatic renewal.'
-        )}
-      </p>
-    </>
+    </div>
   );
 }

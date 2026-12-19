@@ -2,12 +2,15 @@
 
 import { CardsIcon } from '../ui/page-icons';
 import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
+import Image from 'next/image';
+import { ChevronDown, ChevronRight, List } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { topicCopy, type Topic, type Word } from '../../lib/content';
 import { useUnitLearning } from '../use-unit-learning';
 import { usePreferences } from '../preferences-provider';
-import { stopPronunciation } from '../speak-button';
+import { SpeakButton, stopPronunciation } from '../speak-button';
+import { formatPartOfSpeech } from '../../lib/vocabulary';
+import { wordImage } from '../../lib/vocabulary-api';
 import { ApiFeedback } from '../api-feedback';
 import { usePageTitle } from '../ui-text';
 import { Button } from '../ui/button';
@@ -23,6 +26,7 @@ type Round = { id: number; words: Word[] };
 
 export function VocabularyLearningSpace({
   topic,
+  cover,
   bookHref,
   level,
   renderPlayer,
@@ -164,6 +168,107 @@ export function VocabularyLearningSpace({
           )}
         </section>
       </div>
+      {topic.words.length > 0 && (
+        <section
+          aria-labelledby="vocabulary-word-list-title"
+          className="mt-6 min-w-0 overflow-hidden rounded-card border border-line bg-surface"
+        >
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line/60 px-4 py-4 sm:px-5">
+            <div className="flex items-center gap-2.5">
+              <List size={18} className="text-ink-muted" aria-hidden="true" />
+              <h2 id="vocabulary-word-list-title" className="m-0 text-lg font-bold">
+                {t('Danh sách từ vựng', 'Vocabulary list')}
+              </h2>
+            </div>
+            <span className="rounded-full bg-surface-muted px-2.5 py-1 text-xs font-medium tabular-nums text-ink-muted">
+              {topic.words.length} {t('từ vựng', 'words')}
+            </span>
+          </header>
+          <ol className="m-0 grid list-none grid-cols-1 gap-px bg-line/50 p-0 @[42rem]:grid-cols-2">
+            {topic.words.map((word, index) => (
+              <li
+                key={word.id ?? `${word.term}-${index}`}
+                className="flex items-start gap-3 bg-surface p-3.5 transition-colors duration-150 hover:bg-surface-muted sm:gap-3.5 sm:px-5 sm:py-4 motion-reduce:transition-none"
+              >
+                <Image
+                  src={wordImage(word, cover)}
+                  alt=""
+                  width={80}
+                  height={80}
+                  unoptimized
+                  className="h-16 w-16 shrink-0 rounded-xl border border-line/50 bg-[#f8f7f2] object-cover sm:h-[4.5rem] sm:w-[4.5rem]"
+                />
+                <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <h3 className="m-0 text-lg font-bold" lang="en">
+                      {word.term}
+                    </h3>
+                    {word.ipa && <span className="text-xs text-ink-muted">{word.ipa}</span>}
+                    {word.part && (
+                      <span className="text-xs italic text-ink-muted" lang="en">
+                        {formatPartOfSpeech(word.part)}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mb-0 mt-1 text-sm leading-snug" lang="vi">
+                    {word.meaning}
+                  </p>
+                  {(word.example ||
+                    word.translation ||
+                    Boolean(word.additionalMeanings?.length)) && (
+                    <details className="group mt-2 text-sm">
+                      <summary className="flex w-fit cursor-pointer list-none items-center gap-1 rounded-sm text-xs text-ink-muted transition-colors hover:text-link focus-visible:outline-2 focus-visible:outline-offset-4 group-open:text-link [&::-webkit-details-marker]:hidden">
+                        <span className="group-open:hidden">{t('Chi tiết', 'Details')}</span>
+                        <span className="hidden group-open:inline">
+                          {t('Thu gọn', 'Show less')}
+                        </span>
+                        <span className="sr-only">: {word.term}</span>
+                        <ChevronDown
+                          size={12}
+                          aria-hidden="true"
+                          className="transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+                        />
+                      </summary>
+                      <div className="mt-2.5 space-y-2 border-l-2 border-line pl-3 leading-relaxed">
+                        {word.additionalMeanings?.map(meaning => (
+                          <p key={meaning.id} className="m-0" lang="vi">
+                            {meaning.part && (
+                              <span className="text-ink-muted">
+                                ({formatPartOfSpeech(meaning.part)}){' '}
+                              </span>
+                            )}
+                            {meaning.meaning}
+                          </p>
+                        ))}
+                        {word.example && (
+                          <p className="m-0 text-ink-muted" lang="en">
+                            {word.example}
+                          </p>
+                        )}
+                        {word.translation && (
+                          <p className="m-0 italic text-ink-muted" lang="vi">
+                            {word.translation}
+                          </p>
+                        )}
+                      </div>
+                    </details>
+                  )}
+                </div>
+                <div className="shrink-0 self-start">
+                  <SpeakButton
+                    text={word.term}
+                    audio={word.audio}
+                    label={t(`Nghe phát âm: ${word.term}`, `Listen to pronunciation: ${word.term}`)}
+                    iconOnly
+                    size="sm"
+                    buttonClassName="h-9! min-h-9! w-9! min-w-9! rounded-full border-transparent! bg-transparent! shadow-none! hover:bg-surface-muted! hover:border-line!"
+                  />
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
     </PageContainer>
   );
 }

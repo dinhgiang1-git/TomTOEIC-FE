@@ -2,9 +2,7 @@
 
 import { UpgradeReason } from './premium-journey';
 import { GrowthHub } from './growth-hub';
-import { PlanComparison } from './plan-benefits';
 import { UsagePanel } from './usage-panel';
-import { UpgradeIcon } from './ui/page-icons';
 import {
   ArrowLeft,
   Check,
@@ -23,7 +21,6 @@ import Link from 'next/link';
 import { QRCodeSVG } from 'qrcode.react';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
-  applyReferralCode,
   cancelBillingOrder,
   createBillingOrder,
   formatBillingDate,
@@ -32,13 +29,11 @@ import {
   loadBillingOrder,
   loadBillingPlans,
   notifyBillingChanged,
-  previewReferralCode,
   simulatePayOrder,
   type BillingMeResponse,
   type BillingPlansResponse,
   type OrderView,
   type PlanView,
-  type ReferralPreview,
 } from '../lib/billing-api';
 import { PremiumPricing } from './premium-pricing';
 import styles from './premium-pricing.module.css';
@@ -64,30 +59,6 @@ export function isSafeCheckoutUrl(url: string | null | undefined): boolean {
   }
 }
 
-export function readPendingRef(): string {
-  try {
-    return window.localStorage.getItem('tomtoeic_pending_ref')?.trim() ?? '';
-  } catch {
-    return '';
-  }
-}
-
-export function writePendingRef(code: string): void {
-  try {
-    window.localStorage.setItem('tomtoeic_pending_ref', code);
-  } catch {
-    // Ignore storage failures in private browsing or restricted contexts.
-  }
-}
-
-export function clearPendingRef(): void {
-  try {
-    window.localStorage.removeItem('tomtoeic_pending_ref');
-  } catch {
-    // Ignore storage failures in private browsing or restricted contexts.
-  }
-}
-
 export function UpgradePlans() {
   const { preferences } = usePreferences();
   const { user, ready } = useProgress();
@@ -96,7 +67,7 @@ export function UpgradePlans() {
   const t = (vi: string, english: string) => (en ? english : vi);
   const money = (amount: number) => formatVnd(amount, en);
   const dialogId = useId();
-  usePageTitle(t('Nâng cấp TomTOEIC', 'Upgrade TomTOEIC'));
+  usePageTitle(t('Gói Hội viên — TomTOEIC', 'TomTOEIC Membership'));
 
   const [catalog, setCatalog] = useState<BillingPlansResponse>();
   const plans = catalog?.plans ?? [];
@@ -117,9 +88,6 @@ export function UpgradePlans() {
   const [pollingError, setPollingError] = useState('');
   const [copiedQr, setCopiedQr] = useState(false);
   const [returnTo, setReturnTo] = useState<string | null>(null);
-  const [refPreview, setRefPreview] = useState<ReferralPreview | null>(null);
-  const [refApplying, setRefApplying] = useState(false);
-  const [refMessage, setRefMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -128,53 +96,7 @@ export function UpgradePlans() {
     if (raw && raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/nang-cap')) {
       setReturnTo(raw);
     }
-    const urlRef = params.get('ref')?.trim();
-    const storedRef = readPendingRef();
-    const activeRef = urlRef || storedRef;
-    if (urlRef) {
-      writePendingRef(urlRef);
-    }
-    if (activeRef) {
-      const controller = new AbortController();
-      previewReferralCode(activeRef, controller.signal)
-        .then(data => {
-          if (!controller.signal.aborted && data.valid) setRefPreview(data);
-        })
-        .catch(() => {
-          /* non-blocking */
-        });
-      return () => controller.abort();
-    }
   }, []);
-
-  async function handleApplyBannerReferral() {
-    if (!refPreview?.code) return;
-    if (!user) {
-      showLogin();
-      return;
-    }
-    setRefApplying(true);
-    setRefMessage(null);
-    try {
-      const res = await applyReferralCode(refPreview.code);
-      clearPendingRef();
-      setRefMessage({ ok: true, text: res.message });
-      if (res.qualified) {
-        notifyBillingChanged();
-        setVersion(v => v + 1);
-      }
-    } catch (cause) {
-      setRefMessage({
-        ok: false,
-        text:
-          cause instanceof Error
-            ? cause.message
-            : t('Không thể áp dụng mã mời này.', 'Could not apply this referral code.'),
-      });
-    } finally {
-      setRefApplying(false);
-    }
-  }
 
   useEffect(() => {
     return () => {
@@ -199,7 +121,7 @@ export function UpgradePlans() {
           setPlansError(
             cause instanceof Error
               ? cause.message
-              : t('Chưa tải được danh sách gói nâng cấp.', 'Could not load upgrade plans.')
+              : t('Chưa tải được thông tin gói Hội viên.', 'Could not load membership plans.')
           );
         }
       })
@@ -380,158 +302,100 @@ export function UpgradePlans() {
   return (
     <PageContainer className={styles.page}>
       <header className={styles.intro}>
-        <h1>
-          <UpgradeIcon />
-          TomTOEIC Premium
+        <h1 className={styles.introTitle}>
+          <span className={styles.mascotBadge} aria-hidden="true">
+            <img src="/brand/tom-toeic-avatar-stylized.webp" alt="" width={42} height={42} />
+          </span>
+          <span>{t('Gói Hội viên', 'TomTOEIC Membership')}</span>
         </h1>
         <p>
           {t(
-            'Chọn thời hạn học phù hợp với ngày thi của bạn.',
-            'Choose a study period that fits your exam date.'
+            'Mở trọn kho đề TOEIC & Trợ lý AI.',
+            'Unlock the full TOEIC test library & AI Tutor.'
           )}
         </p>
       </header>
 
       {ready && user && (
-        <section className={styles.account} aria-label={t('Gói hiện tại', 'Current plan')}>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <strong>{t('Gói hiện tại', 'Current plan')}</strong>
-              {entitlement ? (
-                <MembershipBadge tier={entitlement.tier} en={en} />
-              ) : (
-                <span>
-                  {meLoading
-                    ? t('Đang kiểm tra…', 'Checking…')
-                    : t('Chưa tải được gói học', 'Plan unavailable')}
-                </span>
-              )}
-              {entitlement?.activeUntil && (
-                <span>
-                  {t('Đến ', 'Until ')}
-                  {formatBillingDate(entitlement.activeUntil, en)}
-                </span>
-              )}
-            </div>
-            {billingMe?.usage?.paidThrough &&
-              billingMe.usage.paidThrough !== entitlement?.activeUntil && (
-                <p>
-                  {t('Đã thanh toán đến ', 'Paid through ')}
-                  {formatBillingDate(billingMe.usage.paidThrough, en)}
-                </p>
-              )}
-            {!isPaidTier && billingMe?.dailyPass && (
-              <p className="inline-flex items-center gap-1.5">
-                <KeyRound size={14} aria-hidden="true" />
-                {t(
-                  `Chìa khóa ngày: Còn ${billingMe.dailyPass.remainingToday}/${billingMe.dailyPass.dailyLimit} lượt mở bài Premium 24h hôm nay.`,
-                  `Daily Pass: ${billingMe.dailyPass.remainingToday}/${billingMe.dailyPass.dailyLimit} 24h Premium unlock left today.`
-                )}
-              </p>
+        <section
+          className={`${styles.statusBar} winter-snow-cap-sm`}
+          data-paid={isPaidTier ? 'true' : 'false'}
+          aria-label={t('Gói hiện tại', 'Current plan')}
+        >
+          <div className={styles.statusAccount}>
+            {entitlement ? (
+              <MembershipBadge tier={entitlement.tier} en={en} />
+            ) : (
+              <span className={styles.statusMeta}>
+                {meLoading ? t('Đang kiểm tra…', 'Checking…') : t('Chưa rõ gói', 'Unavailable')}
+              </span>
             )}
-            {isPaidTier && (
-              <p>
+            {entitlement?.activeUntil && (
+              <span className={styles.statusMetaPill}>
+                <Clock size={13} aria-hidden="true" />
+                {t('Đến ', 'Until ')}
+                {formatBillingDate(entitlement.activeUntil, en)}
+              </span>
+            )}
+            {!isPaidTier && billingMe?.dailyPass && (
+              <span className={styles.statusMetaPill}>
+                <KeyRound size={13} aria-hidden="true" />
                 {t(
-                  'Khi gia hạn, thời gian mới được cộng vào cuối kỳ hiện tại.',
-                  'Renewals start after your current plan ends.'
+                  `Chìa khóa ngày: ${billingMe.dailyPass.remainingToday}/${billingMe.dailyPass.dailyLimit}`,
+                  `Daily Pass: ${billingMe.dailyPass.remainingToday}/${billingMe.dailyPass.dailyLimit}`
                 )}
-              </p>
+              </span>
             )}
           </div>
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={meLoading || plansLoading}
-            onClick={() => setVersion(v => v + 1)}
-          >
-            <RefreshCw size={15} aria-hidden />
-            {t('Cập nhật', 'Refresh')}
-          </Button>
+
+          <div className={styles.statusRight}>
+            {billingMe?.usage && <UsagePanel usage={billingMe.usage} en={en} />}
+            <Button
+              size="xs"
+              variant="ghost"
+              className={styles.statusRefresh}
+              disabled={meLoading || plansLoading}
+              aria-label={t('Cập nhật', 'Refresh')}
+              title={t('Cập nhật', 'Refresh')}
+              onClick={() => setVersion(v => v + 1)}
+            >
+              <RefreshCw
+                size={14}
+                className={meLoading || plansLoading ? 'animate-spin' : undefined}
+                aria-hidden="true"
+              />
+            </Button>
+          </div>
         </section>
       )}
 
-      {refPreview && refPreview.valid && (
-        <aside
-          className="flex flex-wrap items-center justify-between gap-3 rounded-control border-2 border-accent bg-accent/15 px-4 py-3 text-ui"
-          role="status"
-        >
-          <div className="min-w-0">
-            <strong>
-              {t(
-                `Lời mời từ ${refPreview.referrerName ?? 'bạn học'} · Nhận ngay +${refPreview.refereeRewardDays} ngày Premium miễn phí!`,
-                `Invited by ${refPreview.referrerName ?? 'a friend'} · Get +${refPreview.refereeRewardDays} free days of Premium!`
-              )}
-            </strong>
-            <p className="mb-0 mt-0.5 text-caption text-ink-muted">
-              {t(
-                `Mã mời ${refPreview.code}. Áp dụng mã và hoàn thành 1 bài học đầu tiên để mở khóa ngay +${refPreview.refereeRewardDays} ngày Premium.`,
-                `Code ${refPreview.code}. Apply it and complete 1 lesson to unlock +${refPreview.refereeRewardDays} days of Premium.`
-              )}
-            </p>
-            {refMessage && (
-              <p
-                className={`mb-0 mt-1 text-caption font-semibold ${refMessage.ok ? 'text-success' : 'text-danger'}`}
-              >
-                {refMessage.text}
-              </p>
-            )}
-          </div>
-          {!refMessage?.ok && (
-            <Button
-              size="sm"
-              variant="primary"
-              disabled={refApplying}
-              busy={refApplying}
-              onClick={() => void handleApplyBannerReferral()}
-            >
-              <Sparkles size={15} aria-hidden="true" />
-              {user
-                ? t('Áp dụng mã ngay', 'Apply invite code')
-                : t('Đăng nhập để nhận quà', 'Sign in to claim')}
-            </Button>
-          )}
-        </aside>
-      )}
       {catalog?.earlyRenewal?.eligible && (
         <aside
-          className="rounded-control border-2 border-accent bg-accent/15 px-4 py-3 text-ui"
+          className="rounded-control border-2 border-accent bg-accent/15 px-4 py-2.5 text-ui"
           role="status"
         >
           <strong>
             {t(
-              `Ưu đãi gia hạn sớm! Nhận thưởng +${catalog.earlyRenewal.quarterlyBonusDays} ngày (gói Quý) hoặc +${catalog.earlyRenewal.yearlyBonusDays} ngày (gói Năm).`,
-              `Early Renewal Bonus! Get +${catalog.earlyRenewal.quarterlyBonusDays} extra days (Quarterly) or +${catalog.earlyRenewal.yearlyBonusDays} extra days (Yearly).`
+              `Gia hạn sớm nhận thêm +${catalog.earlyRenewal.quarterlyBonusDays} ngày (3 tháng) hoặc +${catalog.earlyRenewal.yearlyBonusDays} ngày (12 tháng).`,
+              `Early renewal bonus: +${catalog.earlyRenewal.quarterlyBonusDays}d (3 mo) or +${catalog.earlyRenewal.yearlyBonusDays}d (12 mo).`
             )}
-          </strong>{' '}
-          {t('Gia hạn trước ', 'Renew before ')}
-          {catalog.earlyRenewal.expiresAt
-            ? formatBillingDate(catalog.earlyRenewal.expiresAt, en)
-            : ''}
-          {t(
-            ' để tự động cộng thêm ngày thưởng vào cuối kỳ hiện tại.',
-            ' to add bonus days automatically onto your current plan.'
-          )}
+          </strong>
         </aside>
       )}
       {catalog?.sprintCredit?.eligible && (
         <aside
-          className="rounded-control border-2 border-success bg-success/10 px-4 py-3 text-ui"
+          className="rounded-control border-2 border-success bg-success/10 px-4 py-2.5 text-ui"
           role="status"
         >
           <strong>
             {t(
-              `Ưu đãi trừ thẳng ${money(catalog.sprintCredit.discountVnd)} đang sẵn sàng!`,
-              `${money(catalog.sprintCredit.discountVnd)} Sprint upgrade credit active!`
+              `Giảm thẳng ${money(catalog.sprintCredit.discountVnd)} khi nâng lên gói 3 hoặc 12 tháng`,
+              `${money(catalog.sprintCredit.discountVnd)} credit ready for 3 or 12 month plans`
             )}
-          </strong>{' '}
-          {t('Nâng lên gói Quý hoặc Năm trước ', 'Upgrade to Quarterly or Yearly before ')}
+          </strong>
           {catalog.sprintCredit.expiresAt
-            ? formatBillingDate(catalog.sprintCredit.expiresAt, en)
+            ? ` (${t('trước ', 'before ')}${formatBillingDate(catalog.sprintCredit.expiresAt, en)})`
             : ''}
-          {t(
-            ' để được giảm trực tiếp vào đơn thanh toán.',
-            ' to apply this discount automatically.'
-          )}
         </aside>
       )}
       {ready && user && entitlement?.tier === 'FREE' && catalog && !plansError && (
@@ -542,7 +406,7 @@ export function UpgradePlans() {
           {orderError}
         </p>
       )}
-      {user && billingMe?.usage && <UsagePanel usage={billingMe.usage} en={en} />}
+
       <section aria-label={t('Chọn gói học', 'Choose a plan')}>
         {plansLoading && !plans.length ? (
           <ListSkeleton kind="plans" count={3} />
@@ -556,6 +420,7 @@ export function UpgradePlans() {
         ) : (
           <PremiumPricing
             library={catalog?.library ?? []}
+            freeTerms={catalog?.freeTerms}
             plans={plans}
             en={en}
             signedIn={Boolean(user)}
@@ -575,36 +440,23 @@ export function UpgradePlans() {
           </p>
         )}
       </section>
-      {catalog && !plansError && (
-        <PlanComparison
-          plans={plans}
-          library={catalog.library ?? []}
-          freeTerms={catalog.freeTerms}
-          en={en}
-        />
-      )}
-      {ready && user && (
-        <GrowthHub
-          userId={user.id}
-          en={en}
-          revision={version}
-          onRewarded={() => setVersion(v => v + 1)}
-        />
-      )}
+
+      {ready && user && <GrowthHub userId={user.id} en={en} revision={version} />}
+
       {/* Order History for signed-in users */}
       {user && billingMe && billingMe.orders.length > 0 && (
-        <section aria-labelledby="billing-history-heading" className="grid gap-3">
-          <h2 id="billing-history-heading" className="m-0 text-section font-bold">
+        <section aria-labelledby="billing-history-heading" className="grid gap-2.5">
+          <h2 id="billing-history-heading" className="m-0 text-base font-extrabold">
             {t('Lịch sử đơn hàng', 'Order history')}
           </h2>
-          <div className="overflow-hidden rounded-card border-2 border-edge bg-surface shadow-card">
+          <div className="overflow-hidden rounded-card border border-line bg-surface shadow-sm">
             {billingMe.orders.map(order => (
               <div
                 key={order.id}
-                className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3.5 last:border-0"
+                className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 last:border-0"
               >
                 <div className="min-w-0">
-                  <p className="m-0 font-bold">
+                  <p className="m-0 text-ui font-bold">
                     {en ? order.planNameEn : order.planNameVi}{' '}
                     <span className="font-normal text-ink-muted">· {money(order.amountVnd)}</span>
                   </p>
@@ -668,17 +520,17 @@ export function UpgradePlans() {
                 <p className="m-0 text-ui text-ink">
                   {activeOrder.planType === 'TOPUP'
                     ? t(
-                        `Đã cộng +${(activeOrder.creditAmount ?? 0).toLocaleString('vi-VN')} điểm AI vào ví dự phòng của bạn (hạn dùng ${activeOrder.durationDays} ngày).`,
-                        `We added +${(activeOrder.creditAmount ?? 0).toLocaleString('en-US')} AI credits to your reserve wallet (valid ${activeOrder.durationDays} days).`
+                        `Đã cộng +${(activeOrder.creditAmount ?? 0).toLocaleString('vi-VN')} điểm AI (hạn ${activeOrder.durationDays} ngày).`,
+                        `Added +${(activeOrder.creditAmount ?? 0).toLocaleString('en-US')} AI credits (valid ${activeOrder.durationDays} days).`
                       )
                     : activeOrder.planType === 'SQUAD'
                       ? t(
-                          `Đã cộng ${activeOrder.durationDays} ngày Premium cho bạn và tạo 2 link mời Suất Nhóm Học Chung ở mục Quà tặng bên dưới!`,
-                          `We added ${activeOrder.durationDays} days of Premium for you and generated 2 Study Squad invite links below!`
+                          `Đã cộng ${activeOrder.durationDays} ngày Hội viên và tạo 2 link Suất Nhóm Học Chung bên dưới.`,
+                          `Added ${activeOrder.durationDays} days of Membership and generated 2 Study Squad links below.`
                         )
                       : t(
-                          `Đã cộng ${activeOrder.durationDays} ngày học vào tài khoản của bạn.`,
-                          `We added ${activeOrder.durationDays} days to your account.`
+                          `Đã cộng ${activeOrder.durationDays} ngày Hội viên vào tài khoản của bạn.`,
+                          `Added ${activeOrder.durationDays} days of Membership to your account.`
                         )}
                 </p>
                 {returnTo ? (
@@ -725,18 +577,14 @@ export function UpgradePlans() {
                     {activeOrder.planType === 'TOPUP' ? (
                       <p className="text-caption">
                         {t(
-                          `Cộng ngay +${(activeOrder.creditAmount ?? 0).toLocaleString('vi-VN')} điểm AI vào ví dự phòng sau khi thanh toán (hạn dùng ${activeOrder.durationDays} ngày).`,
-                          `Adds +${(activeOrder.creditAmount ?? 0).toLocaleString('en-US')} AI credits to your reserve wallet immediately after payment (valid ${activeOrder.durationDays} days).`
+                          `Cộng +${(activeOrder.creditAmount ?? 0).toLocaleString('vi-VN')} điểm AI (hạn ${activeOrder.durationDays} ngày).`,
+                          `Adds +${(activeOrder.creditAmount ?? 0).toLocaleString('en-US')} AI credits (valid ${activeOrder.durationDays} days).`
                         )}
                       </p>
                     ) : billingMe?.usage?.paidThrough ? (
                       <p className="text-caption">
-                        {t('Kỳ mới dự kiến bắt đầu ', 'New period expected to start ')}
-                        {formatBillingDate(billingMe.usage.paidThrough, en)}.{' '}
-                        {t(
-                          'Gia hạn không cấp lại Điểm AI ngay.',
-                          'Renewing does not reset AI credits immediately.'
-                        )}
+                        {t('Cộng nối tiếp từ ', 'Stacks from ')}
+                        {formatBillingDate(billingMe.usage.paidThrough, en)}.
                       </p>
                     ) : null}
                   </div>
